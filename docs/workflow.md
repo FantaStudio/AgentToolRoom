@@ -1,0 +1,72 @@
+# Working on a task
+
+## Intake and decisions
+
+Read the user's original request, the relevant owning modules and AGENTS.md.
+Record scope, unknowns and acceptance conditions in a small task file under
+`docs/tasks/`. Use a local task file until the user connects an issue tracker.
+
+Small clear low-risk changes need a short scope statement. Changes to process
+boundaries, data identity, adapter contracts, migrations or substantial user flows
+need a concise decision/delta proposal. Reuse approvals already given; reopening
+them is not a routine task step. Preserve later user corrections.
+
+For an unsettled new collection, compare realistic rendered layouts before
+production UI work. Start from the current app when one exists. Record the chosen
+direction and tradeoffs, not just an attractive screenshot.
+
+## Implementation
+
+Work in focused local branches and coherent increments. Read the relevant skill
+from `.agents/skills/`; its name/description and the routing in AGENTS.md explain
+when it applies. Keep dependencies, tests and public API with the owning module.
+
+Add tests for material behavior/risk and regressions. Avoid tests that mirror
+source wording or require real personal credentials/configuration. Automated
+tests run in disposable homes and user-data directories. Real user discovery is
+a separately identified manual acceptance scenario.
+
+Keep an accurate record of implementation and evidence. Run affected fast checks
+during iteration and the complete task scope before a verified milestone.
+
+## Verification and independent acceptance
+
+The implementation phase must provide working commands for typecheck, lint,
+format, architecture, tests, build, React Doctor and local Sonar. Those commands
+do not exist in this documentation-only preparation commit. Do not claim they
+have passed.
+
+Before ready delivery:
+
+1. Audit the whole task against the original requirements and checklist.
+2. Run the actual mandatory checks on final source, including committed and new
+   task files. Inspect findings and fix relevant issues.
+3. Run independent acceptance with `atlas-qa`. A separate tester receives original
+   requirements and the exact revision, not the implementer's preferred verdict.
+   Where delegation is unavailable, disclose the limitation.
+4. Inspect the real Electron composition and package when affected. A browser
+   preview with a mock bridge does not prove Electron IPC, filesystem access or
+   native packaging. Record that boundary explicitly.
+5. Preserve the evidence and report actual pass/fail/blocked/not-run results.
+
+Missing tools, partial analysis, unreviewed findings and failed checks block a
+ready claim. Fix causes without excluding maintained code, inventing coverage,
+disabling checks or accepting unrelated server issues on behalf of the user.
+
+## Local Git and checkpoints
+
+Git is local for the current project. No remote, push, GitHub issue creation,
+publication or release is authorized. Save coherent work locally before a long
+phase and at least every 30 minutes of active editing. Label unfinished
+checkpoints; a checkpoint does not claim acceptance. Normal hooks apply.
+
+When a remote is connected by the user, make its branch/review/checkpoint policy
+an explicit new decision. Do not inherit corporate delivery requirements merely
+because an agent also works in another repository.
+
+## Finishing
+
+Report changed behavior, how it was verified, unresolved limits and the local
+commit. Keep task/PR descriptions short; verification details belong in evidence
+and the work report. Documentation-only work states why source analyzers do not
+apply. No CI or server Quality Gate is claimed before one is configured and run.

@@ -1,0 +1,38 @@
+# Dependencies and generated application output
+node_modules/
+.vite/
+dist/
+out/
+coverage/
+playwright-report/
+test-results/
+.cache/
+*.tsbuildinfo
+
+# Local runtime, personal inventories, databases and diagnostics
+.local/
+.local-dev/
+.artifacts/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+inventory-snapshot*.json
+
+# Secrets, signing and local overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.local.json
+
+# Operating system/editor transient state
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.idea/

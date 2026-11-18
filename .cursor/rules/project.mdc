@@ -1,0 +1,8 @@
+---
+description: Agent Atlas project architecture, quality and local task workflow
+alwaysApply: true
+---
+
+Read the repository-root AGENTS.md and the current task under docs/tasks/.
+AGENTS.md is the canonical project instruction; do not duplicate its content here.
+Relevant project skills live in .agents/skills/ and are routed from AGENTS.md.
