@@ -17,6 +17,10 @@ direction and tradeoffs, not just an attractive screenshot.
 
 ## Implementation
 
+When importing the selected template, record its source SHA/licence and first
+verify its unmodified baseline. Keep build-system changes, dependency updates and
+product changes reviewable as separate coherent steps.
+
 Work in focused local branches and coherent increments. Read the relevant skill
 from `.agents/skills/`; its name/description and the routing in AGENTS.md explain
 when it applies. Keep dependencies, tests and public API with the owning module.

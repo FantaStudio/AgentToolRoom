@@ -19,6 +19,14 @@ These are instructions, not proof that an action was tested. Mechanical checks
 will live in the application toolchain. Skill descriptions are deliberately
 specific to avoid loading every workflow for every small task.
 
+## Established-project instruction patterns
+
+The [reference comparison](research/electron-reference-projects-2026-11-18.md)
+inspected VS Code, GitHub Desktop, Joplin and LosslessCut contributor instructions.
+Use a small canonical entry point, project-specific routing, actual commands and
+scoped task skills. Preserve the project's own authorization and acceptance rules;
+reference repositories' maintainer-specific instructions do not apply here.
+
 ## External skill review
 
 Discovery used the skills.sh directory and Skills CLI 1.9.0 on 2026-11-18.

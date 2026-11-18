@@ -1,8 +1,9 @@
 # Foundation
 
 Status: architecture and contributor preparation. Application implementation is
-not started. Electron and TypeScript are selected; detailed architecture v0.1 is
-proposed for review.
+not started. Electron and TypeScript are selected; detailed architecture v0.2 is
+proposed for review after comparing eight public Electron projects/templates and
+the pinned template CI.
 
 ## Original user requirements
 
@@ -22,9 +23,9 @@ proposed for review.
 ## Accepted and proposed decisions
 
 - Accepted: desktop application, Electron/TypeScript, local-only Git.
-- Proposed: single-package modular application following Electron process
-  boundaries; incremental FSD restricted to the renderer.
-- Proposed detailed design: docs/architecture.md v0.1.
+- Proposed: modular application based on pinned Electron React Boilerplate,
+  following Electron process boundaries; incremental FSD only in the renderer.
+- Proposed detailed design: docs/architecture.md v0.2.
 - Product layout is not selected by architecture approval.
 
 ## Acceptance checklist
@@ -33,6 +34,9 @@ Preparation:
 
 - [x] Check project ownership; new personal project is outside X5 registration.
 - [x] Research Electron process/security/build guidance and FSD applicability.
+- [x] Compare eight public application/template repositories at exact SHA; select
+      the most-starred matching React/TypeScript boilerplate in the recorded query
+      and verify its primary upstream Test workflow for that SHA.
 - [x] Check published tool versions and detect compiler/linter compatibility.
 - [x] Write the architecture proposal and portable contributor workflow.
 - [x] Add project-owned skills for architecture, FSD, UI, QA, refactoring and tasks.

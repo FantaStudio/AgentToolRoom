@@ -5,7 +5,10 @@ description: Maintain Agent Atlas Electron process boundaries, IPC, local metada
 
 # Electron application boundaries
 
-Read AGENTS.md and docs/architecture.md. Choose ownership by process and capability,
+Read AGENTS.md and docs/architecture.md. When importing the selected template,
+record its upstream SHA/licence and verify its original installation/build/smoke
+baseline before adaptation. Keep one electron-vite/electron-builder pipeline.
+Choose ownership by process and capability,
 not by a frontend FSD folder name.
 
 - Main composes lifecycle, windows and verified IPC handlers. Inventory traversal,

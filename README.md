@@ -15,6 +15,7 @@ and project-specific agent skills. Application implementation and installation o
 its toolchain have not started. There is no running application yet.
 
 - [Architecture proposal](docs/architecture.md)
+- [Electron reference-project comparison](docs/research/electron-reference-projects-2026-11-18.md)
 - [Development workflow](docs/workflow.md)
 - [Agent tooling and source review](docs/agent-tooling.md)
 - [Current task and acceptance conditions](docs/tasks/foundation.md)

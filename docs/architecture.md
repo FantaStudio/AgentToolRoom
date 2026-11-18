@@ -1,10 +1,18 @@
 # Architecture proposal
 
-Version: 0.1, 2026-11-18.
+Version: 0.2, 2026-11-18.
 
 Status: Electron, TypeScript, an extensible local catalogue and local-only Git
 were selected by the user. This document proposes the remaining implementation
 decisions. It is not a record of approval of an unreviewed UI layout.
+
+Version 0.2 incorporates a [source comparison of eight established Electron
+projects and templates](research/electron-reference-projects-2026-11-18.md). It
+proposes Electron React Boilerplate at
+`e5b8242d8b21a4290c3a1f18ae3b64167e9de04a` as the actual starting template.
+The earlier Forge/Vite-8 proposal is superseded by that template's
+electron-vite/Vite-7/electron-builder build pipeline. No application source has
+been imported yet.
 
 ## Product boundary
 
@@ -25,7 +33,8 @@ would need their own explicit product requirements and tests.
 
 ## Architectural choice
 
-Use a modular desktop application with Electron process boundaries. FSD is the
+Use a modular desktop application with Electron process boundaries, starting from
+the pinned MIT-licensed Electron React Boilerplate. FSD is the
 methodology for the React renderer only. It is not a server, database or Electron
 process architecture.
 
@@ -36,8 +45,10 @@ Considered alternatives:
 2. A TypeScript workspace monorepo with a separately published adapter SDK adds
    distribution and versioning obligations before there are independent
    consumers. Defer it until those consumers exist.
-3. A single-package modular application keeps one dependency graph and one
-   lockfile while checking process and module boundaries mechanically. Choose it.
+3. One modular application using ERB's established packaging layout avoids an
+   early multi-product workspace. The source manifest and `release/app` native
+   runtime manifest have different packaging responsibilities. Check process and
+   module boundaries mechanically. Choose this starting point.
 
 ## Runtime responsibilities
 
@@ -97,16 +108,22 @@ renderer and prevents the preload from becoming an application service.
 
 ## Stack proposal and compatibility evidence
 
-Versions below were checked against npm metadata on 2026-11-18. Installation,
-peer resolution and a working build remain necessary before treating the set as
-verified. Direct dependencies will use exact versions and a committed lockfile.
+Versions below are a proposal informed by npm metadata and the pinned reference
+source on 2026-11-18. Start by checking the unmodified ERB lockfile/build locally,
+then resolve controlled dependency changes. Installation, peer resolution and a
+working package remain necessary before treating the set as verified. Direct
+dependencies will use exact versions and committed lockfiles. Record upstream
+provenance and preserve its licence when application code is imported.
 
 - Node 24 LTS; the available local runtime is 24.22.3. The system's Node 20 is not
   a suitable project runtime for the selected current toolchain.
-- Electron 45.3.4 and Electron Forge 8.0.1 with its Vite plugin. Forge's current
-  release notes promote the Vite plugin to stable; an older documentation page
-  still describes the Forge 7 experimental status.
-- Vite 8.3.8, React/React DOM 19.3.1, TypeScript 6.0.3. npm currently publishes
+- Electron from the checked ERB baseline, followed by a deliberate supported
+  security-patch update; Electron 45.3.4 was the published version observed.
+- electron-vite 5 with its supported Vite 7 range and electron-builder 26, matching
+  ERB's current pipeline. Do not add Forge alongside this packaging system. Keep
+  native runtime dependencies external and rebuild/package them under the actual
+  Electron ABI as the template supports.
+- React/React DOM 19.3.1 and TypeScript 6.0.3. npm currently publishes
   TypeScript 7.0.2, but typescript-eslint 8.73.0 declares `<6.1.0`; do not choose
   an unsupported combination merely to use the latest compiler.
 - Mantine core/hooks 9.8.1, Tabler icons 3.52.0, CSS Modules and explicit semantic
@@ -119,8 +136,10 @@ verified. Direct dependencies will use exact versions and a committed lockfile.
   early under the actual Electron ABI.
 - ESLint 10.15.0 with typescript-eslint 8.73.0, Prettier 3.10.1, Steiger 0.10.0
   with the FSD plugin 0.8.2, Dependency Cruiser 18.8.0.
-- Vitest 5.1.1 and Playwright 1.65.1. Playwright's Electron API is experimental;
-  renderer browser tests complement actual Electron launch/IPC/package tests.
+- Jest from the ERB baseline plus React Testing Library, with Playwright 1.65.1
+  for desktop acceptance. Keep one unit-test runner. Playwright's Electron API is
+  experimental; renderer browser tests complement actual Electron
+  launch/IPC/package tests. Preserve upstream smoke coverage during adaptation.
 - React Doctor pinned at installation after checking its CLI; 0.9.23 was the
   published version observed. Keep analysis local without telemetry or upload.
 
@@ -214,8 +233,10 @@ coverage gates must follow the real modules and risk, with meaningful assertions
 
 ## Development increments
 
-1. Confirm this proposal; bootstrap the secure runnable shell and actual gates.
-   Verify dev launch, typed IPC and native SQLite packaging before product work.
+1. Confirm this proposal; import the pinned ERB baseline with attribution and
+   verify its unmodified installation/build/smoke checks. Adapt the secure shell,
+   supported TypeScript toolchain and actual gates in small steps. Verify dev
+   launch, typed IPC and native SQLite packaging before product work.
 2. Implement the metadata model and adapter contract; prove a real read-only scan
    and restart-safe history independently of renderer layout.
 3. Show inspectable catalogue layout alternatives using the same records; apply
@@ -229,7 +250,11 @@ coverage gates must follow the real modules and risk, with meaningful assertions
 
 - https://www.electronjs.org/docs/latest/tutorial/process-model
 - https://www.electronjs.org/docs/latest/tutorial/security
-- https://github.com/electron/forge/releases/tag/v8.0.1
+- https://github.com/electron-react-boilerplate/electron-react-boilerplate
+- https://github.com/desktop/desktop
+- https://github.com/microsoft/vscode
+- https://github.com/toeverything/AFFiNE
+- https://github.com/laurent22/joplin
 - https://feature-sliced.design/docs/get-started/overview
 - https://feature-sliced.design/docs/reference/layers
 - https://github.com/feature-sliced/steiger
