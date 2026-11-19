@@ -1,12 +1,11 @@
-# Agent Atlas
+# Agent Toolroom
 
-A local desktop catalogue of AI coding editors, agents, skills, MCP connections,
-rules and hooks. The working name is provisional.
+See which skills, MCP servers, and rules your coding agents have across editors.
 
-The application is being designed around Electron and TypeScript. Its purpose is
-to explain what is present, where it came from, which editor can use it, and what
-has changed. Discovery on disk, configuration and verified runtime availability
-are separate facts.
+The planned desktop app uses Electron and TypeScript. The catalogue also covers
+agent definitions and hooks. It shows where each item comes from and what has
+changed. Discovery on disk, configuration and verified runtime availability are
+separate facts.
 
 ## Project status
 

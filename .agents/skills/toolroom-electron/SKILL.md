@@ -1,6 +1,6 @@
 ---
-name: atlas-electron
-description: Maintain Agent Atlas Electron process boundaries, IPC, local metadata privileges and packaging. Use for main, preload, inventory-process and desktop build changes.
+name: toolroom-electron
+description: Maintain Agent Toolroom Electron process boundaries, IPC, local metadata privileges and packaging. Use for main, preload, inventory-process and desktop build changes.
 ---
 
 # Electron application boundaries

@@ -5,12 +5,12 @@
 The canonical source is .agents/skills/. These short skills encode the user's
 actual principles with project-specific scope and no private corporate paths.
 
-- atlas-task: requirements, local task lifecycle and evidence.
-- atlas-electron: process capabilities, typed IPC and desktop packaging.
-- atlas-fsd: incremental renderer FSD and module ownership.
-- atlas-ui: native kit controls, semantic presentation and rendered acceptance.
-- atlas-qa: independent test planning and evidence against original requirements.
-- atlas-refactor: behavior-preserving extraction and structural repairs.
+- toolroom-task: requirements, local task lifecycle and evidence.
+- toolroom-electron: process capabilities, typed IPC and desktop packaging.
+- toolroom-fsd: incremental renderer FSD and module ownership.
+- toolroom-ui: native kit controls, semantic presentation and rendered acceptance.
+- toolroom-qa: independent test planning and evidence against original requirements.
+- toolroom-refactor: behavior-preserving extraction and structural repairs.
 
 AGENTS.md routes all agents to the same source. The Cursor rule points to that
 entry point; it does not maintain a divergent copy of the rules.
@@ -36,17 +36,17 @@ licence, update provenance and applicability before adding outside instructions.
 - feature-sliced/skills is published by the FSD organisation and applies to
   frontend architecture. Its current README promotes an incremental pages-first
   structure. It is a useful reference; redistribution of its files requires an
-  explicit licence check. Project-owned atlas-fsd is already installed instead of
+  explicit licence check. Project-owned toolroom-fsd is already installed instead of
   silently vendoring an unverified package.
 - The Electron repository's discoverable skills include Chromium and Node upgrade
   workflows for maintaining Electron itself. They are not application-development
   skills for this project.
 - General Electron skills exist in the community. A directory entry and an audit
-  badge do not validate advice against current Forge/Electron APIs. atlas-electron
+  badge do not validate advice against current Forge/Electron APIs. toolroom-electron
   takes its concrete invariants from the primary Electron documentation.
 - The existing Playwright best-practices skill contains an Electron testing
   section. Use it where available, alongside the official API. The small portable
-  atlas-qa supplies this project's acceptance process without an external skill
+  toolroom-qa supplies this project's acceptance process without an external skill
   dependency or copies of private instructions.
 
 References:

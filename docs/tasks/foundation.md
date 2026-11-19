@@ -22,7 +22,8 @@ the pinned template CI.
 
 ## Accepted and proposed decisions
 
-- Accepted: desktop application, Electron/TypeScript, local-only Git.
+- Accepted: Agent Toolroom (`agent-toolroom`), desktop application,
+  Electron/TypeScript, local-only Git.
 - Proposed: modular application based on pinned Electron React Boilerplate,
   following Electron process boundaries; incremental FSD only in the renderer.
 - Proposed detailed design: docs/architecture.md v0.2.

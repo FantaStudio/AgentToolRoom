@@ -1,6 +1,6 @@
 ---
-name: atlas-ui
-description: Design and verify Agent Atlas catalogue UI, filters, source editors and details using the installed kit. Use for user-facing UI changes and rendered interaction fixes.
+name: toolroom-ui
+description: Design and verify Agent Toolroom catalogue UI, filters, source editors and details using the installed kit. Use for user-facing UI changes and rendered interaction fixes.
 ---
 
 # Product UI acceptance

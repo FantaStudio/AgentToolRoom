@@ -1,4 +1,4 @@
-# Agent Atlas contributor instructions
+# Agent Toolroom contributor instructions
 
 ## Scope and truthfulness
 
@@ -56,12 +56,12 @@ useful column order/visibility/reset, stable IDs and apply/cancel persistence.
 
 Use docs/workflow.md and the relevant project skill:
 
-- atlas-task: requirements, task record, implementation and local handoff.
-- atlas-electron: process boundaries, IPC, privileges and packaging changes.
-- atlas-fsd: renderer placement, public APIs and architecture checks.
-- atlas-ui: product UI, native components and rendered interaction acceptance.
-- atlas-qa: independent acceptance from original requirements.
-- atlas-refactor: behavior-preserving changes and dependency/ownership audits.
+- toolroom-task: requirements, task record, implementation and local handoff.
+- toolroom-electron: process boundaries, IPC, privileges and packaging changes.
+- toolroom-fsd: renderer placement, public APIs and architecture checks.
+- toolroom-ui: product UI, native components and rendered interaction acceptance.
+- toolroom-qa: independent acceptance from original requirements.
+- toolroom-refactor: behavior-preserving changes and dependency/ownership audits.
 
 Before a verified milestone, run the implemented mandatory project commands on
 the whole task scope: types, zero-warning lint, format, FSD/dependency checks,

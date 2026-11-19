@@ -20,7 +20,7 @@ trees plus 59 selected source/configuration/documentation files. Inspected the
 relevant process, preload, IPC, testing and contributor-instruction code. This is
 a focused source comparison, not a full security audit. External repositories
 were not installed or executed. Public upstream workflow results are separate
-from future local acceptance of Agent Atlas.
+from future local acceptance of Agent Toolroom.
 
 Star counts are observations from the public API on this date and will change.
 Repository push timestamps can include other branches and are not a substitute
@@ -47,7 +47,7 @@ for a pinned default-branch revision.
   application contract with validated payloads; `strict` coexists with `allowJs`;
   lint configuration is not the project's required full type-aware/no-any gate.
   The current template splits TypeScript 7 compilation from TypeScript 6 tools.
-  Agent Atlas initially uses one supported TypeScript 6 toolchain instead.
+  Agent Toolroom initially uses one supported TypeScript 6 toolchain instead.
 
 Evidence: [build configuration](https://github.com/electron-react-boilerplate/electron-react-boilerplate/blob/e5b8242d8b21a4290c3a1f18ae3b64167e9de04a/electron.vite.config.ts),
 [package scripts](https://github.com/electron-react-boilerplate/electron-react-boilerplate/blob/e5b8242d8b21a4290c3a1f18ae3b64167e9de04a/package.json),

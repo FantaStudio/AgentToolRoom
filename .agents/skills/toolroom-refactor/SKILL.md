@@ -1,6 +1,6 @@
 ---
-name: atlas-refactor
-description: Refactor Agent Atlas code while preserving observable behavior, module ownership and desktop privileges. Use for extraction, dependency cleanup and structural changes.
+name: toolroom-refactor
+description: Refactor Agent Toolroom code while preserving observable behavior, module ownership and desktop privileges. Use for extraction, dependency cleanup and structural changes.
 ---
 
 # Behavior-preserving changes

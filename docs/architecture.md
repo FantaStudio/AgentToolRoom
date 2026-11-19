@@ -2,9 +2,10 @@
 
 Version: 0.2, 2026-11-18.
 
-Status: Electron, TypeScript, an extensible local catalogue and local-only Git
-were selected by the user. This document proposes the remaining implementation
-decisions. It is not a record of approval of an unreviewed UI layout.
+The confirmed project name is Agent Toolroom. The user selected Electron,
+TypeScript, an extensible local catalogue and local-only Git. This document
+proposes the implementation design. The product layout will be selected
+separately.
 
 Version 0.2 incorporates a [source comparison of eight established Electron
 projects and templates](research/electron-reference-projects-2026-11-18.md). It

@@ -1,6 +1,6 @@
 ---
-name: atlas-qa
-description: Independently accept Agent Atlas changes against original requirements. Use for task acceptance across catalogue behavior, adapters, Electron IPC and UI; ordinary unit-test authoring is separate.
+name: toolroom-qa
+description: Independently accept Agent Toolroom changes against original requirements. Use for task acceptance across catalogue behavior, adapters, Electron IPC and UI; ordinary unit-test authoring is separate.
 ---
 
 # Independent task acceptance
@@ -22,7 +22,7 @@ observed behavior.
 Use synthetic homes/configuration and isolated app user data for automated runs.
 Use the actual Electron application for IPC, process privileges and packaging.
 Renderer tests with a mock bridge have a separate, narrower scope. Exercise real
-pointer/keyboard interactions for relevant UI requirements in atlas-ui.
+pointer/keyboard interactions for relevant UI requirements in toolroom-ui.
 
 For each case record pass, fail, blocked or not-run, with revision, transport and
 evidence. A suspected issue is not a reproduced failure. Repeat a failure from

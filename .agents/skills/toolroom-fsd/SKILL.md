@@ -1,6 +1,6 @@
 ---
-name: atlas-fsd
-description: Place and review Agent Atlas React renderer code using incremental FSD. Use for slice ownership, extraction, public APIs and renderer dependency changes.
+name: toolroom-fsd
+description: Place and review Agent Toolroom React renderer code using incremental FSD. Use for slice ownership, extraction, public APIs and renderer dependency changes.
 ---
 
 # Renderer FSD

@@ -45,7 +45,7 @@ Before ready delivery:
 1. Audit the whole task against the original requirements and checklist.
 2. Run the actual mandatory checks on final source, including committed and new
    task files. Inspect findings and fix relevant issues.
-3. Run independent acceptance with `atlas-qa`. A separate tester receives original
+3. Run independent acceptance with `toolroom-qa`. A separate tester receives original
    requirements and the exact revision, not the implementer's preferred verdict.
    Where delegation is unavailable, disclose the limitation.
 4. Inspect the real Electron composition and package when affected. A browser
