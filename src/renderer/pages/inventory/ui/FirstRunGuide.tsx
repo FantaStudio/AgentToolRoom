@@ -21,18 +21,10 @@ export function FirstRunGuide({
 }: Props) {
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const openedByUser = useRef(false);
   const moveToEditor = useRef(false);
 
   return (
-    <Popover.Root
-      open={open}
-      modal={false}
-      onOpenChange={(next) => {
-        openedByUser.current = next;
-        onOpenChange(next);
-      }}
-    >
+    <Popover.Root open={open} modal={false} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <Button
           type="button"
@@ -52,7 +44,7 @@ export function FirstRunGuide({
           collisionPadding={12}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            if (openedByUser.current) heading.current?.focus();
+            heading.current?.focus({ preventScroll: true });
           }}
           onCloseAutoFocus={(event) => {
             if (!moveToEditor.current) return;

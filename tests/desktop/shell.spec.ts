@@ -515,6 +515,9 @@ test('opens the optional guide with two working actions and remembers dismissal'
   await expect(attachment).toBeVisible();
   await expect(chooseScope).toBeVisible();
   await expect(
+    walkthrough.getByRole('heading', { name: 'Первые шаги' }),
+  ).toBeFocused();
+  await expect(
     page.getByRole('button', { name: 'Подключить папку', exact: true }),
   ).toBeInViewport();
   await expect(record(page, 'local-kilo')).toBeVisible();
@@ -551,14 +554,18 @@ test('opens the optional guide with two working actions and remembers dismissal'
         );
       }),
   ).toBe(true);
-  await attachment.click();
+  await page.keyboard.press('Tab');
+  await expect(attachment).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(attachment).toHaveAttribute('aria-disabled', 'false');
   await expect(walkthrough).toBeInViewport({ ratio: 1 });
   await page.screenshot({
     path: testInfo.outputPath('guide-narrow.png'),
     animations: 'disabled',
   });
-  await chooseScope.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(chooseScope).toBeFocused();
+  await page.keyboard.press('Enter');
   const codex = page.getByRole('menuitemradio', { name: 'Codex', exact: true });
   await expect(codex).toBeVisible();
   await codex.press('Enter');
