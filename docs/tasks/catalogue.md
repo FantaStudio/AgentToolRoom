@@ -71,24 +71,57 @@ for installed tools and Dockhand's alignment of comparable fields.
 
 The original SVG is the visual source for the toolbar and macOS app icon.
 Its asymmetric double index tab refers to finding one definition in multiple
-editor views. A visual sample compared the mark with the public identities of
-CC Switch, ToolHive and Skills Manager, plus the Cursor and VS Code brand
-materials. The comparison is scoped to those samples.
+editor views. The visual comparison covered CC Switch, ToolHive, Skills Manager,
+Cursor, VS Code, Zed and Raycast. The silhouette was distinct in this sample.
 [CC Switch](https://ccswitch.io/en/)
 [ToolHive](https://github.com/stacklok/toolhive-studio)
 [Skills Manager](https://skillsmanager.dev/)
 [Cursor](https://prod.cursor.com/es/brand)
 [VS Code](https://code.visualstudio.com/brand)
+[Zed](https://zed.dev/brand)
+[Raycast](https://www.raycast.com/press)
 
 ## Acceptance
 
-- [ ] Observe real entries from each applicable local adapter and distinguish
+- [x] Observe real entries from each applicable local adapter and distinguish
       missing sources, parse failures and partial results.
-- [ ] Verify purpose, source, scope and date for skills, MCP and custom agents.
-- [ ] Verify a shared file across editors, same-name distinct files and project
+- [x] Verify purpose, source, scope and date for skills, MCP and custom agents.
+- [x] Verify a shared file across editors, same-name distinct files and project
       selection that survives restart.
-- [ ] Prove automatic refresh with added, changed and removed synthetic files.
-- [ ] Verify secret canaries stay out of storage, diagnostics and IPC.
-- [ ] Exercise filtering, search, keyboard selection, error and empty states in
+- [x] Prove automatic refresh with added, changed and removed synthetic files.
+- [x] Verify secret canaries stay out of storage, diagnostics and IPC.
+- [x] Exercise filtering, search, keyboard selection, error and empty states in
       the approved layout and real Electron shell.
-- [ ] Run applicable checks and independent QA, then save the local milestone.
+- [x] Run applicable checks and independent QA, then save the local milestone.
+
+## Local verification
+
+Verified application source at `5af7aa1e5292d76d6099a89b85fda0bba9f5a446`.
+
+- `npm ci --offline` installed from the lockfile in a clean temporary checkout.
+- `npm audit --audit-level=high --json` found zero high or critical findings.
+  Two distinct moderate advisories affected development dependencies through
+  `glob` and `minimatch`.
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed type, lint, formatting,
+  architecture and dependency checks. All 18 Jest tests passed and the
+  duplication check reported 0%.
+- `npm run check:react -- --json` completed for 33 files with zero diagnostics.
+- `python3 /Users/user/Documents/Codex/x5-workflow/scripts/workflow.py sonar check --repo "$PWD" --base d971569 --format json`
+  completed in standalone mode for all 27 changed files with supported
+  extensions. Their hashes matched the verified source and no issues were
+  reported. Markdown, JSON, PNG and SVG were outside this analyzer's extension
+  set. The SVG was also rendered and checked in Electron.
+- `npm run test:desktop` passed both Electron tests, including live refresh
+  after adding, modifying and removing files in an isolated test profile.
+- Independent Electron acceptance checked editor discovery, evidence fields,
+  deduplication, project persistence, search, focus and the narrow layout.
+  The repeat passed the availability, source format, missing source and
+  contrast cases. The folder selection test supplied a controlled result from
+  the system dialog and exercised Electron IPC and SQLite. Clicks inside the
+  macOS dialog remained outside test coverage because the runner lacked system
+  automation access.
+- `npm run package:dir` built the macOS arm64 app. Its ad hoc signature passed
+  `codesign --verify --deep --strict`. The packaged app scanned synthetic
+  sources in an isolated profile and was also launched with the ordinary
+  local profile. The live scan reported only counts and diagnostic categories
+  for each editor. The screenshot uses synthetic sources.
