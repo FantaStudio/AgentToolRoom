@@ -167,6 +167,15 @@ describe('editor inventory', () => {
 
     const snapshot = await discoverCatalogue(home, [project]);
     expect(snapshot.entries.map((entry) => entry.name)).toEqual(['good']);
+    expect(snapshot.missingSources).toContainEqual(
+      expect.objectContaining({
+        sourcePath: '~/.codex/skills',
+        editors: ['codex', 'cursor'],
+      }),
+    );
+    expect(
+      snapshot.missingSources.map((source) => source.sourcePath),
+    ).not.toContain('~/.codex/config.toml');
     expect(snapshot.issues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

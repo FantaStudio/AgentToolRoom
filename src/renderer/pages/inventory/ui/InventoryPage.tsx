@@ -6,10 +6,10 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
-import { editors } from '../../../../contracts/catalogue';
 import type { EditorId, EntryKind } from '../../../../contracts/catalogue';
 import { toolroomMark } from '../../../shared/ui/brand';
 import { useCatalogue } from '../model/useCatalogue';
+import { EditorSidebar } from './EditorSidebar';
 import { EntryDetails } from './EntryDetails';
 import { EntryKindIcon } from './EntryKindIcon';
 import { editorLabels, formattedDate, issueLabels, kindLabels } from './labels';
@@ -117,31 +117,11 @@ export function InventoryPage() {
         </div>
       </header>
 
-      <nav className={styles.editors} aria-label="Редакторы">
-        <p className={styles.navLabel}>Редакторы</p>
-        {editors.map((id) => (
-          <UnstyledButton
-            key={id}
-            className={styles.editor}
-            aria-current={id === editor}
-            onClick={() => {
-              setEditor(id);
-            }}
-          >
-            {editorLabels[id]}
-          </UnstyledButton>
-        ))}
-        {!!snapshot?.projects.length && (
-          <details className={styles.projects}>
-            <summary>Подключённые папки</summary>
-            <ul>
-              {snapshot.projects.map((project) => (
-                <li key={project}>{project}</li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </nav>
+      <EditorSidebar
+        editor={editor}
+        snapshot={snapshot}
+        onEditorChange={setEditor}
+      />
 
       <section className={styles.catalogue} aria-labelledby="editor-heading">
         <header className={styles.catalogueHead}>

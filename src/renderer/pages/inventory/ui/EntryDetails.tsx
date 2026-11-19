@@ -8,6 +8,22 @@ function mcpEnabledLabel(enabled: boolean | null) {
   return enabled ? 'Включён в конфиге' : 'Отключён в конфиге';
 }
 
+function mcpFormatLabel(entry: CatalogueEntry) {
+  switch (entry.mcpFormat) {
+    case 'mcp_servers':
+      return 'Codex TOML';
+    case 'servers':
+      return 'VS Code (servers)';
+    case 'mcpServers':
+      if (entry.editors.length > 1) return 'MCP JSON (mcpServers)';
+      return entry.editors[0] === 'vscode'
+        ? 'Copilot (mcpServers)'
+        : 'Cursor (mcpServers)';
+    default:
+      return 'Не указан';
+  }
+}
+
 export function EntryDetails({
   entry,
 }: Readonly<{ entry: CatalogueEntry | undefined }>) {
@@ -58,10 +74,20 @@ export function EntryDetails({
                 </dd>
               </div>
               {entry.kind === 'mcp' && (
-                <div>
-                  <dt>Включение</dt>
-                  <dd>{mcpEnabledLabel(entry.enabled)}</dd>
-                </div>
+                <>
+                  <div>
+                    <dt>Включение</dt>
+                    <dd>{mcpEnabledLabel(entry.enabled)}</dd>
+                  </div>
+                  <div>
+                    <dt>Доступность</dt>
+                    <dd>Не проверялась</dd>
+                  </div>
+                  <div>
+                    <dt>Формат записи</dt>
+                    <dd>{mcpFormatLabel(entry)}</dd>
+                  </div>
+                </>
               )}
             </div>
           </dl>

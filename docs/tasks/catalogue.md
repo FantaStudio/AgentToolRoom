@@ -55,7 +55,7 @@ and nonstandard profile roots need separate discovery coverage.
 
 ## Catalogue layout
 
-Two rendered studies use the same sample records, scope selectors, type filters
+Two rendered studies use the same sample records, editor selectors, type filters
 and search. The chosen layout keeps the list and a file-based inspector in
 view together. It supports looking up a tool by purpose and checking which
 editors see the same file. The table alternative uses aligned scope and date

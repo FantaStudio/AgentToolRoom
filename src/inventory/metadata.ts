@@ -3,7 +3,7 @@ import { parse as parseJsonc } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseYaml } from 'yaml';
-import type { EntryKind } from '../contracts/catalogue';
+import type { EntryKind, McpFormat } from '../contracts/catalogue';
 import type { SourceFormat } from './locations';
 
 export interface EntryMetadata {
@@ -12,6 +12,7 @@ export interface EntryMetadata {
   name: string;
   description: string | null;
   enabled: boolean | null;
+  mcpFormat: McpFormat | null;
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -51,7 +52,7 @@ function jsonc(text: string) {
 
 function mcpEntries(
   document: Record<string, unknown>,
-  key: string,
+  key: McpFormat,
 ): EntryMetadata[] {
   const collection = document[key];
   if (collection === undefined) return [];
@@ -63,7 +64,8 @@ function mcpEntries(
     if (!metadata || !name) throw new Error('Invalid MCP definition');
     return [
       {
-        key: serverName,
+        key: JSON.stringify([key, serverName]),
+        mcpFormat: key,
         kind: 'mcp',
         name,
         description: metadataText(metadata.description, 2048),
@@ -95,6 +97,7 @@ function documentEntry(
       name: name ?? fallback.slice(0, 256),
       description: metadataText(metadata.description, 2048),
       enabled: null,
+      mcpFormat: null,
     },
   ];
 }

@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication } from '@playwright/test';
@@ -48,6 +48,22 @@ const test = base.extend<{
       home,
       '.copilot/agents/focus.agent.md',
       '---\nname: focus\ndescription: Проверяет клавиатурный фокус.\n---\n',
+    );
+    await fixture(
+      home,
+      '.copilot/mcp-config.json',
+      '{"mcpServers":{"copilot-audit":{"description":"Audits Copilot configuration"}}}',
+    );
+    const editorPaths: Partial<Record<NodeJS.Platform, string>> = {
+      darwin: 'Library/Application Support/Code/User',
+      win32: 'AppData/Roaming/Code/User',
+      linux: '.config/Code/User',
+    };
+    const editorHome = editorPaths[process.platform] ?? '.config/Code/User';
+    await fixture(
+      home,
+      path.join(editorHome, 'mcp.json'),
+      '{"servers":{"editor-bridge":{"description":"Reads editor context"}}}',
     );
     await use(home);
   },
@@ -141,12 +157,28 @@ test('shows the local catalogue and preserves the restricted application bridge'
   await page.getByRole('button', { name: 'MCP', exact: true }).click();
   await expect(inspector.getByText('Отключён в конфиге')).toBeVisible();
   await expect(inspector.getByText('Конфиг изменён')).toBeVisible();
+  await expect(inspector.getByText('Не проверялась')).toBeVisible();
+  await expect(inspector.getByText('Codex TOML')).toBeVisible();
+  const missing = page.getByText('Не найденные источники', { exact: true });
+  await missing.click();
+  await expect(
+    page.getByText('~/.codex/agents', { exact: true }),
+  ).toBeVisible();
+  await missing.click();
 
   await page.getByRole('button', { name: 'Cursor', exact: true }).click();
   await expect(
     inspector.getByText('~/.cursor/mcp.json', { exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'VS Code', exact: true }).click();
+  await page.getByRole('button', { name: /^copilot-audit/ }).click();
+  await expect(
+    inspector.getByText('Copilot (mcpServers)', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^editor-bridge/ }).click();
+  await expect(
+    inspector.getByText('VS Code (servers)', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Агенты', exact: true }).click();
   await expect(
     inspector.getByRole('heading', { name: 'focus', exact: true }),
@@ -186,9 +218,19 @@ test('updates the catalogue automatically and keeps controls reachable in a narr
     '.codex/agents/new-agent.toml',
     'name = "new-agent"\ndescription = "Checks future changes"\n',
   );
+  await fixture(
+    home,
+    '.agents/skills/schema-review/SKILL.md',
+    '---\nname: schema-review\ndescription: Updated schema description\n---\n',
+  );
+  await rm(path.join(home, '.codex/config.toml'));
   await expect(page.getByRole('button', { name: /^new-agent/ })).toBeVisible({
     timeout: 36_000,
   });
+  await expect(
+    page.getByText('Updated schema description', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^browser/ })).toHaveCount(0);
 
   await desktop.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().at(0);

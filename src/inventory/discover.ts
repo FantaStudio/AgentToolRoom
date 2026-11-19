@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { realpath } from 'node:fs/promises';
+import { lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { editors } from '../contracts/catalogue';
 import type {
   CatalogueEntry,
   CatalogueIssue,
   CatalogueSnapshot,
+  CatalogueSource,
 } from '../contracts/catalogue';
 import { mapLimited } from './concurrency';
 import {
@@ -22,6 +23,7 @@ import type { EntryMetadata } from './metadata';
 
 const maxEntries = 2000;
 const maxIssues = 300;
+const maxMissingSources = 512;
 const maxSkillDirectories = 512;
 const agentSuffix: Partial<Record<SourceFormat, string>> = {
   'toml-agent': '.toml',
@@ -140,6 +142,7 @@ async function approveProjects(projects: readonly string[]) {
 function makeIndex(home: string) {
   const entries = new Map<string, CatalogueEntry>();
   const issues = new Map<string, CatalogueIssue>();
+  const missingSources = new Map<string, CatalogueSource>();
 
   function report(
     sourceEditors: readonly CatalogueIssue['editors'][number][],
@@ -154,6 +157,19 @@ function makeIndex(home: string) {
         issues.set(key, { editors: [...sourceEditors], sourcePath, reason });
       }
     };
+  }
+
+  function recordMissing(source: Source) {
+    const sourcePath = displayPath(source.path, home);
+    const prior = missingSources.get(sourcePath);
+    if (prior)
+      prior.editors = [...new Set([...prior.editors, ...source.editors])];
+    else if (missingSources.size < maxMissingSources) {
+      missingSources.set(sourcePath, {
+        editors: [...source.editors],
+        sourcePath,
+      });
+    }
   }
 
   function add(
@@ -178,6 +194,7 @@ function makeIndex(home: string) {
       description: record.description,
       kind: record.kind,
       enabled: record.enabled,
+      mcpFormat: record.mcpFormat,
       editors: [...source.editors],
       project: source.project
         ? (path.basename(source.project) || source.project).slice(0, 256)
@@ -187,7 +204,22 @@ function makeIndex(home: string) {
     });
   }
 
-  return { entries, issues, add, report };
+  return { entries, issues, missingSources, add, recordMissing, report };
+}
+
+async function sourcePresent(
+  source: Source,
+  index: ReturnType<typeof makeIndex>,
+) {
+  try {
+    await lstat(source.path);
+    return true;
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === 'ENOENT' || code === 'ENOTDIR') index.recordMissing(source);
+    else index.report(source.editors)(source.path, reasonFor(error));
+    return false;
+  }
 }
 
 async function scanSource(
@@ -195,6 +227,7 @@ async function scanSource(
   roots: readonly string[],
   index: ReturnType<typeof makeIndex>,
 ) {
+  if (!(await sourcePresent(source, index))) return;
   const report = index.report(source.editors);
   const files = await definitionFiles(source, roots, report);
 
@@ -243,9 +276,10 @@ export async function discoverCatalogue(
   const profiles = sources.filter(
     (source) => source.format === 'vscode-profiles',
   );
-  const profileGroups = await mapLimited(profiles, 3, (source) =>
-    profileSources(source, roots, index.report(source.editors)),
-  );
+  const profileGroups = await mapLimited(profiles, 3, async (source) => {
+    if (!(await sourcePresent(source, index))) return [];
+    return profileSources(source, roots, index.report(source.editors));
+  });
   const definitions = [
     ...sources.filter((source) => source.format !== 'vscode-profiles'),
     ...profileGroups.flat(),
@@ -269,6 +303,9 @@ export async function discoverCatalogue(
         a.id.localeCompare(b.id),
     ),
     issues: [...index.issues.values()],
+    missingSources: [...index.missingSources.values()].sort((a, b) =>
+      a.sourcePath.localeCompare(b.sourcePath),
+    ),
     projects: projects.map((root) => displayPath(root, canonicalHome)),
     scannedAt: new Date().toISOString(),
   };

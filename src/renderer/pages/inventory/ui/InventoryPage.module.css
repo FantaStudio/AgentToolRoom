@@ -8,6 +8,7 @@
   --accent: #483478;
   --selected: #e8dff7;
   --selected-border: #d8cbee;
+  --warning-ink: #843610;
   --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 
   display: grid;
@@ -108,6 +109,11 @@
 .issues ul {
   margin: 7px 0 0;
   padding-inline-start: 17px;
+}
+
+.projects ul {
+  max-block-size: 10rem;
+  overflow: auto;
 }
 
 .projects li,
@@ -270,7 +276,8 @@
 }
 
 .source,
-.issues code {
+.issues code,
+.projects code {
   font-family: var(--mono);
   color: var(--accent);
 }
@@ -324,7 +331,7 @@
 .issues {
   border: 1px solid var(--mantine-color-orange-3);
   border-radius: 6px;
-  color: var(--mantine-color-orange-9);
+  color: var(--warning-ink);
   background: var(--mantine-color-orange-0);
 }
 
