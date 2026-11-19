@@ -170,6 +170,10 @@ test('shows the gallery and preserves the restricted application bridge', async 
   await page.screenshot({ path: testInfo.outputPath('gallery-wide.png') });
 
   const schema = await inspect(page, 'schema-review');
+  await page.keyboard.press('Tab');
+  await expect(
+    schema.getByRole('button', { name: 'Закрыть', exact: true }),
+  ).toBeFocused();
   await expect(
     schema.getByText('~/.agents/skills/schema-review/SKILL.md', {
       exact: true,

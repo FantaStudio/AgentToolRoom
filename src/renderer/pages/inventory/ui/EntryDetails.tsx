@@ -131,18 +131,22 @@ export function EntryDetails({ entry, open, onClose, restoreFocus }: Props) {
         }}
       >
         <SheetHeader className={styles.inspectorHeading}>
-          <div className={styles.inspectorActions}>
+          <div className={styles.inspectorKind}>
             {entry && <EntryKindLabel kind={entry.kind} />}
-            <SheetClose asChild>
-              <Button type="button" variant="outline">
-                Закрыть
-              </Button>
-            </SheetClose>
           </div>
           <SheetTitle ref={heading} tabIndex={-1}>
             {entry?.name ?? 'Запись не найдена'}
           </SheetTitle>
           <SheetDescription>{description}</SheetDescription>
+          <SheetClose asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className={styles.inspectorClose}
+            >
+              Закрыть
+            </Button>
+          </SheetClose>
         </SheetHeader>
         {entry && <Evidence entry={entry} />}
       </SheetContent>

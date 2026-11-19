@@ -331,8 +331,7 @@
 }
 
 .cardTop,
-.cardFoot,
-.inspectorActions {
+.cardFoot {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -469,16 +468,21 @@
 }
 
 .inspectorHeading[data-slot='sheet-header'] {
+  position: relative;
   gap: 8px;
   padding: 0;
 }
 
-.inspectorActions {
-  justify-content: flex-end;
+.inspectorKind {
+  display: flex;
+  align-items: center;
+  min-block-size: 32px;
 }
 
-.inspectorActions [data-slot='badge'] {
-  margin-inline-end: auto;
+.inspectorClose {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
 }
 
 .inspectorHeading h2 {
