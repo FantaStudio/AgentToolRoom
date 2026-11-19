@@ -1,7 +1,7 @@
 # Local editor catalogue
 
-Status: design comparison. The desktop foundation is available. This increment
-adds the first real inventory for Codex, Cursor and VS Code. Git is local.
+Status: the user selected the list with inspector. The local catalogue and
+original app icon are implemented. Git remains local.
 
 ## What the catalogue should answer
 
@@ -56,7 +56,7 @@ and nonstandard profile roots need separate discovery coverage.
 ## Catalogue layout
 
 Two rendered studies use the same sample records, scope selectors, type filters
-and search. The recommended layout keeps the list and a file-based inspector in
+and search. The chosen layout keeps the list and a file-based inspector in
 view together. It supports looking up a tool by purpose and checking which
 editors see the same file. The table alternative uses aligned scope and date
 columns for comparison, with details under the table.
@@ -66,6 +66,19 @@ for installed tools and Dockhand's alignment of comparable fields.
 [Little Snitch 7](https://help.obdev.at/littlesnitch7/monitor-inspector)
 [Raycast v2](https://manual.raycast.com/new-in-v2)
 [Dockhand](https://dockhand.pro/manual/#containers)
+
+## App mark
+
+The original SVG is the visual source for the toolbar and macOS app icon.
+Its asymmetric double index tab refers to finding one definition in multiple
+editor views. A visual sample compared the mark with the public identities of
+CC Switch, ToolHive and Skills Manager, plus the Cursor and VS Code brand
+materials. The comparison is scoped to those samples.
+[CC Switch](https://ccswitch.io/en/)
+[ToolHive](https://github.com/stacklok/toolhive-studio)
+[Skills Manager](https://skillsmanager.dev/)
+[Cursor](https://prod.cursor.com/es/brand)
+[VS Code](https://code.visualstudio.com/brand)
 
 ## Acceptance
 

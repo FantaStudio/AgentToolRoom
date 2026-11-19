@@ -10,8 +10,11 @@ export default defineConfig({
       outDir: 'release/app/dist/main',
       externalizeDeps: false,
       rollupOptions: {
-        input: path.join(__dirname, 'src/main/main.ts'),
-        output: { entryFileNames: 'main.js' },
+        input: {
+          main: path.join(__dirname, 'src/main/main.ts'),
+          inventory: path.join(__dirname, 'src/inventory/worker.ts'),
+        },
+        output: { entryFileNames: '[name].js' },
       },
     },
   },

@@ -4,7 +4,7 @@ The user approved Electron React Boilerplate for the first runnable Agent
 Toolroom foundation. See the [source comparison](research/electron-reference-projects-2026-11-18.md)
 and [template provenance](source-template.md) for the pinned revision and
 upstream checks. The application uses electron-vite and electron-builder. The
-catalogue layout and its data sources are later product increments.
+catalogue uses the selected list and inspector layout for local editor sources.
 
 ## Product boundary
 
@@ -52,8 +52,8 @@ Considered alternatives:
 - **Renderer:** React, navigation, catalogue presentation, drafts and interaction
   state. It receives validated metadata and never imports Node/Electron APIs.
 - **Inventory utility process:** scans allowed roots, watches changes, runs
-  adapters and owns the SQLite connection. Bounded concurrency, cancellation and
-  reconciliation after restart/sleep keep work controlled. A failed adapter does
+  adapters and owns the SQLite connection. Bounded concurrency and a process-level
+  deadline control scans. The open window refreshes periodically. A failed adapter does
   not discard successful results from other sources.
 - **Contracts:** schemas and transport DTOs used across process boundaries. No
   Electron, filesystem, database or UI imports.
@@ -116,9 +116,10 @@ duplicate-code analysis, React Doctor and independent Sonar. See the
 [development workflow](workflow.md) for verification scope.
 
 TanStack Query remains a candidate for catalogue queries once there are multiple
-resources and invalidation needs. SQLite with versioned migrations is planned
-for inventory storage. Evaluate better-sqlite3 and Drizzle against the actual
-Electron ABI and packaging when the first storage slice is implemented.
+resources and invalidation needs. The inventory utility process uses Electron's bundled Node SQLite for attached
+project roots. The catalogue snapshot stays in memory and is rebuilt from
+approved files on launch or refresh. Persistent per-entry history and further
+storage migrations remain catalog increments.
 
 ## Adapter extension model
 

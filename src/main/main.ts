@@ -1,11 +1,15 @@
+import { homedir } from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
+import type { IpcMainInvokeEvent } from 'electron';
 import {
   appInfoArguments,
   appInfoChannel,
   appInfoSchema,
 } from '../contracts/app-info';
+import { catalogueArguments, catalogueChannels } from '../contracts/catalogue';
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
+import { CatalogueService } from './catalogue-service';
 import { getRendererLocation } from './renderer-location';
 
 let mainWindow: BrowserWindow | undefined;
@@ -21,7 +25,7 @@ async function openWindow(entry: string) {
     height: 720,
     minWidth: 400,
     minHeight: 430,
-    backgroundColor: '#151918',
+    backgroundColor: '#f7f6fa',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
@@ -67,7 +71,21 @@ async function start() {
     callback(false);
   });
 
-  ipcMain.handle(appInfoChannel, (event, ...args: unknown[]) => {
+  registerIpc(origin);
+  await openWindow(entry);
+  app.on('activate', () => {
+    if (!mainWindow) void openWindow(entry).catch(handleStartupFailure);
+  });
+}
+
+function registerIpc(origin: string) {
+  const catalogue = new CatalogueService(
+    homedir(),
+    path.join(app.getPath('userData'), 'toolroom-catalogue.sqlite'),
+  );
+  let choosingFolder = false;
+
+  function authorize(event: IpcMainInvokeEvent) {
     const frame = event.senderFrame;
     if (
       event.sender !== mainWindow?.webContents ||
@@ -77,15 +95,43 @@ async function start() {
     ) {
       throw new Error('Unauthorized application IPC sender');
     }
+  }
 
+  ipcMain.handle(appInfoChannel, (event, ...args: unknown[]) => {
+    authorize(event);
     appInfoArguments.parse(args);
     return appInfoSchema.parse({ version: app.getVersion() });
   });
-
-  await openWindow(entry);
-  app.on('activate', () => {
-    if (!mainWindow) void openWindow(entry).catch(handleStartupFailure);
+  ipcMain.handle(catalogueChannels.read, (event, ...args: unknown[]) => {
+    authorize(event);
+    catalogueArguments.parse(args);
+    return catalogue.read();
   });
+  ipcMain.handle(catalogueChannels.refresh, (event, ...args: unknown[]) => {
+    authorize(event);
+    catalogueArguments.parse(args);
+    return catalogue.read(true);
+  });
+  ipcMain.handle(
+    catalogueChannels.attachProject,
+    async (event, ...args: unknown[]) => {
+      authorize(event);
+      catalogueArguments.parse(args);
+      if (choosingFolder || !mainWindow) return null;
+      choosingFolder = true;
+      try {
+        const result = await dialog.showOpenDialog(mainWindow, {
+          title: 'Подключить папку проекта',
+          properties: ['openDirectory'],
+          buttonLabel: 'Подключить',
+        });
+        const root = result.filePaths[0];
+        return !result.canceled && root ? await catalogue.attach(root) : null;
+      } finally {
+        choosingFolder = false;
+      }
+    },
+  );
 }
 
 function handleStartupFailure(error: unknown) {

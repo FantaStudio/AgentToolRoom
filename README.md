@@ -1,8 +1,14 @@
 # Agent Toolroom
 
-A local desktop catalogue of the skills, MCP servers, agent definitions, rules
-and hooks available across your coding tools. The current Electron shell shows
-application status and version. Catalogue discovery is a later milestone.
+Agent Toolroom is a desktop catalogue for local skills, MCP configurations and
+custom agents in Codex, Cursor and VS Code. Choose an editor and a record to see
+its declared purpose, source file, scope and modification time.
+
+The catalogue scans known user locations on startup and every 30 seconds while
+the window is open. Use **Подключить папку** to include a project's files.
+Attached project paths are saved in the app's local SQLite database. VS Code
+coverage includes editor-managed profiles and Copilot files. See the
+[catalogue task](docs/tasks/catalogue.md) for covered locations and diagnostics.
 
 ## Run locally
 
@@ -28,7 +34,7 @@ is macOS arm64.
 - `git config --local core.hooksPath .githooks` enables the local pre-commit hook.
 
 See the [development workflow](docs/workflow.md) for local Sonar and acceptance
-evidence. The [foundation task](docs/tasks/foundation.md) tracks the current scope.
+evidence. The [foundation task](docs/tasks/foundation.md) records the initial Electron shell.
 
 ## Project documentation
 

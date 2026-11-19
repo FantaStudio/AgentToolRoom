@@ -6,7 +6,19 @@ declare global {
   }
 }
 
-export async function getAppInfo() {
+function desktop() {
   if (!window.toolroom) throw new Error('Missing application bridge');
-  return window.toolroom.getAppInfo();
+  return window.toolroom;
+}
+
+export async function getCatalogue() {
+  return desktop().getCatalogue();
+}
+
+export async function refreshCatalogue() {
+  return desktop().refreshCatalogue();
+}
+
+export async function attachCatalogueProject() {
+  return desktop().attachCatalogueProject();
 }

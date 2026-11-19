@@ -18,7 +18,13 @@ const config = {
       name: 'main-does-not-import-front-end-processes',
       severity: 'error',
       from: { path: '^src/main/' },
-      to: { path: '^src/(preload|renderer)/' },
+      to: { path: '^src/(preload|renderer|inventory)/' },
+    },
+    {
+      name: 'inventory-does-not-import-other-processes',
+      severity: 'error',
+      from: { path: '^src/inventory/' },
+      to: { path: '^src/(main|preload|renderer)/' },
     },
     {
       name: 'preload-only-imports-contracts',

@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import type { CatalogueSnapshot } from './catalogue';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -11,4 +12,7 @@ export type AppInfo = z.infer<typeof appInfoSchema>;
 
 export interface ToolroomApi {
   getAppInfo(): Promise<AppInfo>;
+  getCatalogue(): Promise<CatalogueSnapshot>;
+  refreshCatalogue(): Promise<CatalogueSnapshot>;
+  attachCatalogueProject(): Promise<CatalogueSnapshot | null>;
 }

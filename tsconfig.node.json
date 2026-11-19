@@ -10,6 +10,7 @@
     ".*.mts",
     "src/contracts/**/*.ts",
     "src/main/**/*.ts",
+    "src/inventory/**/*.ts",
     "src/preload/**/*.ts",
     "tests/**/*.ts"
   ]
