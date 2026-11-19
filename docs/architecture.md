@@ -1,19 +1,10 @@
-# Architecture proposal
+# Architecture
 
-Version: 0.2, 2026-11-18.
-
-The confirmed project name is Agent Toolroom. The user selected Electron,
-TypeScript, an extensible local catalogue and local-only Git. This document
-proposes the implementation design. The product layout will be selected
-separately.
-
-Version 0.2 incorporates a [source comparison of eight established Electron
-projects and templates](research/electron-reference-projects-2026-11-18.md). It
-proposes Electron React Boilerplate at
-`e5b8242d8b21a4290c3a1f18ae3b64167e9de04a` as the actual starting template.
-The earlier Forge/Vite-8 proposal is superseded by that template's
-electron-vite/Vite-7/electron-builder build pipeline. No application source has
-been imported yet.
+The user approved Electron React Boilerplate for the first runnable Agent
+Toolroom foundation. See the [source comparison](research/electron-reference-projects-2026-11-18.md)
+and [template provenance](source-template.md) for the pinned revision and
+upstream checks. The application uses electron-vite and electron-builder. The
+catalogue layout and its data sources are later product increments.
 
 ## Product boundary
 
@@ -107,42 +98,27 @@ Steiger checks renderer FSD boundaries. Dependency Cruiser checks process/module
 dependencies and cycles. ESLint additionally forbids privileged imports in the
 renderer and prevents the preload from becoming an application service.
 
-## Stack proposal and compatibility evidence
+## Stack and compatibility decisions
 
-Versions below are a proposal informed by npm metadata and the pinned reference
-source on 2026-11-18. Start by checking the unmodified ERB lockfile/build locally,
-then resolve controlled dependency changes. Installation, peer resolution and a
-working package remain necessary before treating the set as verified. Direct
-dependencies will use exact versions and committed lockfiles. Record upstream
-provenance and preserve its licence when application code is imported.
+The runnable foundation pins its direct dependencies and commits an npm lockfile.
+The tested local runtime is Node.js 24.22.3. The app keeps the upstream
+electron-vite 5, Vite 7 and electron-builder 26 pipeline. The template baseline
+used Electron 44.4.0. Agent Toolroom uses Electron 45.3.4.
 
-- Node 24 LTS; the available local runtime is 24.22.3. The system's Node 20 is not
-  a suitable project runtime for the selected current toolchain.
-- Electron from the checked ERB baseline, followed by a deliberate supported
-  security-patch update; Electron 45.3.4 was the published version observed.
-- electron-vite 5 with its supported Vite 7 range and electron-builder 26, matching
-  ERB's current pipeline. Do not add Forge alongside this packaging system. Keep
-  native runtime dependencies external and rebuild/package them under the actual
-  Electron ABI as the template supports.
-- React/React DOM 19.3.1 and TypeScript 6.0.3. npm currently publishes
-  TypeScript 7.0.2, but typescript-eslint 8.73.0 declares `<6.1.0`; do not choose
-  an unsupported combination merely to use the latest compiler.
-- Mantine core/hooks 9.8.1, Tabler icons 3.52.0, CSS Modules and explicit semantic
-  presentation mappings. Use documented kit APIs and tokens after installation.
-- Zod 4.6.7 for untrusted configuration and boundary schemas.
-- TanStack Query 5.108.0 for asynchronous application queries; React state for
-  local UI drafts. No additional global state manager initially.
-- SQLite with versioned migrations; better-sqlite3 13.2.0 and Drizzle 0.45.4 are
-  the proposed driver/schema layer. Prove native-module rebuild and packaging
-  early under the actual Electron ABI.
-- ESLint 10.15.0 with typescript-eslint 8.73.0, Prettier 3.10.1, Steiger 0.10.0
-  with the FSD plugin 0.8.2, Dependency Cruiser 18.8.0.
-- Jest from the ERB baseline plus React Testing Library, with Playwright 1.65.1
-  for desktop acceptance. Keep one unit-test runner. Playwright's Electron API is
-  experimental; renderer browser tests complement actual Electron
-  launch/IPC/package tests. Preserve upstream smoke coverage during adaptation.
-- React Doctor pinned at installation after checking its CLI; 0.9.23 was the
-  published version observed. Keep analysis local without telemetry or upload.
+The renderer uses React, Mantine and CSS Modules. TypeScript 6.0.3 fits the
+typescript-eslint 8.73.0 peer range and checks both the shell and tooling.
+The renderer and Node projects have separate compiler environments. Zod
+validates the request arguments and response for the first IPC operation.
+Jest and Playwright cover the data boundary and actual Electron window.
+
+Strict ESLint, Prettier, Steiger and Dependency Cruiser run locally, along with
+duplicate-code analysis, React Doctor and independent Sonar. See the
+[development workflow](workflow.md) for verification scope.
+
+TanStack Query remains a candidate for catalogue queries once there are multiple
+resources and invalidation needs. SQLite with versioned migrations is planned
+for inventory storage. Evaluate better-sqlite3 and Drizzle against the actual
+Electron ABI and packaging when the first storage slice is implemented.
 
 ## Adapter extension model
 
@@ -234,12 +210,10 @@ coverage gates must follow the real modules and risk, with meaningful assertions
 
 ## Development increments
 
-1. Confirm this proposal; import the pinned ERB baseline with attribution and
-   verify its unmodified installation/build/smoke checks. Adapt the secure shell,
-   supported TypeScript toolchain and actual gates in small steps. Verify dev
-   launch, typed IPC and native SQLite packaging before product work.
-2. Implement the metadata model and adapter contract; prove a real read-only scan
-   and restart-safe history independently of renderer layout.
+1. Verify the pinned ERB baseline. Adapt its build to a secure shell with
+   the TypeScript and architecture checks, typed IPC and local packaging.
+2. Implement the metadata model and adapter contract. Prove the native SQLite
+   dependency, migrations, a real read-only scan and restart-safe history.
 3. Show inspectable catalogue layout alternatives using the same records; apply
    the selected UI and validate its interaction/async states.
 4. Add other built-in adapters and custom source configuration, conformance tests

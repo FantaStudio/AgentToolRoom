@@ -1,0 +1,7 @@
+{
+  "threshold": 2.99,
+  "minLines": 5,
+  "minTokens": 50,
+  "format": ["typescript", "tsx", "css", "markup"],
+  "reporters": ["console"]
+}

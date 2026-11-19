@@ -1,0 +1,4 @@
+.local/
+release/build/
+package-lock.json
+THIRD_PARTY_LICENSES.md

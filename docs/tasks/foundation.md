@@ -1,9 +1,9 @@
 # Foundation
 
-Status: architecture and contributor preparation. Application implementation is
-not started. Electron and TypeScript are selected; detailed architecture v0.2 is
-proposed for review after comparing eight public Electron projects/templates and
-the pinned template CI.
+Status: runnable foundation. The user approved the pinned Electron React
+Boilerplate and requested local launch, strict TypeScript, renderer-only FSD and
+quality checks. Git remains local. The catalogue UI and discovery are separate
+increments.
 
 ## Original user requirements
 
@@ -20,14 +20,14 @@ the pinned template CI.
 - Explicit later correction: investigate whether FSD suits Electron; explain
   Electron's own architecture and do not force an unsuitable frontend pattern.
 
-## Accepted and proposed decisions
+## Accepted decisions
 
 - Accepted: Agent Toolroom (`agent-toolroom`), desktop application,
   Electron/TypeScript, local-only Git.
-- Proposed: modular application based on pinned Electron React Boilerplate,
-  following Electron process boundaries; incremental FSD only in the renderer.
-- Proposed detailed design: docs/architecture.md v0.2.
-- Product layout is not selected by architecture approval.
+- Modular application based on pinned Electron React Boilerplate, following
+  Electron process boundaries with incremental FSD in the renderer.
+- The first window shows the status and version delivered by the typed preload
+  bridge. The catalogue layout is a separate design decision.
 
 ## Acceptance checklist
 
@@ -44,18 +44,17 @@ Preparation:
 - [x] Validate all skills and documentation references.
 - [x] Save the preparation as a local Git commit with no remote.
 
-Runnable foundation, after review of the detailed proposal:
+Runnable foundation:
 
 - [ ] Install/pin the compatible runtime/dependencies and commit the lockfile.
 - [ ] Implement strict TypeScript, typed ESLint, Prettier, Steiger, process import
       boundaries, normal Git hooks and meaningful quality commands.
 - [ ] Start a secure Electron shell and prove validated narrow IPC.
-- [ ] Prove SQLite/native-module rebuild, migrations and actual package launch.
-- [ ] Configure and verify project-scoped MCP tools; record enabled versus
-      configured versus connection-tested status and restart requirements.
+- [ ] Build and launch a local macOS app package.
 - [ ] Run relevant tests, React Doctor and independent local Sonar on final scope;
       inspect diagnostics and fix relevant findings.
 - [ ] Perform independent acceptance, record evidence and a local Git milestone.
 
-Product increments then follow docs/architecture.md. Full catalogue discovery,
-history and adapter coverage are not claimed by a runnable shell.
+The next product increments cover a storage slice with native SQLite and
+migrations, real catalogue discovery and adapter coverage. Project-scoped MCP
+installation and connection checks are tracked in docs/agent-tooling.md.

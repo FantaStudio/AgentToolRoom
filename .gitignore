@@ -36,3 +36,6 @@ Thumbs.db
 *.log
 *.tmp
 .idea/
+
+# Local desktop packages
+/release/build/

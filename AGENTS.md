@@ -10,10 +10,10 @@ credentials or machine-specific paths into tracked source.
 
 ## Architecture
 
-The v0.2 proposal selects a pinned Electron React Boilerplate starting point.
-Record upstream SHA/licence when importing source; prove its baseline before
-adaptation. Keep one electron-vite/electron-builder pipeline and preserve the
-upstream startup/IPC smoke coverage while adding the project's stricter gates.
+The starting point is pinned Electron React Boilerplate. Its revision, MIT
+notice and baseline verification are recorded in docs/source-template.md.
+Keep one electron-vite/electron-builder pipeline and preserve actual desktop
+startup and IPC smoke coverage.
 
 Follow Electron's process model. Main owns lifecycle and orchestration; preload
 exposes a narrow typed API; the renderer has no Node/Electron access; inventory

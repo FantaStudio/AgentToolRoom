@@ -35,10 +35,12 @@ during iteration and the complete task scope before a verified milestone.
 
 ## Verification and independent acceptance
 
-The implementation phase must provide working commands for typecheck, lint,
-format, architecture, tests, build, React Doctor and local Sonar. Those commands
-do not exist in this documentation-only preparation commit. Do not claim they
-have passed.
+Run `npm run check` for types, lint, formatting, architecture, duplication and
+unit tests. Run `npm run check:react` and `npm run test:desktop` for the React
+analysis and real Electron smoke. When packaging changes, build with
+`npm run package:dir` and launch the resulting app. Record the independent local
+Sonar CLI command, its analysis mode and whole task scope against the confirmed
+base commit, including new files. A standalone Sonar run uses local rules.
 
 Before ready delivery:
 
