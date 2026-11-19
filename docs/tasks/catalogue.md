@@ -48,7 +48,7 @@ an existing provider from Sources. The local SQLite database remembers the paths
   [OpenCode config](https://opencode.ai/docs/config/)
   [Gemini CLI config](https://geminicli.com/docs/reference/configuration/)
   [ZCode MCP locations](https://zcode.z.ai/en/docs/mcp-services)
-- **Windsurf** reads Cascade skills and custom MCP settings. **Zed** reads
+- **Windsurf** reads local Cascade skills and legacy MCP settings. **Zed** reads
   configured MCP servers and external agent declarations. **Continue** reads
   local YAML MCP declarations. [Windsurf Cascade](https://docs.windsurf.com/windsurf/cascade/mcp)
   [Zed MCP](https://zed.dev/docs/ai/mcp)
@@ -61,21 +61,50 @@ as provider versions change.
 
 ## Automatic discovery and the first-run guide
 
-- [ ] Scan personal sources on launch and show all editors by default. Use the
+- [x] Scan personal sources on launch and show all editors by default. Use the
       built-in provider registry and associate extensions with their detected host
       editors. Show provider and host in the inspector and filter by both.
       Preserve independent copies, local metadata projection and diagnostics.
-- [ ] Add project-local definitions after the user picks a folder. Keep user
+- [x] Add project-local definitions after the user picks a folder. Keep user
       discovery available with zero attached folders. Reuse the existing refresh
       and project persistence.
-- [ ] Register a folder or recognized file for an existing provider. Keep the
+- [x] Register a folder or recognized file for an existing provider. Keep the
       source across restarts and remove access from the catalogue on disconnect.
       Maintain the original files.
-- [ ] Show one inline step at a time on first launch. Highlight project
+- [x] Show one inline step at a time on first launch. Highlight project
       attachment and editor selection in turn. Project attachment is optional.
       Keep both actions reachable at the minimum window size and from a keyboard.
-- [ ] Closing or completing the guide persists locally across restarts. Verify
+- [x] Closing or completing the guide persists locally across restarts. Verify
       against real Electron, including a fresh profile and a cancelled folder pick.
+
+### Provider and guide verification
+
+Application source checked at `3f3a7557463217c67700fccb876ebc0f398e016a`.
+
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed strict TypeScript, ESLint,
+  Prettier, Steiger, dependency boundaries and 20 Jest tests. Code duplication
+  was 0.19%. Synthetic provider fixtures cover profile-to-editor association,
+  canonical path deduplication and omission of secret canaries from IPC data.
+- `npm run check:react -- --json` ran React Doctor 0.9.23 across 53 files with
+  zero diagnostics. Standalone local Sonar analyzed all 29 eligible files
+  against `22d20c1` with zero findings. Both Markdown files were outside the
+  analyzer's supported languages.
+- `npm run build` and `playwright test` passed five cases in Electron. A
+  fresh profile showed one indicated control per guide step. At 400 × 430
+  both the second instruction and the focused editor button were fully visible.
+  The tests also exercised an ignored folder cancellation, a profile restart,
+  provider and editor filters, and adding and disconnecting a settings file.
+  The file chooser tests use controlled responses from the native dialog.
+- `npm run package:dir` built the macOS arm64 application and
+  `codesign --verify --deep --strict` passed. The 13 bundled build assets matched
+  the validated build byte for byte. The package loaded both synthetic fixtures
+  and the real user's standard local sources. Captures use synthetic fixtures.
+- Independent Electron acceptance passed 11 of 12 cases on `e008160`,
+  including project and manual source persistence and both first-run dismissal
+  paths. The inspector showed the editor but omitted Copilot's name. A targeted
+  repeat on `3f3a755` verified the corrected origin after provider and editor
+  filtering. Both guide steps also passed the repeat at a native 400 × 430
+  window (400 × 402 CSS viewport).
 
 ## Evidence and refresh
 
