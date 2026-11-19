@@ -4,16 +4,14 @@ import {
   shouldShowCatalogueGuide,
 } from '../../../shared/api';
 
-export type GuideStep = 'project' | 'editor';
-
 export function useCatalogueGuide() {
-  const [step, setStep] = useState<GuideStep | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     void shouldShowCatalogueGuide()
       .then((visible) => {
-        if (active && visible) setStep('project');
+        if (active && visible) setOpen(true);
       })
       .catch(() => undefined);
     return () => {
@@ -21,14 +19,10 @@ export function useCatalogueGuide() {
     };
   }, []);
 
-  return {
-    step,
-    advance: () => {
-      setStep((current) => (current === 'project' ? 'editor' : current));
-    },
-    dismiss: () => {
-      setStep(null);
-      void dismissCatalogueGuide().catch(() => undefined);
-    },
-  };
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (!next) void dismissCatalogueGuide().catch(() => undefined);
+  }
+
+  return { open, changeOpen };
 }

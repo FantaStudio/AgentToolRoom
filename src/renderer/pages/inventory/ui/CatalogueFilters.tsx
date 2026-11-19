@@ -1,17 +1,6 @@
-import { ArrowDownUp, ChevronDown, LayoutGrid, Puzzle } from 'lucide-react';
-import type { ReactNode, RefObject } from 'react';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  TabsList,
-  TabsTrigger,
-} from '../../../shared/ui/shadcn';
+import { ArrowDownUp, LayoutGrid, Puzzle } from 'lucide-react';
+import type { RefObject } from 'react';
+import { TabsList, TabsTrigger } from '../../../shared/ui/shadcn';
 import {
   editorScopes,
   kindFilters,
@@ -23,71 +12,10 @@ import type {
   EditorScope,
   ProviderScope,
 } from '../model/catalogueView';
+import { CatalogueMenu } from './CatalogueMenu';
 import { EditorIcon, EntryKindIcon } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
 import { scopeLabels } from './labels';
-
-type Choice<Id extends string> = Readonly<{ id: Id; label: string }>;
-
-type MenuProps<Id extends string> = Readonly<{
-  name: string;
-  selected: Id;
-  options: readonly Choice<Id>[];
-  icon: ReactNode;
-  control?: RefObject<HTMLButtonElement | null>;
-  guide?: string | undefined;
-  onSelect: (value: Id) => void;
-}>;
-
-function ChoiceMenu<Id extends string>({
-  name,
-  selected,
-  options,
-  icon,
-  control,
-  guide,
-  onSelect,
-}: MenuProps<Id>) {
-  const selectedLabel =
-    options.find(({ id }) => id === selected)?.label ?? name;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className={styles.menuButton}
-          aria-label={`${name}: ${selectedLabel}`}
-          ref={control}
-          data-guide-target={guide ? '' : undefined}
-          aria-describedby={guide}
-        >
-          {icon}
-          <span>{selectedLabel}</span>
-          <ChevronDown aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={styles.menuPanel}>
-        <DropdownMenuLabel>{name}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
-          value={selected}
-          onValueChange={(value) => {
-            const choice = options.find(({ id }) => id === value);
-            if (choice) onSelect(choice.id);
-          }}
-        >
-          {options.map(({ id, label }) => (
-            <DropdownMenuRadioItem key={id} value={id}>
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 const editorOptions = editorScopes.map((id) => ({
   id,
@@ -104,7 +32,8 @@ type Props = Readonly<{
   provider: ProviderScope;
   sort: CatalogueSort;
   editorControl: RefObject<HTMLButtonElement | null>;
-  editorGuide: string | undefined;
+  editorOpen: boolean;
+  onEditorOpenChange: (open: boolean) => void;
   onScopeChange: (scope: EditorScope) => void;
   onProviderChange: (provider: ProviderScope) => void;
   onSortChange: (sort: CatalogueSort) => void;
@@ -115,7 +44,8 @@ export function CatalogueFilters({
   provider,
   sort,
   editorControl,
-  editorGuide,
+  editorOpen,
+  onEditorOpenChange,
   onScopeChange,
   onProviderChange,
   onSortChange,
@@ -135,23 +65,24 @@ export function CatalogueFilters({
         ))}
       </TabsList>
       <div className={styles.selectorGroup}>
-        <ChoiceMenu
+        <CatalogueMenu
           name="Редактор"
           selected={scope}
           options={editorOptions}
           icon={<EditorIcon scope={scope} />}
           onSelect={onScopeChange}
           control={editorControl}
-          guide={editorGuide}
+          open={editorOpen}
+          onOpenChange={onEditorOpenChange}
         />
-        <ChoiceMenu
+        <CatalogueMenu
           name="Провайдер"
           selected={provider}
           options={providers}
           icon={<Puzzle aria-hidden="true" />}
           onSelect={onProviderChange}
         />
-        <ChoiceMenu
+        <CatalogueMenu
           name="Сортировка"
           selected={sort}
           options={sortOptions}

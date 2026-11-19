@@ -343,6 +343,111 @@ it('persists each canonical attached project in the local SQLite file', async ()
   expect((await catalogueRoots(database, null)).projects).toEqual([project]);
 });
 
+it('matches installer provenance by canonical installation path and preserves explicit marks', async () => {
+  const skillText =
+    '---\nname: design\ndescription: Examines interfaces\n---\n';
+  await file(home, '.agents/skills/design/SKILL.md', skillText);
+  await file(home, '.cursor/skills/design/SKILL.md', skillText);
+  const projectFile = await file(
+    project,
+    '.agents/skills/design/SKILL.md',
+    skillText,
+  );
+  const row = {
+    sourceType: 'github',
+    source: 'quality/ux-tools',
+    sourceUrl: 'https://example.test/?token=LOCK_CREDENTIAL_CANARY',
+    skillPath: 'skills/design/SKILL.md',
+  };
+  await file(
+    home,
+    '.agents/.skill-lock.json',
+    JSON.stringify({
+      version: 3,
+      skills: {
+        design: {
+          ...row,
+          skillFolderHash: 'a'.repeat(40),
+          updatedAt: '2024-04-30T13:17:58.000Z',
+        },
+      },
+    }),
+  );
+  const localLock = await file(
+    project,
+    'skills-lock.json',
+    JSON.stringify({
+      version: 2,
+      skills: {
+        design: { ...row, commit: 'b'.repeat(40), ref: 'stable' },
+      },
+    }),
+  );
+  const installed = await discoverCatalogue(home, [project]);
+  expect(installed.entries).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        sourcePath: '~/.agents/skills/design/SKILL.md',
+        skill: expect.objectContaining({
+          origin: 'installed',
+          repository: 'quality/ux-tools',
+          updatedAt: '2024-04-30T13:17:58.000Z',
+          revision: expect.objectContaining({
+            kind: 'tree',
+            hash: 'a'.repeat(40),
+          }),
+        }),
+      }),
+      expect.objectContaining({
+        sourcePath: projectFile,
+        skill: expect.objectContaining({
+          origin: 'installed',
+          updatedAt: null,
+          lockPath: localLock,
+          revision: expect.objectContaining({
+            kind: 'commit',
+            hash: 'b'.repeat(40),
+            ref: 'stable',
+          }),
+        }),
+      }),
+    ]),
+  );
+  expect(JSON.stringify(installed)).not.toContain('CANARY');
+  const manual = installed.entries.find(
+    ({ sourcePath }) => sourcePath === '~/.cursor/skills/design/SKILL.md',
+  );
+  if (!manual) throw new Error('Missing second skill copy');
+  expect(manual.skill).toEqual({ origin: 'unknown' });
+
+  const database = path.join(root, 'local', 'catalogue.sqlite');
+  await catalogueRoots(database, {
+    type: 'mark-skill',
+    id: manual.id,
+    own: true,
+  });
+  const { marks } = await catalogueRoots(database, null);
+  const marked = await discoverCatalogue(home, [project], [], marks);
+  expect(marked.entries.find(({ id }) => id === manual.id)?.skill).toEqual({
+    origin: 'own',
+  });
+  expect(
+    marked.entries.filter(({ skill }) => skill?.origin === 'installed'),
+  ).toHaveLength(2);
+
+  await writeFile(
+    localLock,
+    JSON.stringify({
+      version: 1,
+      skills: { design: { ...row, commit: 'b'.repeat(40) } },
+    }),
+  );
+  const oldLock = await discoverCatalogue(home, [project]);
+  expect(
+    oldLock.entries.find(({ sourcePath }) => sourcePath === projectFile)?.skill,
+  ).toMatchObject({ origin: 'installed', revision: null });
+});
+
 it('scans and disconnects a registered provider folder and accepts only known configuration files', async () => {
   const database = path.join(root, 'local', 'catalogue.sqlite');
   const folder = path.join(root, 'extra');

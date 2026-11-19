@@ -7,11 +7,12 @@ import {
   attachCatalogueProject,
   chooseCatalogueSource,
   getCatalogue,
+  markOwnSkill,
   refreshCatalogue,
   removeCatalogueSource,
 } from '../../../shared/api';
 
-export type CatalogueAction = 'refresh' | 'attach' | 'source';
+export type CatalogueAction = 'refresh' | 'attach' | 'source' | 'skill';
 
 const refreshInterval = 30_000;
 const scanFailed = 'Не удалось прочитать каталог. Повторите проверку.';
@@ -40,6 +41,7 @@ export function useCatalogue() {
   const [error, setError] = useState<string | null>(null);
   const [action, setAction] = useState<CatalogueAction | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
+  const [skillError, setSkillError] = useState<string | null>(null);
 
   function accept(next: CatalogueSnapshot) {
     setSnapshot((current) =>
@@ -75,6 +77,7 @@ export function useCatalogue() {
   ) {
     setAction(next);
     if (next === 'source') setSourceError(null);
+    if (next === 'skill') setSkillError(null);
     try {
       const result = await read();
       if (!result) return false;
@@ -82,6 +85,8 @@ export function useCatalogue() {
       return true;
     } catch (error_) {
       if (next === 'source') setSourceError(sourceErrorMessage(error_));
+      else if (next === 'skill')
+        setSkillError('Не удалось сохранить отметку скилла.');
       else setError(errorMessage(error_));
       return false;
     } finally {
@@ -94,11 +99,14 @@ export function useCatalogue() {
     error,
     action,
     sourceError,
+    skillError,
     refresh: () => update('refresh', refreshCatalogue),
     attach: () => update('attach', attachCatalogueProject),
     chooseSource: (selection: SourceSelection) =>
       update('source', () => chooseCatalogueSource(selection)),
     removeSource: (id: number) =>
       update('source', () => removeCatalogueSource(id)),
+    markSkill: (id: string, own: boolean) =>
+      update('skill', () => markOwnSkill(id, own)),
   };
 }

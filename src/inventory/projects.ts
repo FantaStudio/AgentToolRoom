@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { customSourceSchema } from '../contracts/catalogue';
 import type { CatalogueMutation } from '../contracts/catalogue';
+import { skillIdSchema } from '../contracts/skill-management';
 import { customFileFormat } from './locations';
 
 const maxProjects = 25;
@@ -13,7 +14,12 @@ export class SourceLimitError extends Error {}
 export class InvalidSourceError extends Error {}
 
 async function validateMutation(mutation: CatalogueMutation | null) {
-  if (!mutation || mutation.type === 'remove-source') return mutation;
+  if (
+    !mutation ||
+    mutation.type === 'remove-source' ||
+    mutation.type === 'mark-skill'
+  )
+    return mutation;
   if (!path.isAbsolute(mutation.path)) throw new InvalidSourceError();
   const canonical = await realpath(mutation.path);
   const info = await stat(canonical);
@@ -74,6 +80,13 @@ function applyMutation(db: DatabaseSync, mutation: CatalogueMutation) {
       case 'remove-source':
         db.prepare('DELETE FROM custom_sources WHERE id = ?').run(mutation.id);
         break;
+      case 'mark-skill':
+        if (mutation.own)
+          db.prepare('INSERT OR IGNORE INTO own_skills(id) VALUES (?)').run(
+            mutation.id,
+          );
+        else db.prepare('DELETE FROM own_skills WHERE id = ?').run(mutation.id);
+        break;
     }
     db.exec('COMMIT');
   } catch (error) {
@@ -93,6 +106,9 @@ export async function catalogueRoots(
     db.exec(`
       CREATE TABLE IF NOT EXISTS projects (
         path TEXT PRIMARY KEY NOT NULL CHECK (length(path) BETWEEN 1 AND 4096)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS own_skills (
+        id TEXT PRIMARY KEY NOT NULL CHECK (length(id) = 64)
       ) STRICT;
       CREATE TABLE IF NOT EXISTS custom_sources (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -120,7 +136,16 @@ export async function catalogueRoots(
           ? [source.data]
           : [];
       });
-    return { projects, sources };
+    const marks = new Set(
+      db
+        .prepare('SELECT id FROM own_skills')
+        .all()
+        .flatMap(({ id }) => {
+          const parsed = skillIdSchema.safeParse(id);
+          return parsed.success ? [parsed.data] : [];
+        }),
+    );
+    return { projects, sources, marks };
   } finally {
     db.close();
   }

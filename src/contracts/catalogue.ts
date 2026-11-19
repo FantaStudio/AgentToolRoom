@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import { skillIdSchema, skillProvenanceSchema } from './skill-management';
 
 export const editors = [
   'codex',
@@ -68,6 +69,7 @@ const entrySchema = z.strictObject({
   modifiedAt: z.iso.datetime(),
   enabled: z.nullable(z.boolean()),
   mcpFormat: z.nullable(mcpFormatSchema),
+  skill: z.nullable(skillProvenanceSchema),
 });
 
 const sourceFields = {
@@ -130,6 +132,11 @@ const mutationSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('remove-source'),
     id: customSourceIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal('mark-skill'),
+    id: skillIdSchema,
+    own: z.boolean(),
   }),
 ]);
 

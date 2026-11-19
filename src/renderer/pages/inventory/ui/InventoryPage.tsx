@@ -7,15 +7,18 @@ import type {
   KindFilter,
   ProviderScope,
 } from '../model/catalogueView';
+import { skillUpdateFor, useSkillUpdates } from '../model/skillUpdates';
+import type { SkillFilter } from '../model/skillUpdates';
 import { useCatalogue } from '../model/useCatalogue';
 import { useCatalogueGuide } from '../model/useCatalogueGuide';
 import { CatalogueFilters } from './CatalogueFilters';
 import { CatalogueResults } from './CatalogueResults';
 import { CatalogueToolbar } from './CatalogueToolbar';
 import { EntryDetails } from './EntryDetails';
-import { FirstRunGuide, guideDescription } from './FirstRunGuide';
+import { FirstRunGuide } from './FirstRunGuide';
 import styles from './InventoryPage.module.css';
 import { LibraryHeading } from './LibraryHeading';
+import { SkillControls } from './SkillControls';
 import { SourcesSheet } from './SourcesSheet';
 
 type Inspection = Readonly<{ id: string; open: boolean }>;
@@ -26,12 +29,15 @@ export function InventoryPage() {
     error,
     action,
     sourceError,
+    skillError,
     refresh,
     attach,
     chooseSource,
     removeSource,
+    markSkill,
   } = useCatalogue();
   const guide = useCatalogueGuide();
+  const skillUpdates = useSkillUpdates();
   const [scope, setScope] = useState<EditorScope>('all');
   const [provider, setProvider] = useState<ProviderScope>('all');
   const [kind, setKind] = useState<KindFilter>('all');
@@ -39,10 +45,11 @@ export function InventoryPage() {
   const [sort, setSort] = useState<CatalogueSort>('name');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [skills, setSkills] = useState<SkillFilter>('all');
   const search = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLElement>(null);
   const lastTrigger = useRef<HTMLButtonElement>(null);
-  const attachControl = useRef<HTMLButtonElement>(null);
   const editorControl = useRef<HTMLButtonElement>(null);
   const sourceControl = useRef<HTMLButtonElement>(null);
 
@@ -52,6 +59,8 @@ export function InventoryPage() {
     kind,
     query,
     sort,
+    skills,
+    updates: skillUpdates.updates,
   });
   const inspected = snapshot?.entries.find(
     (entry) => entry.id === inspection?.id,
@@ -59,6 +68,10 @@ export function InventoryPage() {
   const inspectorOpen = inspection?.open ?? false;
   const loading = snapshot === null && error === null;
   const refreshing = action === 'refresh';
+  const canCheckSkills =
+    snapshot?.entries.some(
+      ({ skill }) => skill?.origin === 'installed' && skill.revision !== null,
+    ) ?? false;
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -78,10 +91,6 @@ export function InventoryPage() {
     };
   }, [inspectorOpen, sourcesOpen]);
 
-  useEffect(() => {
-    if (guide.step === 'editor') editorControl.current?.focus();
-  }, [guide.step]);
-
   function changeQuery(value: string) {
     setQuery(value);
     content.current?.scrollTo({ top: 0 });
@@ -92,13 +101,12 @@ export function InventoryPage() {
     setKind('all');
     setProvider('all');
     setScope('all');
+    setSkills('all');
     search.current?.focus();
   }
 
-  function dismissGuide() {
-    const control = guide.step === 'editor' ? editorControl : attachControl;
-    control.current?.focus({ preventScroll: true });
-    guide.dismiss();
+  function checkSkills() {
+    void skillUpdates.check();
   }
 
   function inspect(id: string, trigger: HTMLButtonElement) {
@@ -121,24 +129,13 @@ export function InventoryPage() {
         search={search}
         onQueryChange={changeQuery}
         action={action}
-        attachControl={attachControl}
-        attachGuide={guide.step === 'project' ? guideDescription : undefined}
         onRefresh={() => {
           void refresh();
         }}
         onAttach={() => {
-          void attach().then((attached) => {
-            if (attached) guide.advance();
-          });
+          void attach();
         }}
       />
-      {guide.step && (
-        <FirstRunGuide
-          step={guide.step}
-          onNext={guide.advance}
-          onDismiss={dismissGuide}
-        />
-      )}
       <main
         className={styles.body}
         ref={content}
@@ -153,6 +150,20 @@ export function InventoryPage() {
           onSources={() => {
             setSourcesOpen(true);
           }}
+          guide={
+            <FirstRunGuide
+              open={guide.open}
+              attachBusy={action !== null}
+              onOpenChange={guide.changeOpen}
+              onChooseProject={() => {
+                void attach();
+              }}
+              onChooseEditor={() => {
+                editorControl.current?.focus();
+                setEditorOpen(true);
+              }}
+            />
+          }
         />
         <Tabs
           value={kind}
@@ -167,16 +178,25 @@ export function InventoryPage() {
             provider={provider}
             sort={sort}
             editorControl={editorControl}
-            editorGuide={guide.step === 'editor' ? guideDescription : undefined}
-            onScopeChange={(next) => {
-              setScope(next);
-              if (guide.step === 'editor') guide.dismiss();
-            }}
+            editorOpen={editorOpen}
+            onEditorOpenChange={setEditorOpen}
+            onScopeChange={setScope}
             onProviderChange={setProvider}
             onSortChange={setSort}
           />
           {kindFilters.map(({ id }) => (
             <TabsContent key={id} value={id} className={styles.results}>
+              {id === 'skill' && id === kind && (
+                <SkillControls
+                  selected={skills}
+                  canCheck={canCheckSkills}
+                  checkedAt={skillUpdates.checkedAt}
+                  checking={skillUpdates.checking}
+                  failed={skillUpdates.failed}
+                  onSelect={setSkills}
+                  onCheck={checkSkills}
+                />
+              )}
               {id === kind && (
                 <CatalogueResults
                   entries={entries}
@@ -191,6 +211,7 @@ export function InventoryPage() {
                   }
                   onInspect={inspect}
                   onReset={resetResults}
+                  updates={skillUpdates.updates}
                 />
               )}
             </TabsContent>
@@ -204,6 +225,20 @@ export function InventoryPage() {
           setInspection((current) => current && { ...current, open: false });
         }}
         restoreFocus={restoreFocus}
+        skillUpdate={
+          inspected
+            ? skillUpdateFor(inspected, skillUpdates.updates)
+            : undefined
+        }
+        skillCheckedAt={skillUpdates.checkedAt}
+        skillChecking={skillUpdates.checking}
+        checkFailed={skillUpdates.failed}
+        skillBusy={action !== null}
+        skillError={skillError}
+        onMarkSkill={(id, own) => {
+          void markSkill(id, own);
+        }}
+        onCheckSkills={checkSkills}
       />
       <SourcesSheet
         open={sourcesOpen}

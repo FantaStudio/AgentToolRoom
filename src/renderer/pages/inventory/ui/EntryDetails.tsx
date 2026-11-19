@@ -1,6 +1,7 @@
 import { CheckCircle2, MinusCircle } from 'lucide-react';
 import { useRef } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
+import type { SkillUpdateState } from '../../../../contracts/skill-management';
 import {
   Button,
   Sheet,
@@ -13,6 +14,7 @@ import {
 import { EntryKindLabel } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
 import { formattedDate, originLabel } from './labels';
+import { SkillDetails } from './SkillDetails';
 
 function mcpFormatLabel(entry: CatalogueEntry) {
   switch (entry.mcpFormat) {
@@ -108,9 +110,30 @@ type Props = Readonly<{
   open: boolean;
   onClose: () => void;
   restoreFocus: () => void;
+  skillUpdate: SkillUpdateState | undefined;
+  skillCheckedAt: string | undefined;
+  skillChecking: boolean;
+  checkFailed: boolean;
+  skillBusy: boolean;
+  skillError: string | null;
+  onMarkSkill: (id: string, own: boolean) => void;
+  onCheckSkills: () => void;
 }>;
 
-export function EntryDetails({ entry, open, onClose, restoreFocus }: Props) {
+export function EntryDetails({
+  entry,
+  open,
+  onClose,
+  restoreFocus,
+  skillUpdate,
+  skillCheckedAt,
+  skillChecking,
+  checkFailed,
+  skillBusy,
+  skillError,
+  onMarkSkill,
+  onCheckSkills,
+}: Props) {
   const heading = useRef<HTMLHeadingElement | null>(null);
   const description = entry
     ? (entry.description ?? 'Описание не указано в источнике.')
@@ -154,6 +177,21 @@ export function EntryDetails({ entry, open, onClose, restoreFocus }: Props) {
           </SheetClose>
         </SheetHeader>
         {entry && <Evidence entry={entry} />}
+        {entry?.skill && (
+          <SkillDetails
+            evidence={entry.skill}
+            update={skillUpdate}
+            checkedAt={skillCheckedAt}
+            checking={skillChecking}
+            checkFailed={checkFailed}
+            busy={skillBusy}
+            error={skillError}
+            onMark={(own) => {
+              onMarkSkill(entry.id, own);
+            }}
+            onCheck={onCheckSkills}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

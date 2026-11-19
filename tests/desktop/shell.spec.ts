@@ -39,6 +39,23 @@ const test = base.extend<{
     );
     await fixture(
       home,
+      '.agents/.skill-lock.json',
+      JSON.stringify({
+        version: 3,
+        skills: {
+          'schema-review': {
+            sourceType: 'github',
+            source: 'toolroom-fixture/design',
+            skillPath: 'skills/schema-review/SKILL.md',
+            skillFolderHash: 'a'.repeat(40),
+            updatedAt: '2024-03-01T10:00:00.000Z',
+            sourceUrl: 'https://example.test/?token=DESKTOP_SECRET_CANARY',
+          },
+        },
+      }),
+    );
+    await fixture(
+      home,
       '.codex/config.toml',
       [
         '[mcp_servers.browser]',
@@ -153,12 +170,12 @@ async function chooseEditor(page: Page, name: string) {
 }
 
 function guide(page: Page) {
-  return page.getByRole('complementary', { name: 'Краткий гайд', exact: true });
+  return page.getByRole('dialog', { name: 'Первые шаги', exact: true });
 }
 
 async function skipGuide(page: Page) {
   await guide(page)
-    .getByRole('button', { name: 'Пропустить', exact: true })
+    .getByRole('button', { name: 'Скрыть', exact: true })
     .click();
   await expect(guide(page)).toBeHidden();
 }
@@ -243,6 +260,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'removeCatalogueSource',
       'shouldShowCatalogueGuide',
       'dismissCatalogueGuide',
+      'markOwnSkill',
+      'checkSkillUpdates',
     ],
     version: windowInfo.version,
     nodeIntegration: false,
@@ -481,20 +500,23 @@ test('uses the display width for additional card columns and keeps their width w
   });
 });
 
-test('introduces two controls on first run and remembers completion in a new desktop process', async ({
+test('opens the optional guide with two working actions and remembers dismissal', async ({
   desktop,
   home,
 }, testInfo) => {
   const page = await desktop.firstWindow();
   const walkthrough = guide(page);
-  const target = page.locator('[data-guide-target]');
-  const attachment = page.getByRole('button', {
-    name: 'Подключить папку',
-    exact: true,
+  const attachment = walkthrough.getByRole('button', {
+    name: /^Подключить проект/u,
   });
-  await expect(walkthrough.getByText('Шаг 1 из 2')).toBeVisible();
-  await expect(target).toHaveCount(1);
-  await expect(attachment).toHaveAttribute('data-guide-target', '');
+  const chooseScope = walkthrough.getByRole('button', {
+    name: /^Выбрать редактор/u,
+  });
+  await expect(attachment).toBeVisible();
+  await expect(chooseScope).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Подключить папку', exact: true }),
+  ).toBeInViewport();
   await expect(record(page, 'local-kilo')).toBeVisible();
   await expect(record(page, 'release-note')).toBeVisible();
   await page.evaluate(async () => {
@@ -511,34 +533,36 @@ test('introduces two controls on first run and remembers completion in a new des
       Promise.resolve({ canceled: true, filePaths: [] });
   });
   await expect(attachment).toBeInViewport({ ratio: 1 });
+  await expect(chooseScope).toBeInViewport({ ratio: 1 });
+  await expect(walkthrough).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  );
+  expect(
+    await page
+      .getByRole('textbox', { name: 'Поиск по имени, описанию или пути' })
+      .evaluate((input) => {
+        const rect = input.getBoundingClientRect();
+        return (
+          document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          ) === input
+        );
+      }),
+  ).toBe(true);
   await attachment.click();
   await expect(attachment).toHaveAttribute('aria-disabled', 'false');
-  await expect(walkthrough.getByText('Шаг 1 из 2')).toBeVisible();
-
-  const next = walkthrough.getByRole('button', { name: 'Далее', exact: true });
-  await next.press('Enter');
-  await expect(walkthrough.getByText('Шаг 2 из 2')).toBeVisible();
-  const editor = page.getByRole('button', { name: 'Редактор: Все редакторы' });
-  await expect(editor).toBeFocused();
-  await expect(editor).toBeInViewport({ ratio: 1 });
   await expect(walkthrough).toBeInViewport({ ratio: 1 });
-  await expect(target).toHaveCount(1);
-  await expect(editor).toHaveAttribute('data-guide-target', '');
   await page.screenshot({
     path: testInfo.outputPath('guide-narrow.png'),
     animations: 'disabled',
   });
-  await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Все редакторы' }),
-  ).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Codex', exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
+  await chooseScope.press('Enter');
+  const codex = page.getByRole('menuitemradio', { name: 'Codex', exact: true });
+  await expect(codex).toBeVisible();
+  await codex.press('Enter');
   await expect(walkthrough).toBeHidden();
-  await expect(target).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Редактор: Codex' }),
   ).toBeFocused();
@@ -547,7 +571,7 @@ test('introduces two controls on first run and remembers completion in a new des
   const profile = testInfo.outputPath('profile');
   await expect
     .poll(() =>
-      stat(path.join(profile, 'catalogue-guide-dismissed')).then(
+      stat(path.join(profile, 'catalogue-guide-dismissed-v2')).then(
         (info) => info.isDirectory(),
         () => false,
       ),
@@ -559,9 +583,96 @@ test('introduces two controls on first run and remembers completion in a new des
     const existing = await reopened.firstWindow();
     await expect(record(existing, 'local-kilo')).toBeVisible();
     await expect(guide(existing)).toHaveCount(0);
+    const replay = existing.getByRole('button', { name: 'Гайд', exact: true });
+    await replay.press('Enter');
+    await expect(
+      guide(existing).getByRole('heading', { name: 'Первые шаги' }),
+    ).toBeFocused();
+    await existing.keyboard.press('Escape');
+    await expect(guide(existing)).toHaveCount(0);
+    await expect(replay).toBeFocused();
   } finally {
     await reopened.close();
   }
+});
+
+test('filters skill provenance, checks upstream and marks an untracked skill as own', async ({
+  desktop,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await desktop.evaluate(() => {
+    globalThis.fetch = (target) => {
+      if (
+        !(target instanceof URL) ||
+        target.href !==
+          'https://api.github.com/repos/toolroom-fixture/design/git/trees/HEAD?recursive=1'
+      ) {
+        return Promise.resolve(new Response('', { status: 404 }));
+      }
+      return Promise.resolve(
+        Response.json({
+          sha: 'e'.repeat(40),
+          truncated: false,
+          tree: [
+            { path: 'skills/schema-review', type: 'tree', sha: 'b'.repeat(40) },
+            {
+              path: 'skills/schema-review/SKILL.md',
+              type: 'blob',
+              sha: 'd'.repeat(40),
+            },
+          ],
+        }),
+      );
+    };
+  });
+  await page.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  const chooseFilter = async (label: string) => {
+    await page
+      .getByRole('button', { name: /^Происхождение и обновления:/u })
+      .click();
+    await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+  };
+  await chooseFilter('Установленные');
+  await expect(record(page, 'release-note')).toHaveCount(0);
+  await expect(record(page, 'schema-review')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Проверить обновления', exact: true })
+    .click();
+  await expect(
+    page.getByText('Есть обновление', { exact: true }),
+  ).toBeVisible();
+  await chooseFilter('С обновлениями');
+  await expect(record(page, 'schema-review')).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('skill-manager.png'),
+    animations: 'disabled',
+    scale: 'css',
+  });
+  const details = await inspect(page, 'schema-review');
+  await expect(
+    details.getByText('toolroom-fixture/design', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    details.getByText('~/.agents/.skill-lock.json', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    details.getByText('Есть обновление', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('skill-detail.png'),
+    animations: 'disabled',
+    scale: 'css',
+  });
+  await closeInspection(page, 'schema-review');
+  await chooseFilter('Неизвестный источник');
+  const author = await inspect(page, 'release-note');
+  await author.getByRole('button', { name: 'Отметить как свой' }).click();
+  await expect(author.getByText('Отмечен как свой')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await chooseFilter('Свои');
+  await expect(record(page, 'release-note')).toBeVisible();
+  await expect(record(page, 'schema-review')).toHaveCount(0);
 });
 
 test('filters by real provider origins and adds or disconnects a source using the desktop bridge', async ({

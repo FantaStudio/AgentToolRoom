@@ -1,6 +1,7 @@
 import { ArrowUpRight, Folder, Layers3, Puzzle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
+import type { SkillUpdateState } from '../../../../contracts/skill-management';
 import { Card, CardContent } from '../../../shared/ui/shadcn';
 import { EditorIcon, EntryKindLabel } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
@@ -53,17 +54,31 @@ function cardScope(entry: CatalogueEntry): ReactNode {
 
 export function EntryCard({
   entry,
+  update,
   onInspect,
-}: Readonly<{ entry: CatalogueEntry; onInspect: InspectEntry }>) {
+}: Readonly<{
+  entry: CatalogueEntry;
+  update: SkillUpdateState | undefined;
+  onInspect: InspectEntry;
+}>) {
   const scope =
     entry.project ?? [...new Set(entry.origins.map(originLabel))].join(', ');
   const dateLabel = entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён';
+  let skillLabel: string | undefined;
+  if (update === 'available') skillLabel = 'Есть обновление';
+  else if (entry.skill?.origin === 'installed') skillLabel = 'Установлен';
+  else if (entry.skill?.origin === 'own') skillLabel = 'Свой';
 
   return (
     <Card className={styles.card} data-kind={entry.kind}>
       <CardContent className={styles.cardContent}>
         <div className={styles.cardTop}>
           <EntryKindLabel kind={entry.kind} />
+          {skillLabel && (
+            <span className={styles.cardSkillStatus} data-status={update}>
+              {skillLabel}
+            </span>
+          )}
           <ArrowUpRight aria-hidden="true" />
         </div>
         <h2 className={styles.cardTitle}>

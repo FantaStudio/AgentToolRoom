@@ -79,6 +79,7 @@ type Props = Readonly<{
   error: string | null;
   sourceControl: RefObject<HTMLButtonElement | null>;
   onSources: () => void;
+  guide: ReactNode;
 }>;
 
 export function LibraryHeading({
@@ -88,6 +89,7 @@ export function LibraryHeading({
   error,
   sourceControl,
   onSources,
+  guide,
 }: Props) {
   const issues =
     snapshot?.issues.filter((issue) => matchesScope(issue.editors, scope)) ??
@@ -129,6 +131,7 @@ export function LibraryHeading({
           >
             <FolderCog aria-hidden="true" /> Источники
           </Button>
+          {guide}
           <SourceProblems issues={issues} missing={missing} />
           {projects.length > 0 && (
             <SourceDisclosure

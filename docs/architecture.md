@@ -167,6 +167,15 @@ an observed session, connectivity verified, partial and inaccessible. Every clai
 has source and observation time. Staleness findings explain a concrete reason;
 age alone is a review suggestion, not a broken-tool verdict.
 
+The inventory worker reads the `skills` installer lockfiles from their standard
+global and attached-project locations. It joins each row to the canonical
+installed file in that scope and projects the origin, update time and a typed
+GitHub comparison target. Explicit own-skill labels live in SQLite keyed to the
+catalogue entry. GitHub update checks run in main only on request, using a
+bounded set of anonymous tree queries derived from the validated snapshot.
+The renderer receives a per-revision outcome and check time. Project locks
+without a recorded commit still establish installation provenance.
+
 ## Data handling and Electron security
 
 - Read approved metadata sources, never credential stores, `.env` files, auth

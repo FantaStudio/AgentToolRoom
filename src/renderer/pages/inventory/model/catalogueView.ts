@@ -9,6 +9,8 @@ import type {
   EntryKind,
   ProviderId,
 } from '../../../../contracts/catalogue';
+import { matchesSkill } from './skillUpdates';
+import type { SkillFilter, SkillResults } from './skillUpdates';
 
 export type EditorScope = 'all' | EditorId;
 export const editorScopes = [
@@ -49,13 +51,15 @@ type CatalogueView = Readonly<{
   kind: KindFilter;
   query: string;
   sort: CatalogueSort;
+  skills: SkillFilter;
+  updates: SkillResults;
 }>;
 
 const names = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
 
 export function visibleEntries(
   entries: readonly CatalogueEntry[],
-  { scope, provider, kind, query, sort }: CatalogueView,
+  { scope, provider, kind, query, sort, skills, updates }: CatalogueView,
 ) {
   const normalized = query.trim().toLocaleLowerCase('ru');
   return entries
@@ -67,6 +71,7 @@ export function visibleEntries(
             (provider === 'all' || origin.provider === provider),
         ) &&
         (kind === 'all' || entry.kind === kind) &&
+        (kind !== 'skill' || matchesSkill(entry, skills, updates)) &&
         (!normalized ||
           [entry.name, entry.description, entry.sourcePath].some((field) =>
             field?.toLocaleLowerCase('ru').includes(normalized),

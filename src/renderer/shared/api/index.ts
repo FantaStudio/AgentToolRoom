@@ -39,3 +39,11 @@ export async function shouldShowCatalogueGuide() {
 export async function dismissCatalogueGuide() {
   return desktop().dismissCatalogueGuide();
 }
+
+export async function markOwnSkill(id: string, own: boolean) {
+  return desktop().markOwnSkill(id, own);
+}
+
+export async function checkSkillUpdates() {
+  return desktop().checkSkillUpdates();
+}

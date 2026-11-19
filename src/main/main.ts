@@ -4,6 +4,11 @@ import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, screen, session } from 'electron';
 import type { IpcMainInvokeEvent, OpenDialogOptions } from 'electron';
 import {
+  markSkillArguments,
+  skillChannels,
+} from '../contracts/skill-management';
+import type { SkillUpdateReport } from '../contracts/skill-management';
+import {
   appInfoArguments,
   appInfoChannel,
   appInfoSchema,
@@ -17,6 +22,7 @@ import {
 } from '../contracts/catalogue';
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
 import { CatalogueService } from './catalogue-service';
+import { checkSkillUpdates } from './skill-updates';
 import { getRendererLocation } from './renderer-location';
 
 let mainWindow: BrowserWindow | undefined;
@@ -92,8 +98,9 @@ function registerIpc(origin: string) {
     homedir(),
     path.join(userData, 'toolroom-catalogue.sqlite'),
   );
-  const guideDismissal = path.join(userData, 'catalogue-guide-dismissed');
+  const guideDismissal = path.join(userData, 'catalogue-guide-dismissed-v2');
   let choosingPath = false;
+  let checkingSkills: Promise<SkillUpdateReport> | null = null;
 
   async function choosePath(options: OpenDialogOptions) {
     const window = mainWindow;
@@ -162,6 +169,22 @@ function registerIpc(origin: string) {
     authorize(event);
     catalogueArguments.parse(args);
     return catalogue.read(true);
+  });
+  ipcMain.handle(skillChannels.check, (event, ...args: unknown[]) => {
+    authorize(event);
+    catalogueArguments.parse(args);
+    checkingSkills ??= catalogue
+      .read(true)
+      .then(({ entries }) => checkSkillUpdates(entries))
+      .finally(() => {
+        checkingSkills = null;
+      });
+    return checkingSkills;
+  });
+  ipcMain.handle(skillChannels.mark, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [id, own] = markSkillArguments.parse(args);
+    return catalogue.markSkill(id, own);
   });
   ipcMain.handle(
     catalogueChannels.attachProject,

@@ -16,8 +16,6 @@ type Props = Readonly<{
   search: RefObject<HTMLInputElement | null>;
   onQueryChange: (value: string) => void;
   action: CatalogueAction | null;
-  attachControl: RefObject<HTMLButtonElement | null>;
-  attachGuide: string | undefined;
   onRefresh: () => void;
   onAttach: () => void;
 }>;
@@ -27,8 +25,6 @@ export function CatalogueToolbar({
   search,
   onQueryChange,
   action,
-  attachControl,
-  attachGuide,
   onRefresh,
   onAttach,
 }: Props) {
@@ -81,9 +77,6 @@ export function CatalogueToolbar({
           type="button"
           size="lg"
           className={styles.attach}
-          ref={attachControl}
-          data-guide-target={attachGuide ? '' : undefined}
-          aria-describedby={attachGuide}
           aria-disabled={action !== null}
           aria-busy={attaching}
           onClick={() => {

@@ -1,6 +1,8 @@
 import { FileSearch } from 'lucide-react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
 import { Button, Skeleton } from '../../../shared/ui/shadcn';
+import { skillUpdateFor } from '../model/skillUpdates';
+import type { SkillResults } from '../model/skillUpdates';
 import { EntryCard } from './EntryCard';
 import type { InspectEntry } from './EntryCard';
 import styles from './InventoryPage.module.css';
@@ -14,6 +16,7 @@ type Props = Readonly<{
   refreshing: boolean;
   hasSnapshot: boolean;
   filtered: boolean;
+  updates: SkillResults;
   onInspect: InspectEntry;
   onReset: () => void;
 }>;
@@ -45,6 +48,7 @@ export function CatalogueResults({
   refreshing,
   hasSnapshot,
   filtered,
+  updates,
   onInspect,
   onReset,
 }: Props) {
@@ -67,7 +71,12 @@ export function CatalogueResults({
           <EmptyCatalogue filtered={filtered} onReset={onReset} />
         )}
         {entries.map((entry) => (
-          <EntryCard key={entry.id} entry={entry} onInspect={onInspect} />
+          <EntryCard
+            key={entry.id}
+            entry={entry}
+            update={skillUpdateFor(entry, updates)}
+            onInspect={onInspect}
+          />
         ))}
       </div>
     </>

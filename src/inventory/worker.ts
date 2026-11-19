@@ -27,8 +27,11 @@ async function scan(message: unknown): Promise<ScanResponse> {
     if (!path.isAbsolute(home) || !path.isAbsolute(database)) {
       return { ok: false, reason: 'scan' };
     }
-    const { projects, sources } = await catalogueRoots(database, mutation);
-    const snapshot = await discoverCatalogue(home, projects, sources);
+    const { projects, sources, marks } = await catalogueRoots(
+      database,
+      mutation,
+    );
+    const snapshot = await discoverCatalogue(home, projects, sources, marks);
     return { ok: true, snapshot: catalogueSnapshotSchema.parse(snapshot) };
   } catch (error) {
     return { ok: false, reason: scanError(error) };

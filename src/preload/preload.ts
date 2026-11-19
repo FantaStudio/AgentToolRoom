@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  skillChannels,
+  skillUpdateReportSchema,
+} from '../contracts/skill-management';
+import {
   appInfoChannel,
   appInfoSchema,
   catalogueGuideChannels,
@@ -58,6 +62,18 @@ const toolroom: ToolroomApi = {
       catalogueGuideChannels.dismiss,
     );
     return catalogueGuideSchema.parse(response);
+  },
+  async markOwnSkill(id, own) {
+    const response: unknown = await ipcRenderer.invoke(
+      skillChannels.mark,
+      id,
+      own,
+    );
+    return catalogueSnapshotSchema.parse(response);
+  },
+  async checkSkillUpdates() {
+    const response: unknown = await ipcRenderer.invoke(skillChannels.check);
+    return skillUpdateReportSchema.parse(response);
   },
 };
 

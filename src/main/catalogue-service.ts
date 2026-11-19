@@ -82,6 +82,17 @@ export class CatalogueService {
     return this.track(next);
   }
 
+  markSkill(id: string, own: boolean) {
+    return this.track(
+      this.read().then((snapshot) => {
+        const skill = snapshot.entries.find((entry) => entry.id === id)?.skill;
+        if (!skill || skill.origin === 'installed')
+          throw new Error('CATALOGUE_SKILL_UNAVAILABLE');
+        return this.request({ type: 'mark-skill', id, own });
+      }),
+    );
+  }
+
   private request(mutation: CatalogueMutation | null) {
     return runScan({ home: this.home, database: this.database, mutation });
   }

@@ -28,6 +28,7 @@ import type { Source } from './locations';
 import { readMetadata } from './metadata';
 import type { EntryMetadata } from './metadata';
 import type { SourceFormat } from './providers';
+import { skillInstallerEvidence } from './skill-locks';
 
 const maxEntries = 2000;
 const maxIssues = 300;
@@ -156,10 +157,14 @@ function sourceEditors(source: Source): EditorId[] {
   ];
 }
 
-function makeIndex(home: string) {
+function makeIndex(home: string, marks: ReadonlySet<string>) {
   const entries = new Map<string, CatalogueEntry>();
   const issues = new Map<string, CatalogueIssue>();
   const missingSources = new Map<string, CatalogueSource>();
+  const skillPaths = new Map<
+    string,
+    { project: string | null; file: string }
+  >();
 
   function report(
     sourceEditors: readonly CatalogueIssue['editors'][number][],
@@ -212,8 +217,12 @@ function makeIndex(home: string) {
       report(editorsFound)(source.path, 'limit');
       return;
     }
+    const id = createHash('sha256').update(key).digest('hex');
+    const origin = marks.has(id) ? 'own' : 'unknown';
+    if (record.kind === 'skill')
+      skillPaths.set(key, { project: source.project, file });
     entries.set(key, {
-      id: createHash('sha256').update(key).digest('hex'),
+      id,
       name: record.name,
       description: record.description,
       kind: record.kind,
@@ -226,10 +235,19 @@ function makeIndex(home: string) {
         : null,
       sourcePath: displayPath(file, home),
       modifiedAt,
+      skill: record.kind === 'skill' ? { origin } : null,
     });
   }
 
-  return { entries, issues, missingSources, add, recordMissing, report };
+  return {
+    entries,
+    issues,
+    missingSources,
+    skillPaths,
+    add,
+    recordMissing,
+    report,
+  };
 }
 
 async function sourcePresent(
@@ -285,13 +303,14 @@ export async function discoverCatalogue(
   home: string,
   projects: readonly string[],
   custom: readonly CustomSource[] = [],
+  marks: ReadonlySet<string> = new Set(),
 ): Promise<CatalogueSnapshot> {
   const [canonicalHome, checkedProjects, checkedCustom] = await Promise.all([
     realpath(home),
     approvePaths(projects),
     approvePaths(custom.map((source) => source.path)),
   ]);
-  const index = makeIndex(canonicalHome);
+  const index = makeIndex(canonicalHome, marks);
   const available = checkedProjects
     .filter(({ reason }) => reason === null)
     .map(({ root }) => root);
@@ -324,6 +343,11 @@ export async function discoverCatalogue(
     ...sources.filter((source) => source.format !== 'vscode-profiles'),
     ...profileGroups.flat(),
   ];
+  const lookupInstallation = skillInstallerEvidence(
+    canonicalHome,
+    available,
+    index.report(editors),
+  );
   const configPaths = definitions
     .filter((source) => isDefinitionFile(source.format))
     .map((source) => source.path);
@@ -335,6 +359,12 @@ export async function discoverCatalogue(
       index,
     ),
   );
+  const findInstallation = await lookupInstallation;
+  for (const [key, { project, file }] of index.skillPaths) {
+    const entry = index.entries.get(key);
+    const installation = findInstallation(project, file);
+    if (entry && installation) entry.skill = installation;
+  }
   return {
     entries: [...index.entries.values()].sort(
       (a, b) =>

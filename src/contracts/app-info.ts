@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 import type { CatalogueSnapshot, SourceSelection } from './catalogue';
+import type { SkillUpdateReport } from './skill-management';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -26,4 +27,6 @@ export interface ToolroomApi {
   removeCatalogueSource(id: number): Promise<CatalogueSnapshot>;
   shouldShowCatalogueGuide(): Promise<boolean>;
   dismissCatalogueGuide(): Promise<boolean>;
+  markOwnSkill(id: string, own: boolean): Promise<CatalogueSnapshot>;
+  checkSkillUpdates(): Promise<SkillUpdateReport>;
 }

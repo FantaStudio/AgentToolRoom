@@ -106,6 +106,38 @@ Application source checked at `3f3a7557463217c67700fccb876ebc0f398e016a`.
   filtering. Both guide steps also passed the repeat at a native 400 × 430
   window (400 × 402 CSS viewport).
 
+## Skill provenance, updates and the revised guide
+
+- [ ] Match the global `skills` v3 lock and project v1/v2 locks only to their
+      canonical `.agents/skills/<installed name>/SKILL.md` paths and scopes.
+      Independent copies with the same name retain separate evidence. An
+      explicit local mark classifies an untracked skill as own and persists
+      in Toolroom's database. Definitions and installer locks stay read-only.
+- [ ] Show installation origin, the recorded update time where supplied, and
+      file modification time independently. Support filtering by provenance
+      and available updates from the Skills tab.
+- [ ] Check GitHub on demand. Compare global Git tree SHAs or the folder at a
+      project v2 recorded commit to the same folder at its recorded ref or
+      repository HEAD. Distinguish changed, unchanged, missing and unavailable
+      upstream evidence. Keep older project locks classifiable without claiming
+      an update comparison when no recorded commit is available.
+- [ ] Show the new first-run guide once per profile. The nonmodal guide has two
+      independent shortcuts into the native folder picker and editor filter.
+      Preserve dismissal, keyboard access and manual reopening from the hero.
+
+The selected guide uses Discord's small set of starting actions and VS Code's
+walkthrough steps that trigger real commands. The local study compared a single
+action menu with sequential contextual hints on the same Toolroom gallery.
+The menu keeps both actions available in any order without changing the gallery
+geometry. [Discord Server Guide](https://support.discord.com/hc/en-us/articles/13497665141655-Server-Guide-FAQ)
+[VS Code Walkthroughs](https://code.visualstudio.com/api/ux-guidelines/walkthroughs)
+
+Installer provenance is read from `skills` lockfiles. GitHub's recursive tree
+endpoint exposes both the skill file path and its enclosing directory's SHA.
+The check reports differences in the tracked upstream folder and the time of
+the comparison. [skills lockfile and update reference](https://github.com/vercel-labs/skills/blob/main/README.md#lock-file-content-hash)
+[GitHub Git trees](https://docs.github.com/en/rest/git/trees#get-a-tree)
+
 ## Evidence and refresh
 
 - Start a read-only scan when the application opens. Refresh automatically while
