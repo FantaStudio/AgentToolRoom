@@ -76,16 +76,51 @@ previous layout.
 
 ### Gallery acceptance
 
-- [ ] Show purpose, provenance and file date on cards and full evidence in the
+- [x] Show purpose, provenance and file date on cards and full evidence in the
       inspector. Keep an absent description and unknown MCP availability visible.
-- [ ] Keep search, editor and type selection, sorting, live refresh, source
+- [x] Keep search, editor and type selection, sorting, live refresh, source
       warnings and native project attachment connected to real metadata.
-- [ ] Open at display work-area width. Verify growing column count, unchanged
+- [x] Open at display work-area width. Verify growing column count, unchanged
       card width after filtering, and reachability in intermediate and narrow
       windows.
-- [ ] Verify tooltips, inspector focus, keyboard activation and focus return
+- [x] Verify tooltips, inspector focus, keyboard activation and focus return
       in Electron. Check the packaged application and run independent local
       acceptance.
+
+### Gallery verification
+
+Application source verified at `f0094bd8f6f800fe257f88a768df5d1efcc2fb19`.
+
+- A clean `npm ci` completed with the Electron postinstall. npm audit recorded
+  zero high or critical findings and the two existing moderate advisories in
+  the development dependency graph.
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed TypeScript, ESLint, Prettier,
+  Steiger, dependency boundaries and 18 Jest tests. The duplication check
+  reported 0%.
+- `npm run check:react -- --json` completed for 49 files with zero diagnostics.
+  The standalone local Sonar command
+  `python3 /Users/user/Documents/Codex/x5-workflow/scripts/workflow.py sonar check --repo "$PWD" --base af32c2e --format json`
+  analyzed 27 eligible files on the full task diff with zero findings.
+- `npm run build` followed by `playwright test` passed three Electron cases
+  using isolated profiles after the inspector focus fix.
+  The checks covered real local files and typed IPC, discovery changes during
+  automatic refresh, the narrow window, responsive columns, keyboard controls,
+  tooltip dismissal and focus return. The project attachment test supplied a
+  controlled selection to the Electron native dialog.
+- Independent Electron acceptance covered the gallery at `3004e05`, including
+  project persistence, source errors and recovery, automatic refresh, and editor
+  menu navigation with the keyboard. Measured widths of 400, 660, 661, 732,
+  1040 and 1728 px used one, two, two, two, three and five columns respectively.
+  The initial Tab order skipped the inspector close button. A separate retest
+  verified the fix at `f0094bd` in both narrow and desktop windows, including
+  keyboard dismissal and focus return.
+- `npm run package:dir` rebuilt the macOS arm64 app. The signature passed
+  `codesign --verify --deep --strict`. All 13 assets in the application archive
+  matched the build and the package included the updated third-party notices.
+  The app opened at the display's available width. At a test width of 1760 px
+  the packaged gallery had five columns and 32 px padding on either side.
+  The packaged app was also launched with ordinary local discovery. Evidence
+  screenshots use the isolated synthetic sources.
 
 ### Previous layout
 
