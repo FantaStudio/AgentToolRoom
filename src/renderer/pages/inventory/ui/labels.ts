@@ -17,8 +17,8 @@ export const editorLabels: Record<EditorId, string> = {
 };
 
 export function originLabel({ provider, editor }: CatalogueOrigin) {
-  if (provider === 'copilot') return editorLabels.vscode;
   const name = providers[provider];
+  if (provider === 'copilot') return name;
   return editor && name !== editorLabels[editor]
     ? `${name} (${editorLabels[editor]})`
     : name;

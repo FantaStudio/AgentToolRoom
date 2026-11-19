@@ -276,22 +276,30 @@ test('shows the gallery and preserves the restricted application bridge', async 
   ).toBeVisible();
   await missing.click();
 
-  for (const { editor, entry, evidence } of [
-    { editor: 'Cursor', entry: 'web', evidence: '~/.cursor/mcp.json' },
+  for (const { editor, entry, evidence, origin } of [
+    {
+      editor: 'Cursor',
+      entry: 'web',
+      evidence: '~/.cursor/mcp.json',
+      origin: 'Cursor',
+    },
     {
       editor: 'VS Code',
       entry: 'copilot-audit',
       evidence: 'JSON (mcpServers)',
+      origin: 'VS Code / Copilot',
     },
     {
       editor: 'VS Code',
       entry: 'editor-bridge',
       evidence: 'VS Code (servers)',
+      origin: 'VS Code / Copilot',
     },
   ]) {
     await chooseEditor(page, editor);
     const sheet = await inspect(page, entry);
     await expect(sheet.getByText(evidence, { exact: true })).toBeVisible();
+    await expect(sheet.getByText(origin, { exact: true })).toBeVisible();
     await closeInspection(page, entry);
   }
   await tabs.getByRole('tab', { name: 'Агенты', exact: true }).click();
