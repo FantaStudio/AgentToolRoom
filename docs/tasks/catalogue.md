@@ -108,20 +108,20 @@ Application source checked at `3f3a7557463217c67700fccb876ebc0f398e016a`.
 
 ## Skill provenance, updates and the revised guide
 
-- [ ] Match the global `skills` v3 lock and project v1/v2 locks only to their
+- [x] Match the global `skills` v3 lock and project v1/v2 locks only to their
       canonical `.agents/skills/<installed name>/SKILL.md` paths and scopes.
       Independent copies with the same name retain separate evidence. An
       explicit local mark classifies an untracked skill as own and persists
       in Toolroom's database. Definitions and installer locks stay read-only.
-- [ ] Show installation origin, the recorded update time where supplied, and
+- [x] Show installation origin, the recorded update time where supplied, and
       file modification time independently. Support filtering by provenance
       and available updates from the Skills tab.
-- [ ] Check GitHub on demand. Compare global Git tree SHAs or the folder at a
+- [x] Check GitHub on demand. Compare global Git tree SHAs or the folder at a
       project v2 recorded commit to the same folder at its recorded ref or
       repository HEAD. Distinguish changed, unchanged, missing and unavailable
       upstream evidence. Keep older project locks classifiable without claiming
       an update comparison when no recorded commit is available.
-- [ ] Show the new first-run guide once per profile. The nonmodal guide has two
+- [x] Show the new first-run guide once per profile. The nonmodal guide has two
       independent shortcuts into the native folder picker and editor filter.
       Preserve dismissal, keyboard access and manual reopening from the hero.
 
@@ -132,11 +132,42 @@ The menu keeps both actions available in any order without changing the gallery
 geometry. [Discord Server Guide](https://support.discord.com/hc/en-us/articles/13497665141655-Server-Guide-FAQ)
 [VS Code Walkthroughs](https://code.visualstudio.com/api/ux-guidelines/walkthroughs)
 
-Installer provenance is read from `skills` lockfiles. GitHub's recursive tree
-endpoint exposes both the skill file path and its enclosing directory's SHA.
-The check reports differences in the tracked upstream folder and the time of
-the comparison. [skills lockfile and update reference](https://github.com/vercel-labs/skills/blob/main/README.md#lock-file-content-hash)
+Installer provenance is read from `skills` lockfiles. Updates are checked for
+public GitHub sources with a recorded version. GitHub's recursive tree endpoint
+exposes the skill file path and its enclosing directory's SHA. The check reports
+differences in that folder and the time of the comparison. The installer handles
+applying updates. [skills lockfile and update reference](https://github.com/vercel-labs/skills/blob/main/README.md#lock-file-content-hash)
 [GitHub Git trees](https://docs.github.com/en/rest/git/trees#get-a-tree)
+
+### Skill manager verification
+
+Application candidate `6f71c196b3c9726eb7de877fe0e7a7b9b14c9e19`.
+
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed strict TypeScript, ESLint,
+  Prettier, Steiger and dependency boundaries, including 23 Jest tests.
+  Duplication was 0.15%.
+- React Doctor 0.9.23 analyzed 61 files and reported zero diagnostics.
+  The standalone `workflow.py sonar check` against `651c7d5` analyzed all
+  31 eligible task files with zero findings. Markdown was outside its scope.
+- Six Electron Playwright cases passed. The provider and folder controls use
+  real IPC and SQLite with a controlled native dialog response. Skill checks
+  use controlled GitHub responses in the automated cases and exercise the same
+  application-side updater. The revised guide passed the 400 px window check,
+  including an opaque surface, pointer access to search, keyboard access to
+  both actions on first launch, and manual replay.
+- A signed macOS arm64 package passed `codesign --verify --deep --strict` and
+  contained byte-identical build assets. The bundled guide fit the 400 × 402
+  viewport with both actions onscreen. Its four action glyphs fit their actual
+  SVG viewboxes. In a separate packaged run, the user-selected public skill
+  example returned an available update from a live GitHub tree comparison.
+- Independent acceptance passed all seven cases from a separate Git archive of
+  the application candidate. The initial run on `7fd0a21` found premature guide
+  dismissal when the first keyboard focus left the popup. The repeat verified
+  the guide starts at its heading, Tab reaches each action, the editor filter
+  receives focus after selection, and guide dismissal persists after restart.
+  The real app, IPC and database were used with controlled network responses
+  and a controlled native picker response. All 14 fixture definitions and locks
+  matched their original bytes.
 
 ## Evidence and refresh
 
