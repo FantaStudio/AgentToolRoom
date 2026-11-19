@@ -1,4 +1,5 @@
 import path from 'node:path';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 
@@ -31,7 +32,8 @@ export default defineConfig({
   renderer: {
     root: rendererRoot,
     base: './',
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
+    resolve: { alias: { '@': rendererRoot } },
     server: {
       host: '127.0.0.1',
       port: 1212,

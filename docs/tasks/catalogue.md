@@ -1,7 +1,8 @@
 # Local editor catalogue
 
-Status: the user selected the list with inspector. The local catalogue and
-original app icon are implemented. Git remains local.
+The local catalogue and original app icon are implemented. The user selected
+the shadcn/ui gallery after comparing the gallery, the working window and the
+previous layout. Git remains local.
 
 ## What the catalogue should answer
 
@@ -54,6 +55,39 @@ and nonstandard profile roots need separate discovery coverage.
   values and credentials out of renderer APIs.
 
 ## Catalogue layout
+
+The selected gallery displays the kind, name, declared purpose, editor or
+project and file modification date on each card. Opening a card shows the full
+path, supported editors, exact modification time and MCP evidence in a sheet.
+Editor and type filters, fragment search and date sorting apply to the same
+catalogue. Native folder selection, automatic refresh and source diagnostics
+remain connected to the Electron bridge.
+The gallery spans the available window width and adds columns as the window
+grows. Cards retain their column width when filtering leaves few results.
+Electron opens at the work-area width of the primary display, with regular
+window controls and resizing.
+
+The gallery uses the official shadcn/ui Radix Nova registry components, an
+Agent Toolroom theme and the original index-tray artwork from the selected
+prototype. Mantine is removed from the renderer when the gallery replaces the
+previous layout.
+[shadcn/ui](https://ui.shadcn.com/docs/installation/vite)
+[Hugging Face Spaces](https://huggingface.co/spaces)
+
+### Gallery acceptance
+
+- [ ] Show purpose, provenance and file date on cards and full evidence in the
+      inspector. Keep an absent description and unknown MCP availability visible.
+- [ ] Keep search, editor and type selection, sorting, live refresh, source
+      warnings and native project attachment connected to real metadata.
+- [ ] Open at display work-area width. Verify growing column count, unchanged
+      card width after filtering, and reachability in intermediate and narrow
+      windows.
+- [ ] Verify tooltips, inspector focus, keyboard activation and focus return
+      in Electron. Check the packaged application and run independent local
+      acceptance.
+
+### Previous layout
 
 Two rendered studies use the same sample records, editor selectors, type filters
 and search. The chosen layout keeps the list and a file-based inspector in

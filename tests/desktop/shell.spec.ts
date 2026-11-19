@@ -1,7 +1,7 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
-import type { ElectronApplication } from '@playwright/test';
+import type { ElectronApplication, Page } from '@playwright/test';
 import type { ToolroomApi } from '../../src/contracts/app-info';
 
 async function fixture(home: string, relative: string, text: string) {
@@ -22,6 +22,12 @@ const test = base.extend<{
       home,
       '.agents/skills/schema-review/SKILL.md',
       '---\nname: schema-review\ndescription: Сверяет изменения API с JSON Schema.\n---\n',
+    );
+    const earlierDate = new Date('2024-02-06T09:00:00.000Z');
+    await utimes(
+      path.join(home, '.agents/skills/schema-review/SKILL.md'),
+      earlierDate,
+      earlierDate,
     );
     await fixture(
       home,
@@ -93,40 +99,86 @@ const test = base.extend<{
   },
 });
 
-test('shows the local catalogue and preserves the restricted application bridge', async ({
+function record(page: Page, name: string) {
+  return page.locator('[data-slot="card"]').getByRole('button', {
+    name: new RegExp(`^${name},`, 'u'),
+  });
+}
+
+async function inspect(page: Page, name: string) {
+  await record(page, name).press('Enter');
+  const sheet = page.getByRole('dialog', { name, exact: true });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('heading', { name, exact: true })).toBeFocused();
+  return sheet;
+}
+
+async function closeInspection(page: Page, name: string) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(record(page, name)).toBeFocused();
+}
+
+async function chooseEditor(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Редактор:/u }).click();
+  await page.getByRole('menuitemradio', { name, exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: `Редактор: ${name}` }),
+  ).toBeVisible();
+}
+
+test('shows the gallery and preserves the restricted application bridge', async ({
   desktop,
   project,
 }, testInfo) => {
-  const runningVersion = await desktop.evaluate(({ app }) => app.getVersion());
+  const windowInfo = await desktop.evaluate(
+    ({ app, BrowserWindow, screen }) => ({
+      version: app.getVersion(),
+      width: BrowserWindow.getAllWindows().at(0)?.getBounds().width,
+      workAreaWidth: screen.getPrimaryDisplay().workAreaSize.width,
+    }),
+  );
+  expect(windowInfo.width).toBe(windowInfo.workAreaWidth);
+
   const page = await desktop.firstWindow();
   const errors: string[] = [];
   page.on('pageerror', (error) => {
     errors.push(error.message);
   });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
 
   await expect(page).toHaveURL('toolroom://app/');
-  const inspector = page.getByRole('complementary', {
-    name: 'Детали инструмента',
+  await expect(
+    page.getByRole('heading', { name: 'Библиотека инструментов' }),
+  ).toBeVisible();
+  const schemaCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByRole('button', { name: /^schema-review,/u }),
   });
   await expect(
-    page.getByRole('heading', { name: 'Codex', exact: true }),
+    schemaCard.getByText('Сверяет изменения API с JSON Schema.'),
   ).toBeVisible();
+  await expect(schemaCard.locator('time')).toHaveAttribute(
+    'datetime',
+    '2024-02-06T09:00:00.000Z',
+  );
+  await expect(schemaCard.locator('time')).toContainText('2024');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.screenshot({ path: testInfo.outputPath('gallery-wide.png') });
+
+  const schema = await inspect(page, 'schema-review');
   await expect(
-    page.getByRole('button', { name: /^schema-review/ }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: /^schema-review/ }).press('Enter');
-  await expect(
-    inspector.getByText('~/.agents/skills/schema-review/SKILL.md', {
+    schema.getByText('~/.agents/skills/schema-review/SKILL.md', {
       exact: true,
     }),
   ).toBeVisible();
   await expect(
-    inspector.getByText('Сверяет изменения API с JSON Schema.', {
-      exact: true,
-    }),
+    schema.getByText('Сверяет изменения API с JSON Schema.', { exact: true }),
   ).toBeVisible();
-  await expect(inspector.getByText('Cursor', { exact: true })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('catalogue-wide.png') });
+  await expect(schema.getByText('Cursor', { exact: true })).toBeVisible();
 
   const observation = await page.evaluate(async () => {
     const bridge = (window as Window & { toolroom?: ToolroomApi }).toolroom;
@@ -147,18 +199,31 @@ test('shows the local catalogue and preserves the restricted application bridge'
       'refreshCatalogue',
       'attachCatalogueProject',
     ],
-    version: runningVersion,
+    version: windowInfo.version,
     nodeIntegration: false,
     secureContext: true,
     unwantedWindow: false,
   });
   expect(observation.snapshot).not.toContain('DESKTOP_SECRET_CANARY');
+  await closeInspection(page, 'schema-review');
 
-  await page.getByRole('button', { name: 'MCP', exact: true }).click();
-  await expect(inspector.getByText('Отключён в конфиге')).toBeVisible();
-  await expect(inspector.getByText('Конфиг изменён')).toBeVisible();
-  await expect(inspector.getByText('Не проверялась')).toBeVisible();
-  await expect(inspector.getByText('Codex TOML')).toBeVisible();
+  const tabs = page.getByRole('tablist', { name: 'Тип инструмента' });
+  await tabs.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    tabs.getByRole('tab', { name: 'MCP', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  const mcp = await inspect(page, 'browser');
+  for (const evidence of [
+    'Отключён в конфиге',
+    'Конфиг изменён',
+    'Не проверялась',
+    'Codex TOML',
+  ]) {
+    await expect(mcp.getByText(evidence, { exact: true })).toBeVisible();
+  }
+  await closeInspection(page, 'browser');
+
   const missing = page.getByText('Не найденные источники', { exact: true });
   await missing.click();
   await expect(
@@ -166,23 +231,26 @@ test('shows the local catalogue and preserves the restricted application bridge'
   ).toBeVisible();
   await missing.click();
 
-  await page.getByRole('button', { name: 'Cursor', exact: true }).click();
-  await expect(
-    inspector.getByText('~/.cursor/mcp.json', { exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'VS Code', exact: true }).click();
-  await page.getByRole('button', { name: /^copilot-audit/ }).click();
-  await expect(
-    inspector.getByText('Copilot (mcpServers)', { exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: /^editor-bridge/ }).click();
-  await expect(
-    inspector.getByText('VS Code (servers)', { exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Агенты', exact: true }).click();
-  await expect(
-    inspector.getByRole('heading', { name: 'focus', exact: true }),
-  ).toBeVisible();
+  for (const { editor, entry, evidence } of [
+    { editor: 'Cursor', entry: 'web', evidence: '~/.cursor/mcp.json' },
+    {
+      editor: 'VS Code',
+      entry: 'copilot-audit',
+      evidence: 'Copilot (mcpServers)',
+    },
+    {
+      editor: 'VS Code',
+      entry: 'editor-bridge',
+      evidence: 'VS Code (servers)',
+    },
+  ]) {
+    await chooseEditor(page, editor);
+    const sheet = await inspect(page, entry);
+    await expect(sheet.getByText(evidence, { exact: true })).toBeVisible();
+    await closeInspection(page, entry);
+  }
+  await tabs.getByRole('tab', { name: 'Агенты', exact: true }).click();
+  await expect(record(page, 'focus')).toBeVisible();
 
   await desktop.evaluate(({ dialog }, folder) => {
     dialog.showOpenDialog = () =>
@@ -191,28 +259,59 @@ test('shows the local catalogue and preserves the restricted application bridge'
   await page
     .getByRole('button', { name: 'Подключить папку', exact: true })
     .click();
-  await page.getByRole('button', { name: /^project-review/ }).press('Enter');
+  const attached = await inspect(page, 'project-review');
   await expect(
-    inspector.getByText('Проект parcel', { exact: true }),
+    attached.getByText('Проект parcel', { exact: true }),
   ).toBeVisible();
+  await closeInspection(page, 'project-review');
+  const folders = page.getByText('Подключённые папки', { exact: true });
+  await folders.click();
+  await expect(page.getByText(project, { exact: true })).toBeVisible();
+  await folders.click();
 
-  await page
-    .getByRole('textbox', { name: 'Поиск по имени, описанию или пути' })
-    .fill('keyboard-no-match');
+  const search = page.getByRole('textbox', {
+    name: 'Поиск по имени, описанию или пути',
+  });
+  const refresh = page.getByRole('button', { name: 'Обновить', exact: true });
+  const tooltip = page.locator('[data-slot="tooltip-content"]');
+  await refresh.hover();
+  await expect(tooltip).toHaveText('Обновить');
+  await search.hover();
+  await expect(tooltip).toBeHidden();
+  await page.keyboard.press('Control+f');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(refresh).toBeFocused();
+  await expect(tooltip).toHaveText('Обновить');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await expect(refresh).toBeFocused();
+  const scannedAt = page
+    .getByRole('region', { name: 'Библиотека инструментов' })
+    .locator('time');
+  const beforeRefresh = await scannedAt.getAttribute('datetime');
+  await page.keyboard.press('Enter');
+  await expect(refresh).toHaveAttribute('aria-disabled', 'false');
+  await expect
+    .poll(() => scannedAt.getAttribute('datetime'))
+    .not.toBe(beforeRefresh);
+
+  await search.fill('keyboard-no-match');
   await expect(
     page.getByText('По этим условиям ничего не найдено.'),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Сбросить поиск и тип' }).click();
+  await expect(search).toBeFocused();
+  await expect(record(page, 'schema-review')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('updates the catalogue automatically and keeps controls reachable in a narrow window', async ({
+test('refreshes the gallery and keeps its inspector reachable in a narrow window', async ({
   desktop,
   home,
 }, testInfo) => {
   const page = await desktop.firstWindow();
-  await expect(
-    page.getByRole('button', { name: /^schema-review/ }),
-  ).toBeVisible();
+  await inspect(page, 'browser');
   await fixture(
     home,
     '.codex/agents/new-agent.toml',
@@ -224,30 +323,35 @@ test('updates the catalogue automatically and keeps controls reachable in a narr
     '---\nname: schema-review\ndescription: Updated schema description\n---\n',
   );
   await rm(path.join(home, '.codex/config.toml'));
-  await expect(page.getByRole('button', { name: /^new-agent/ })).toBeVisible({
+  await expect(
+    page.getByRole('dialog', { name: 'Запись не найдена' }),
+  ).toBeVisible({
     timeout: 36_000,
   });
+  await page.keyboard.press('Escape');
+  const search = page.getByRole('textbox', {
+    name: 'Поиск по имени, описанию или пути',
+  });
+  await expect(search).toBeFocused();
+  await expect(record(page, 'new-agent')).toBeVisible();
   await expect(
-    page.getByText('Updated schema description', { exact: true }).first(),
+    page.getByText('Updated schema description', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /^browser/ })).toHaveCount(0);
+  await expect(record(page, 'browser')).toHaveCount(0);
 
   await desktop.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().at(0);
     if (!window) throw new Error('Missing Electron window');
     window.setContentSize(400, 430);
   });
-  const search = page.getByRole('textbox', {
-    name: 'Поиск по имени, описанию или пути',
-  });
   await page.keyboard.press('Control+f');
   await expect(search).toBeFocused();
-  await search.fill('new-agent');
-  await page.getByRole('button', { name: /^new-agent/ }).press('Enter');
-  const inspector = page.getByRole('complementary', {
-    name: 'Детали инструмента',
-  });
-  await expect(inspector.getByText('Checks future changes')).toBeVisible();
+  await search.fill('future changes');
+  const sheet = await inspect(page, 'new-agent');
+  await expect(sheet.getByText('Checks future changes')).toBeVisible();
+  await expect(
+    sheet.getByRole('button', { name: 'Закрыть', exact: true }),
+  ).toBeInViewport();
 
   const viewport = await page.evaluate(() => ({
     width: window.innerWidth,
@@ -256,7 +360,68 @@ test('updates the catalogue automatically and keeps controls reachable in a narr
   expect(viewport.width).toBe(400);
   expect(viewport.scrollWidth).toBe(viewport.width);
   await page.screenshot({
-    path: testInfo.outputPath('catalogue-narrow.png'),
-    fullPage: true,
+    path: testInfo.outputPath('gallery-narrow-inspector.png'),
+  });
+  await closeInspection(page, 'new-agent');
+});
+
+test('uses the display width for additional card columns and keeps their width when filtering', async ({
+  desktop,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await expect(record(page, 'schema-review')).toBeVisible();
+  const results = page
+    .getByRole('tabpanel', { name: 'Все', exact: true })
+    .locator('[aria-busy]');
+
+  async function measure(width: number) {
+    await page.setViewportSize({ width, height: 750 });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+    return results.evaluate((grid) => {
+      const rect = grid.getBoundingClientRect();
+      return {
+        columns: window.getComputedStyle(grid).gridTemplateColumns.split(/\s+/u)
+          .length,
+        left: rect.left,
+        right: window.innerWidth - rect.right,
+      };
+    });
+  }
+
+  const regular = await measure(1040);
+  const wide = await measure(1800);
+  expect(wide.columns).toBeGreaterThan(regular.columns);
+  expect(wide.left).toBeLessThanOrEqual(32);
+  expect(wide.right).toBeLessThanOrEqual(48);
+
+  await page.getByRole('button', { name: /^Сортировка:/u }).click();
+  await page.getByRole('menuitemradio', { name: 'Сначала старые' }).click();
+  await expect(results.getByRole('button').first()).toHaveText('schema-review');
+  const before = await record(page, 'schema-review')
+    .locator('xpath=ancestor::*[@data-slot="card"]')
+    .boundingBox();
+  await page.getByRole('textbox').fill('schema-review');
+  await expect(results.getByRole('button')).toHaveCount(1);
+  const after = await record(page, 'schema-review')
+    .locator('xpath=ancestor::*[@data-slot="card"]')
+    .boundingBox();
+  expect(before).not.toBeNull();
+  expect(after?.width).toBe(before?.width);
+
+  await page.getByRole('textbox').clear();
+  await measure(732);
+  const header = await page.evaluate(() => ({
+    brand: document
+      .querySelector('header img')
+      ?.parentElement?.getBoundingClientRect().right,
+    search: document.querySelector('header input')?.getBoundingClientRect()
+      .left,
+    width: document.documentElement.scrollWidth,
+  }));
+  expect(header.brand).toBeDefined();
+  expect(header.search).toBeGreaterThanOrEqual(header.brand ?? 0);
+  expect(header.width).toBe(732);
+  await page.screenshot({
+    path: testInfo.outputPath('gallery-intermediate.png'),
   });
 });

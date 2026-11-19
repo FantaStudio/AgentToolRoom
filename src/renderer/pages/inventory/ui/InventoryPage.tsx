@@ -1,66 +1,52 @@
-import {
-  Button,
-  Skeleton,
-  TextInput,
-  Title,
-  UnstyledButton,
-} from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
-import type { EditorId, EntryKind } from '../../../../contracts/catalogue';
-import { toolroomMark } from '../../../shared/ui/brand';
+import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
+import { kindFilters, visibleEntries } from '../model/catalogueView';
+import type {
+  CatalogueSort,
+  EditorScope,
+  KindFilter,
+} from '../model/catalogueView';
 import { useCatalogue } from '../model/useCatalogue';
-import { EditorSidebar } from './EditorSidebar';
+import { CatalogueFilters } from './CatalogueFilters';
+import { CatalogueResults } from './CatalogueResults';
+import { CatalogueToolbar } from './CatalogueToolbar';
 import { EntryDetails } from './EntryDetails';
-import { EntryKindIcon } from './EntryKindIcon';
-import { editorLabels, formattedDate, issueLabels, kindLabels } from './labels';
 import styles from './InventoryPage.module.css';
+import { LibraryHeading } from './LibraryHeading';
 
-type Filter = EntryKind | 'all';
-const filters: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'Все' },
-  { id: 'skill', label: 'Скиллы' },
-  { id: 'mcp', label: 'MCP' },
-  { id: 'agent', label: 'Агенты' },
-];
-
-const plural = new Intl.PluralRules('ru-RU');
-const entryCounts: Record<Intl.LDMLPluralRule, string> = {
-  zero: 'инструментов',
-  one: 'инструмент',
-  two: 'инструмента',
-  few: 'инструмента',
-  many: 'инструментов',
-  other: 'инструмента',
-};
+type Inspection = Readonly<{ id: string; open: boolean }>;
 
 export function InventoryPage() {
   const { snapshot, error, action, update } = useCatalogue();
-  const [editor, setEditor] = useState<EditorId>('codex');
-  const [kind, setKind] = useState<Filter>('all');
+  const [scope, setScope] = useState<EditorScope>('codex');
+  const [kind, setKind] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sort, setSort] = useState<CatalogueSort>('name');
+  const [inspection, setInspection] = useState<Inspection | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  const content = useRef<HTMLElement>(null);
+  const lastTrigger = useRef<HTMLButtonElement>(null);
 
-  const normalized = query.toLocaleLowerCase('ru').trim();
-  const entries =
-    snapshot?.entries.filter(
-      (entry) =>
-        entry.editors.includes(editor) &&
-        (kind === 'all' || kind === entry.kind) &&
-        (!normalized ||
-          [entry.name, entry.description, entry.sourcePath].some((field) =>
-            field?.toLocaleLowerCase('ru').includes(normalized),
-          )),
-    ) ?? [];
-  const selected =
-    entries.find((entry) => entry.id === selectedId) ?? entries[0];
-  const issues =
-    snapshot?.issues.filter((issue) => issue.editors.includes(editor)) ?? [];
+  const entries = visibleEntries(snapshot?.entries ?? [], {
+    scope,
+    kind,
+    query,
+    sort,
+  });
+  const inspected = snapshot?.entries.find(
+    (entry) => entry.id === inspection?.id,
+  );
+  const inspectorOpen = inspection?.open ?? false;
   const loading = snapshot === null && error === null;
+  const refreshing = action === 'refresh';
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+      if (
+        !inspectorOpen &&
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'f'
+      ) {
         event.preventDefault();
         search.current?.focus();
       }
@@ -69,154 +55,96 @@ export function InventoryPage() {
     return () => {
       window.removeEventListener('keydown', focusSearch);
     };
-  }, []);
+  }, [inspectorOpen]);
+
+  function changeQuery(value: string) {
+    setQuery(value);
+    content.current?.scrollTo({ top: 0 });
+  }
+
+  function resetResults() {
+    changeQuery('');
+    setKind('all');
+    search.current?.focus();
+  }
+
+  function inspect(id: string, trigger: HTMLButtonElement) {
+    lastTrigger.current = trigger;
+    setInspection({ id, open: true });
+  }
+
+  function restoreFocus() {
+    if (lastTrigger.current?.isConnected) {
+      lastTrigger.current.focus({ preventScroll: true });
+    } else {
+      search.current?.focus();
+    }
+  }
 
   return (
-    <main className={styles.shell}>
-      <header className={styles.toolbar}>
-        <div className={styles.brand}>
-          <img src={toolroomMark} alt="" width={24} height={24} />
-          <span>Agent Toolroom</span>
-        </div>
-        <TextInput
-          ref={search}
-          className={styles.search}
-          classNames={{ input: styles.searchInput, section: styles.searchIcon }}
-          aria-label="Поиск по имени, описанию или пути"
-          placeholder="Имя, описание или путь"
-          size="sm"
-          leftSection={<EntryKindIcon kind={null} />}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-          }}
-        />
-        <div className={styles.actions}>
-          <Button
-            size="sm"
-            variant="default"
-            loading={action === 'refresh'}
-            disabled={action !== null}
-            onClick={() => {
-              void update('refresh');
-            }}
-          >
-            Обновить
-          </Button>
-          <Button
-            size="sm"
-            variant="default"
-            loading={action === 'attach'}
-            disabled={action !== null}
-            onClick={() => {
-              void update('attach');
-            }}
-          >
-            Подключить папку
-          </Button>
-        </div>
-      </header>
-
-      <EditorSidebar
-        editor={editor}
-        snapshot={snapshot}
-        onEditorChange={setEditor}
+    <div className={styles.shell}>
+      <CatalogueToolbar
+        query={query}
+        search={search}
+        onQueryChange={changeQuery}
+        action={action}
+        onRefresh={() => {
+          void update('refresh');
+        }}
+        onAttach={() => {
+          void update('attach');
+        }}
       />
-
-      <section className={styles.catalogue} aria-labelledby="editor-heading">
-        <header className={styles.catalogueHead}>
-          <Title id="editor-heading" order={1} className={styles.heading}>
-            {editorLabels[editor]}
-          </Title>
-          <fieldset className={styles.filters} aria-label="Тип инструмента">
-            {filters.map((filter) => (
-              <UnstyledButton
-                key={filter.id}
-                aria-pressed={kind === filter.id}
-                className={styles.filter}
-                onClick={() => {
-                  setKind(filter.id);
-                }}
-              >
-                {filter.label}
-              </UnstyledButton>
-            ))}
-          </fieldset>
-        </header>
-
-        <div className={styles.records} aria-busy={loading}>
-          {error && (
-            <p role="alert" className={styles.problem}>
-              {error}
-            </p>
-          )}
-          {issues.length > 0 && (
-            <details className={styles.issues}>
-              <summary>Некоторые источники прочитаны не полностью</summary>
-              <ul>
-                {issues.map((issue) => (
-                  <li key={`${issue.sourcePath}-${issue.reason}`}>
-                    {issueLabels[issue.reason]} <code>{issue.sourcePath}</code>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
-          {loading && (
-            <div className={styles.loading}>
-              <Skeleton height={52} />
-              <Skeleton height={52} />
-              <Skeleton height={52} />
-            </div>
-          )}
-          {snapshot && entries.length === 0 && (
-            <p className={styles.empty}>
-              {normalized || kind !== 'all'
-                ? 'По этим условиям ничего не найдено.'
-                : 'В известных источниках редактора ничего не найдено. Подключите папку, чтобы проверить настройки проекта.'}
-            </p>
-          )}
-
-          {entries.map((entry) => (
-            <UnstyledButton
-              key={entry.id}
-              className={styles.entry}
-              aria-pressed={entry.id === selected?.id}
-              onClick={() => {
-                setSelectedId(entry.id);
-              }}
-            >
-              <span className={styles.glyph}>
-                <EntryKindIcon kind={entry.kind} />
-              </span>
-              <span className={styles.entryLabel}>
-                <span className={styles.name}>{entry.name}</span>
-                <span className={styles.snippet}>
-                  {entry.description ?? 'Описание не указано'}
-                </span>
-              </span>
-              <span className={styles.kind}>{kindLabels[entry.kind]}</span>
-            </UnstyledButton>
+      <main
+        className={styles.body}
+        ref={content}
+        aria-labelledby="catalogue-title"
+      >
+        <LibraryHeading
+          snapshot={snapshot}
+          scope={scope}
+          refreshing={refreshing}
+          error={error}
+        />
+        <Tabs
+          value={kind}
+          onValueChange={(value) => {
+            const filter = kindFilters.find(({ id }) => value === id);
+            if (filter) setKind(filter.id);
+          }}
+          className={styles.tabs}
+        >
+          <CatalogueFilters
+            scope={scope}
+            sort={sort}
+            onScopeChange={setScope}
+            onSortChange={setSort}
+          />
+          {kindFilters.map(({ id }) => (
+            <TabsContent key={id} value={id} className={styles.results}>
+              {id === kind && (
+                <CatalogueResults
+                  entries={entries}
+                  loading={loading}
+                  refreshing={refreshing}
+                  hasSnapshot={snapshot !== null}
+                  filtered={kind !== 'all' || query.trim() !== ''}
+                  onInspect={inspect}
+                  onReset={resetResults}
+                />
+              )}
+            </TabsContent>
           ))}
-        </div>
-
-        <output className={styles.count}>
-          {snapshot && (
-            <>
-              <span>
-                {entries.length} {entryCounts[plural.select(entries.length)]}
-              </span>
-              <time dateTime={snapshot.scannedAt}>
-                Проверено {formattedDate(snapshot.scannedAt)}
-              </time>
-            </>
-          )}
-          {loading && 'Ищем инструменты…'}
-        </output>
-      </section>
-
-      <EntryDetails entry={selected} />
-    </main>
+        </Tabs>
+      </main>
+      <EntryDetails
+        entry={inspected}
+        open={inspectorOpen}
+        onClose={() => {
+          setInspection((current) => current && { ...current, open: false });
+        }}
+        restoreFocus={restoreFocus}
+      />
+    </div>
   );
 }

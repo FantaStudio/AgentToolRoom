@@ -1,0 +1,77 @@
+import { ArrowUpRight, Folder, Layers3 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { CatalogueEntry } from '../../../../contracts/catalogue';
+import { Card, CardContent } from '../../../shared/ui/shadcn';
+import { EditorIcon, EntryKindLabel } from './EntryKindIcon';
+import styles from './InventoryPage.module.css';
+import { compactDate, editorLabels, formattedDate, kindLabels } from './labels';
+
+export type InspectEntry = (id: string, trigger: HTMLButtonElement) => void;
+
+function cardScope(entry: CatalogueEntry): ReactNode {
+  if (entry.project) {
+    return (
+      <>
+        <Folder aria-hidden="true" /> {entry.project}
+      </>
+    );
+  }
+  const [editor] = entry.editors;
+  if (editor && entry.editors.length === 1) {
+    return (
+      <>
+        <EditorIcon scope={editor} /> {editorLabels[editor]}
+      </>
+    );
+  }
+  return (
+    <>
+      <Layers3 aria-hidden="true" /> {entry.editors.length} редактора
+    </>
+  );
+}
+
+export function EntryCard({
+  entry,
+  onInspect,
+}: Readonly<{ entry: CatalogueEntry; onInspect: InspectEntry }>) {
+  const scope =
+    entry.project ??
+    entry.editors.map((editor) => editorLabels[editor]).join(', ');
+  const dateLabel = entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён';
+
+  return (
+    <Card className={styles.card} data-kind={entry.kind}>
+      <CardContent className={styles.cardContent}>
+        <div className={styles.cardTop}>
+          <EntryKindLabel kind={entry.kind} />
+          <ArrowUpRight aria-hidden="true" />
+        </div>
+        <h2 className={styles.cardTitle}>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${entry.name}, ${kindLabels[entry.kind]}, ${scope}`}
+            onClick={(event) => {
+              onInspect(entry.id, event.currentTarget);
+            }}
+          >
+            {entry.name}
+          </button>
+        </h2>
+        <p className={styles.cardDescription}>
+          {entry.description ?? 'Описание не указано'}
+        </p>
+      </CardContent>
+      <div className={styles.cardFoot}>
+        <span>{cardScope(entry)}</span>
+        <time
+          dateTime={entry.modifiedAt}
+          aria-label={`${dateLabel} ${formattedDate(entry.modifiedAt)}`}
+        >
+          {compactDate(entry.modifiedAt)}
+        </time>
+      </div>
+    </Card>
+  );
+}

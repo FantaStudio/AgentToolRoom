@@ -4,7 +4,8 @@ The user approved Electron React Boilerplate for the first runnable Agent
 Toolroom foundation. See the [source comparison](research/electron-reference-projects-2026-11-18.md)
 and [template provenance](source-template.md) for the pinned revision and
 upstream checks. The application uses electron-vite and electron-builder. The
-catalogue uses the selected list and inspector layout for local editor sources.
+catalogue uses the selected gallery and a file inspector for local editor
+sources.
 
 ## Product boundary
 
@@ -105,7 +106,8 @@ The tested local runtime is Node.js 24.22.3. The app keeps the upstream
 electron-vite 5, Vite 7 and electron-builder 26 pipeline. The template baseline
 used Electron 44.4.0. Agent Toolroom uses Electron 45.3.4.
 
-The renderer uses React, Mantine and CSS Modules. TypeScript 6.0.3 fits the
+The renderer uses React, shadcn/ui with Radix Nova, Tailwind CSS and
+page-scoped CSS Modules. TypeScript 6.0.3 fits the
 typescript-eslint 8.73.0 peer range and checks both the shell and tooling.
 The renderer and Node projects have separate compiler environments. Zod
 validates the request arguments and response for the first IPC operation.

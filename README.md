@@ -1,8 +1,9 @@
 # Agent Toolroom
 
 Agent Toolroom is a desktop catalogue for local skills, MCP configurations and
-custom agents in Codex, Cursor and VS Code. Choose an editor and a record to see
-its declared purpose, source file, scope and modification time.
+custom agents in Codex, Cursor and VS Code. The shadcn/ui gallery shows purpose,
+scope and file modification dates at a glance. Open a card for its source and
+configuration evidence.
 
 The catalogue scans known user locations on startup and every 30 seconds while
 the window is open. Use **Подключить папку** to include a project's files.

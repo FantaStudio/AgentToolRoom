@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, screen, session } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import {
   appInfoArguments,
@@ -19,13 +19,14 @@ app.enableSandbox();
 registerAppScheme();
 
 async function openWindow(entry: string) {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   const window = new BrowserWindow({
     title: app.name,
-    width: 1040,
-    height: 720,
+    width,
+    height: Math.min(height, 720),
     minWidth: 400,
     minHeight: 430,
-    backgroundColor: '#f7f6fa',
+    backgroundColor: '#f7f6f2',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),

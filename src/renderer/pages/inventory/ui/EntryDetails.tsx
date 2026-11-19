@@ -1,12 +1,18 @@
-import { Title } from '@mantine/core';
+import { CheckCircle2, MinusCircle } from 'lucide-react';
+import { useRef } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
-import { editorLabels, formattedDate, kindLabels } from './labels';
+import {
+  Button,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '../../../shared/ui/shadcn';
+import { EntryKindLabel } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
-
-function mcpEnabledLabel(enabled: boolean | null) {
-  if (enabled === null) return 'В конфиге не указано';
-  return enabled ? 'Включён в конфиге' : 'Отключён в конфиге';
-}
+import { editorLabels, formattedDate } from './labels';
 
 function mcpFormatLabel(entry: CatalogueEntry) {
   switch (entry.mcpFormat) {
@@ -24,75 +30,122 @@ function mcpFormatLabel(entry: CatalogueEntry) {
   }
 }
 
-export function EntryDetails({
-  entry,
-}: Readonly<{ entry: CatalogueEntry | undefined }>) {
+function ConfigState({ enabled }: Readonly<{ enabled: boolean | null }>) {
+  if (enabled === null) return 'В конфиге не указано';
+  const StatusIcon = enabled ? CheckCircle2 : MinusCircle;
   return (
-    <aside className={styles.inspector} aria-label="Детали инструмента">
-      {entry && (
-        <>
-          <span className={styles.kind}>{kindLabels[entry.kind]}</span>
-          <Title order={2} className={styles.entryTitle}>
-            {entry.name}
-          </Title>
-          <p className={styles.purpose}>
-            {entry.description ?? 'Описание не указано в источнике.'}
-          </p>
+    <span className={styles.configState} data-enabled={enabled}>
+      <StatusIcon aria-hidden="true" />
+      {enabled ? 'Включён в конфиге' : 'Отключён в конфиге'}
+    </span>
+  );
+}
 
-          <dl className={styles.details}>
-            <div>
-              <dt>Файл-источник</dt>
-              <dd>
-                <code className={styles.source}>{entry.sourcePath}</code>
-              </dd>
-            </div>
-            <div>
-              <dt>Найден в</dt>
-              <dd className={styles.seenIn}>
-                {entry.editors.map((editor) => (
-                  <span key={editor}>{editorLabels[editor]}</span>
-                ))}
-              </dd>
-            </div>
-            <div className={styles.properties}>
-              <div>
-                <dt>Область</dt>
-                <dd>
-                  {entry.project
-                    ? `Проект ${entry.project}`
-                    : 'Пользовательская'}
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  {entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён'}
-                </dt>
-                <dd>
-                  <time dateTime={entry.modifiedAt}>
-                    {formattedDate(entry.modifiedAt)}
-                  </time>
-                </dd>
-              </div>
-              {entry.kind === 'mcp' && (
-                <>
-                  <div>
-                    <dt>Включение</dt>
-                    <dd>{mcpEnabledLabel(entry.enabled)}</dd>
-                  </div>
-                  <div>
-                    <dt>Доступность</dt>
-                    <dd>Не проверялась</dd>
-                  </div>
-                  <div>
-                    <dt>Формат записи</dt>
-                    <dd>{mcpFormatLabel(entry)}</dd>
-                  </div>
-                </>
-              )}
-            </div>
-          </dl>
-        </>
-      )}
-    </aside>
+function McpEvidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
+  return (
+    <>
+      <div>
+        <dt>Формат</dt>
+        <dd>{mcpFormatLabel(entry)}</dd>
+      </div>
+      <div>
+        <dt>Включение</dt>
+        <dd>
+          <ConfigState enabled={entry.enabled} />
+        </dd>
+      </div>
+      <div>
+        <dt>Доступность</dt>
+        <dd>Не проверялась</dd>
+      </div>
+    </>
+  );
+}
+
+function Evidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
+  return (
+    <>
+      <section className={styles.source}>
+        <h3>Файл-источник</h3>
+        <code>{entry.sourcePath}</code>
+      </section>
+      <dl className={styles.properties}>
+        <div>
+          <dt>Область</dt>
+          <dd>
+            {entry.project ? `Проект ${entry.project}` : 'Пользовательская'}
+          </dd>
+        </div>
+        <div>
+          <dt>Найден в</dt>
+          <dd className={styles.editors}>
+            {entry.editors.map((editor) => (
+              <span key={editor}>{editorLabels[editor]}</span>
+            ))}
+          </dd>
+        </div>
+        <div>
+          <dt>{entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён'}</dt>
+          <dd>
+            <time dateTime={entry.modifiedAt}>
+              {formattedDate(entry.modifiedAt)}
+            </time>
+          </dd>
+        </div>
+        {entry.kind === 'mcp' && <McpEvidence entry={entry} />}
+      </dl>
+    </>
+  );
+}
+
+type Props = Readonly<{
+  entry: CatalogueEntry | undefined;
+  open: boolean;
+  onClose: () => void;
+  restoreFocus: () => void;
+}>;
+
+export function EntryDetails({ entry, open, onClose, restoreFocus }: Props) {
+  const heading = useRef<HTMLHeadingElement | null>(null);
+  const description = entry
+    ? (entry.description ?? 'Описание не указано в источнике.')
+    : 'Запись отсутствует в результатах последней проверки.';
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <SheetContent
+        className={styles.inspector}
+        showCloseButton={false}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          heading.current?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          restoreFocus();
+        }}
+      >
+        <SheetHeader className={styles.inspectorHeading}>
+          <div className={styles.inspectorActions}>
+            {entry && <EntryKindLabel kind={entry.kind} />}
+            <SheetClose asChild>
+              <Button type="button" variant="outline">
+                Закрыть
+              </Button>
+            </SheetClose>
+          </div>
+          <SheetTitle ref={heading} tabIndex={-1}>
+            {entry?.name ?? 'Запись не найдена'}
+          </SheetTitle>
+          <SheetDescription>{description}</SheetDescription>
+        </SheetHeader>
+        {entry && <Evidence entry={entry} />}
+      </SheetContent>
+    </Sheet>
   );
 }
