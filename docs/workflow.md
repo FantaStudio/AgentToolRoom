@@ -42,6 +42,10 @@ analysis and real Electron smoke. When packaging changes, build with
 Sonar CLI command, its analysis mode and whole task scope against the confirmed
 base commit, including new files. A standalone Sonar run uses local rules.
 
+If the development shell cannot use a native file watcher and Steiger returns
+`EMFILE`, run `CHOKIDAR_USEPOLLING=1 npm run check` to use polling. Steiger runs
+the same FSD rules in both modes.
+
 Before ready delivery:
 
 1. Audit the whole task against the original requirements and checklist.

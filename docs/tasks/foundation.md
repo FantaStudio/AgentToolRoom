@@ -46,15 +46,48 @@ Preparation:
 
 Runnable foundation:
 
-- [ ] Install/pin the compatible runtime/dependencies and commit the lockfile.
-- [ ] Implement strict TypeScript, typed ESLint, Prettier, Steiger, process import
+- [x] Install/pin the compatible runtime/dependencies and commit the lockfile.
+- [x] Implement strict TypeScript, typed ESLint, Prettier, Steiger, process import
       boundaries, normal Git hooks and meaningful quality commands.
-- [ ] Start a secure Electron shell and prove validated narrow IPC.
-- [ ] Build and launch a local macOS app package.
-- [ ] Run relevant tests, React Doctor and independent local Sonar on final scope;
+- [x] Start a secure Electron shell and prove validated narrow IPC.
+- [x] Build and launch a local macOS app package.
+- [x] Run relevant tests, React Doctor and independent local Sonar on final scope;
       inspect diagnostics and fix relevant findings.
-- [ ] Perform independent acceptance, record evidence and a local Git milestone.
+- [x] Perform independent acceptance, record evidence and a local Git milestone.
 
 The next product increments cover a storage slice with native SQLite and
 migrations, real catalogue discovery and adapter coverage. Project-scoped MCP
 installation and connection checks are tracked in docs/agent-tooling.md.
+
+## Local verification
+
+Application revision `b583c46f67c9b2079a6b5ceb4ef202425fe46bbc`, macOS arm64.
+
+- The pinned stock template installed, built and passed its three Jest tests and
+  Electron startup/IPC smoke test. See [template provenance](../source-template.md).
+- The Agent Toolroom lockfile installed with `npm ci --offline` in a clean
+  directory using Node.js 24.22.3 and npm 10.8.2.
+- `npm run check` ran strict TypeScript, zero-warning ESLint, Prettier, Steiger,
+  Dependency Cruiser, duplication analysis and 14 unit tests. Duplication was
+  0% within `src` and `tests`. The same command ran in the local pre-commit hook.
+- `npm run test:desktop` passed two Playwright tests in real Electron. The smoke
+  covered a visible app window with a version over IPC and the narrowed preload
+  API. The compact view fit at 400 CSS px without horizontal scrolling.
+- `npm start` loaded the loopback dev renderer with a working bridge. The
+  `npm run package:dir` build opened from `toolroom://app/` and displayed the
+  same app version with a fresh profile. The local ad-hoc signature passed
+  `codesign --verify --deep --strict`.
+- React Doctor 0.9.23 completed a local full run across 17 files with zero
+  findings. Local Sonar used standalone rules on all 18 eligible files from
+  base `0d860c676f2b6d1dac6c7556c56c747ea116803e`, with zero findings and matching
+  file hashes. Reports are under `.local/` in the verified checkout.
+- The final npm audit reported zero high and critical findings. Two moderate
+  advisories affect `glob` and `minimatch` in the Jest and electron-builder
+  development dependency trees. The local app archive contains compiled bundles
+  and its manifest.
+- Independent acceptance reproduced development and packaged launches, inspected
+  the visible app at 1040 and 400 CSS px, and verified the normal macOS window
+  without debugging flags. The app archive's program files matched an independent
+  build of the application revision. An isolated IPC probe confirmed that the
+  main process rejects extra arguments and requests from another webContents.
+  The tester found no deviations in the executed cases.
