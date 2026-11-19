@@ -7,6 +7,8 @@ import type {
   CatalogueIssue,
   CatalogueSnapshot,
   CatalogueSource,
+  CustomSource,
+  EditorId,
 } from '../contracts/catalogue';
 import { mapLimited } from './concurrency';
 import {
@@ -16,19 +18,26 @@ import {
   readLocalMetadata,
   reasonFor,
 } from './filesystem';
-import { getSources, isConfigFile, vscodeProfileSources } from './locations';
-import type { Source, SourceFormat } from './locations';
+import {
+  distinctOrigins,
+  getSources,
+  isDefinitionFile,
+  vscodeProfileSources,
+} from './locations';
+import type { Source } from './locations';
 import { readMetadata } from './metadata';
 import type { EntryMetadata } from './metadata';
+import type { SourceFormat } from './providers';
 
 const maxEntries = 2000;
 const maxIssues = 300;
 const maxMissingSources = 512;
 const maxSkillDirectories = 512;
-const agentSuffix: Partial<Record<SourceFormat, string>> = {
-  'toml-agent': '.toml',
-  'profile-agent': '.agent.md',
-  'markdown-agent': '.md',
+const fileSuffixes: Partial<Record<SourceFormat, readonly string[]>> = {
+  'toml-agent': ['.toml'],
+  'profile-agent': ['.agent.md'],
+  'markdown-agent': ['.md'],
+  'continue-directory': ['.yaml', '.yml'],
 };
 
 type Report = (file: string, reason: CatalogueIssue['reason']) => void;
@@ -71,7 +80,7 @@ async function skillFiles(
 
     const visited = await mapLimited(batch, 3, async (directory) => {
       const entries = await readDirectory(directory, allowed, report);
-      if (depth > 0 && entries.some((entry) => entry.name === 'SKILL.md')) {
+      if (entries.some((entry) => entry.name === 'SKILL.md')) {
         return { files: [path.join(directory, 'SKILL.md')], children: [] };
       }
       const children = entries
@@ -97,16 +106,16 @@ async function definitionFiles(
   allowed: readonly string[],
   report: Report,
 ) {
-  if (isConfigFile(source.format)) return [source.path];
+  if (isDefinitionFile(source.format)) return [source.path];
   if (source.format === 'skill') return skillFiles(source, allowed, report);
 
-  const suffix = agentSuffix[source.format];
-  if (!suffix) return [];
+  const suffixes = fileSuffixes[source.format];
+  if (!suffixes) return [];
   const entries = await readDirectory(source.path, allowed, report);
   return entries
     .filter(
       (entry) =>
-        entry.name.endsWith(suffix) &&
+        suffixes.some((suffix) => entry.name.endsWith(suffix)) &&
         (entry.isFile() || entry.isSymbolicLink()),
     )
     .map((entry) => path.join(source.path, entry.name));
@@ -126,8 +135,8 @@ async function profileSources(
     .flatMap(({ name }) => vscodeProfileSources(path.join(source.path, name)));
 }
 
-async function approveProjects(projects: readonly string[]) {
-  return mapLimited(projects, 4, async (root) => {
+async function approvePaths(paths: readonly string[]) {
+  return mapLimited(paths, 4, async (root) => {
     try {
       return {
         root,
@@ -137,6 +146,14 @@ async function approveProjects(projects: readonly string[]) {
       return { root, reason: 'unreadable' as const };
     }
   });
+}
+
+function sourceEditors(source: Source): EditorId[] {
+  return [
+    ...new Set(
+      source.origins.flatMap(({ editor }) => (editor ? [editor] : [])),
+    ),
+  ];
 }
 
 function makeIndex(home: string) {
@@ -162,11 +179,12 @@ function makeIndex(home: string) {
   function recordMissing(source: Source) {
     const sourcePath = displayPath(source.path, home);
     const prior = missingSources.get(sourcePath);
+    const editorsFound = sourceEditors(source);
     if (prior)
-      prior.editors = [...new Set([...prior.editors, ...source.editors])];
+      prior.editors = [...new Set([...prior.editors, ...editorsFound])];
     else if (missingSources.size < maxMissingSources) {
       missingSources.set(sourcePath, {
-        editors: [...source.editors],
+        editors: editorsFound,
         sourcePath,
       });
     }
@@ -180,12 +198,18 @@ function makeIndex(home: string) {
   ) {
     const key = JSON.stringify([source.project, file, record.kind, record.key]);
     const previous = entries.get(key);
+    const editorsFound = sourceEditors(source);
     if (previous) {
-      previous.editors = [...new Set([...previous.editors, ...source.editors])];
+      previous.editors = [...new Set([...previous.editors, ...editorsFound])];
+      previous.origins = distinctOrigins([
+        ...previous.origins,
+        ...source.origins,
+      ]);
+      if (previous.enabled !== record.enabled) previous.enabled = null;
       return;
     }
     if (entries.size >= maxEntries) {
-      report(source.editors)(source.path, 'limit');
+      report(editorsFound)(source.path, 'limit');
       return;
     }
     entries.set(key, {
@@ -195,7 +219,8 @@ function makeIndex(home: string) {
       kind: record.kind,
       enabled: record.enabled,
       mcpFormat: record.mcpFormat,
-      editors: [...source.editors],
+      editors: editorsFound,
+      origins: source.origins,
       project: source.project
         ? (path.basename(source.project) || source.project).slice(0, 256)
         : null,
@@ -216,8 +241,9 @@ async function sourcePresent(
     return true;
   } catch (error) {
     const code = errorCode(error);
-    if (code === 'ENOENT' || code === 'ENOTDIR') index.recordMissing(source);
-    else index.report(source.editors)(source.path, reasonFor(error));
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      if (!source.optional) index.recordMissing(source);
+    } else index.report(sourceEditors(source))(source.path, reasonFor(error));
     return false;
   }
 }
@@ -228,7 +254,7 @@ async function scanSource(
   index: ReturnType<typeof makeIndex>,
 ) {
   if (!(await sourcePresent(source, index))) return;
-  const report = index.report(source.editors);
+  const report = index.report(sourceEditors(source));
   const files = await definitionFiles(source, roots, report);
 
   await mapLimited(files, 3, async (file) => {
@@ -258,10 +284,12 @@ async function scanSource(
 export async function discoverCatalogue(
   home: string,
   projects: readonly string[],
+  custom: readonly CustomSource[] = [],
 ): Promise<CatalogueSnapshot> {
-  const [canonicalHome, checkedProjects] = await Promise.all([
+  const [canonicalHome, checkedProjects, checkedCustom] = await Promise.all([
     realpath(home),
-    approveProjects(projects),
+    approvePaths(projects),
+    approvePaths(custom.map((source) => source.path)),
   ]);
   const index = makeIndex(canonicalHome);
   const available = checkedProjects
@@ -270,28 +298,40 @@ export async function discoverCatalogue(
   for (const { root, reason } of checkedProjects) {
     if (reason) index.report(editors)(root, reason);
   }
+  const customByPath = new Map(
+    checkedCustom.map(({ root, reason }) => [root, reason]),
+  );
+  for (const { root, reason } of checkedCustom) {
+    if (reason) index.report([])(root, reason);
+  }
 
-  const sources = getSources(canonicalHome, available);
+  const sources = await getSources(
+    canonicalHome,
+    available,
+    custom.filter(({ path: root }) => customByPath.get(root) === null),
+    (directory, editor) =>
+      readDirectory(directory, [directory], index.report([editor])),
+  );
   const roots = sources.map((source) => source.path);
   const profiles = sources.filter(
     (source) => source.format === 'vscode-profiles',
   );
   const profileGroups = await mapLimited(profiles, 3, async (source) => {
     if (!(await sourcePresent(source, index))) return [];
-    return profileSources(source, roots, index.report(source.editors));
+    return profileSources(source, roots, index.report(sourceEditors(source)));
   });
   const definitions = [
     ...sources.filter((source) => source.format !== 'vscode-profiles'),
     ...profileGroups.flat(),
   ];
   const configPaths = definitions
-    .filter((source) => isConfigFile(source.format))
+    .filter((source) => isDefinitionFile(source.format))
     .map((source) => source.path);
 
   await mapLimited(definitions, 3, (source) =>
     scanSource(
       source,
-      isConfigFile(source.format) ? configPaths : roots,
+      isDefinitionFile(source.format) ? configPaths : roots,
       index,
     ),
   );
@@ -307,6 +347,10 @@ export async function discoverCatalogue(
       a.sourcePath.localeCompare(b.sourcePath),
     ),
     projects: projects.map((root) => displayPath(root, canonicalHome)),
+    customSources: custom.map((source) => ({
+      ...source,
+      path: displayPath(source.path, canonicalHome),
+    })),
     scannedAt: new Date().toISOString(),
   };
 }

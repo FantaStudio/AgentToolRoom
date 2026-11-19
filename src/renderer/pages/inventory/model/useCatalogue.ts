@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
-import type { CatalogueSnapshot } from '../../../../contracts/catalogue';
+import type {
+  CatalogueSnapshot,
+  SourceSelection,
+} from '../../../../contracts/catalogue';
 import {
   attachCatalogueProject,
+  chooseCatalogueSource,
   getCatalogue,
   refreshCatalogue,
+  removeCatalogueSource,
 } from '../../../shared/api';
 
-type Action = 'refresh' | 'attach';
+export type CatalogueAction = 'refresh' | 'attach' | 'source';
 
 const refreshInterval = 30_000;
 const scanFailed = 'Не удалось прочитать каталог. Повторите проверку.';
@@ -21,10 +26,20 @@ function errorMessage(error: unknown) {
   return scanFailed;
 }
 
+function sourceErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : '';
+  if (message.includes('CATALOGUE_INVALID_SOURCE'))
+    return 'Выберите папку или файл настроек с именем, которое использует этот провайдер.';
+  if (message.includes('CATALOGUE_SOURCE_LIMIT'))
+    return 'Достигнут предел дополнительных источников.';
+  return 'Не удалось обновить источник. Повторите попытку.';
+}
+
 export function useCatalogue() {
   const [snapshot, setSnapshot] = useState<CatalogueSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [action, setAction] = useState<Action | null>(null);
+  const [action, setAction] = useState<CatalogueAction | null>(null);
+  const [sourceError, setSourceError] = useState<string | null>(null);
 
   function accept(next: CatalogueSnapshot) {
     setSnapshot((current) =>
@@ -54,19 +69,36 @@ export function useCatalogue() {
     };
   }, []);
 
-  async function update(next: Action) {
+  async function update(
+    next: CatalogueAction,
+    read: () => Promise<CatalogueSnapshot | null>,
+  ) {
     setAction(next);
+    if (next === 'source') setSourceError(null);
     try {
-      const result = await (next === 'attach'
-        ? attachCatalogueProject()
-        : refreshCatalogue());
-      if (result) accept(result);
+      const result = await read();
+      if (!result) return false;
+      accept(result);
+      return true;
     } catch (error_) {
-      setError(errorMessage(error_));
+      if (next === 'source') setSourceError(sourceErrorMessage(error_));
+      else setError(errorMessage(error_));
+      return false;
     } finally {
       setAction(null);
     }
   }
 
-  return { snapshot, error, action, update };
+  return {
+    snapshot,
+    error,
+    action,
+    sourceError,
+    refresh: () => update('refresh', refreshCatalogue),
+    attach: () => update('attach', attachCatalogueProject),
+    chooseSource: (selection: SourceSelection) =>
+      update('source', () => chooseCatalogueSource(selection)),
+    removeSource: (id: number) =>
+      update('source', () => removeCatalogueSource(id)),
+  };
 }

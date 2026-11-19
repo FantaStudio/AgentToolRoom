@@ -30,12 +30,10 @@ function EmptyCatalogue({
           ? 'По этим условиям ничего не найдено.'
           : 'В известных источниках ничего не найдено.'}
       </p>
-      {filtered ? (
+      {filtered && (
         <Button type="button" variant="outline" onClick={onReset}>
-          Сбросить поиск и тип
+          Сбросить фильтры
         </Button>
-      ) : (
-        <span>Подключите папку, чтобы проверить настройки проекта.</span>
       )}
     </div>
   );

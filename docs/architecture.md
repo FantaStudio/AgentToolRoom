@@ -123,28 +123,31 @@ project roots. The catalogue snapshot stays in memory and is rebuilt from
 approved files on launch or refresh. Persistent per-entry history and further
 storage migrations remain catalog increments.
 
-## Adapter extension model
+## Provider registry
 
-An adapter declares its ID, schema version, supported product/version/platform,
-discovery rules, supported asset kinds, project/profile resolution and watch
-roots. Discovery returns evidence and per-source diagnostics, not a bare list.
+`src/inventory/providers.ts` owns the built-in provider rules. Each registration
+declares personal, project and additional folders or files by relative path and
+format. Extensions also declare their package ID and the approved paths inside
+editor storage. Discovery associates a definition with an editor when the rule
+or the detected extension supplies that evidence. A CLI can have a provider
+with an unspecified host.
 
-Built-in adapters use a small TypeScript interface with explicit filesystem and
-clock dependencies. Tests supply synthetic trees rather than personal folders.
-One conformance suite covers every adapter: missing product, invalid config,
-partial permissions, duplicate files, cancellation and atomic replacement.
+To add a provider, register its ID and label in the portable catalogue contract,
+declare its paths in the registry and add a synthetic fixture. Reuse the parser
+for a matching format or add an explicit metadata projection in
+`src/inventory/metadata.ts`. Inspect the real editor or upstream source for path
+and field semantics before adding a rule.
 
-The first custom-source wizard accepts declarative rules for known safe parsers
-(skill frontmatter, supported JSON/TOML structures and agent definition files).
-It previews findings and coverage before adding the source. It does not run
-downloaded JavaScript or arbitrary shell expressions. Unsupported product
-semantics are labelled partial, not silently inferred.
+Users can point a built-in provider at a nonstandard project or settings folder,
+or choose a file whose basename and format are declared by that provider. The
+main process owns the picker and the inventory worker validates the selected
+path. SQLite stores connected sources beside projects. The renderer receives
+projected catalogue metadata, scan findings and registered source paths.
 
-An editor may host multiple agents/extensions. Kilo in Cursor and Kilo in VS Code
-are different installations. A shared skill can be linked to several exposures;
-identical text is evidence of identical content, not proof of common identity.
-Worktrees, symlinks, vendored files, plugin caches and backups remain explicit
-source relationships rather than inflated unique-tool counts.
+An editor can host several providers. A single local Kilo file may be shared by
+Kilo in Cursor and Kilo in VS Code. The catalogue keeps a provider and editor
+pair for each exposure and identifies a definition by canonical file, scope and
+record key. Distinct files with the same name retain separate identities.
 
 ## Data and freshness
 

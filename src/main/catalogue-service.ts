@@ -1,10 +1,21 @@
 import path from 'node:path';
 import { utilityProcess } from 'electron';
 import { scanResponseSchema } from '../contracts/catalogue';
-import type { CatalogueSnapshot, ScanRequest } from '../contracts/catalogue';
+import type {
+  CatalogueMutation,
+  CatalogueSnapshot,
+  ScanRequest,
+} from '../contracts/catalogue';
 
 const cacheLifetime = 25_000;
 const scanTimeout = 18_000;
+
+const scanErrorCodes = {
+  scan: 'CATALOGUE_SCAN_FAILED',
+  'project-limit': 'CATALOGUE_PROJECT_LIMIT',
+  'source-limit': 'CATALOGUE_SOURCE_LIMIT',
+  'invalid-source': 'CATALOGUE_INVALID_SOURCE',
+} as const;
 
 function runScan(request: ScanRequest): Promise<CatalogueSnapshot> {
   return new Promise((resolve, reject) => {
@@ -27,14 +38,7 @@ function runScan(request: ScanRequest): Promise<CatalogueSnapshot> {
       const result = scanResponseSchema.safeParse(message);
       if (!result.success) reject(new Error('CATALOGUE_SCAN_FAILED'));
       else if (result.data.ok) resolve(result.data.snapshot);
-      else
-        reject(
-          new Error(
-            result.data.reason === 'project-limit'
-              ? 'CATALOGUE_PROJECT_LIMIT'
-              : 'CATALOGUE_SCAN_FAILED',
-          ),
-        );
+      else reject(new Error(scanErrorCodes[result.data.reason]));
       child.kill();
     });
     child.once('exit', () => {
@@ -70,20 +74,20 @@ export class CatalogueService {
     return this.startScan(null);
   }
 
-  attach(project: string) {
-    if (!this.pending) return this.startScan(project);
+  mutate(change: CatalogueMutation) {
+    if (!this.pending) return this.startScan(change);
     const next = this.pending
       .catch(() => undefined)
-      .then(() => this.request(project));
+      .then(() => this.request(change));
     return this.track(next);
   }
 
-  private request(project: string | null) {
-    return runScan({ home: this.home, database: this.database, project });
+  private request(mutation: CatalogueMutation | null) {
+    return runScan({ home: this.home, database: this.database, mutation });
   }
 
-  private startScan(project: string | null) {
-    return this.track(this.request(project));
+  private startScan(mutation: CatalogueMutation | null) {
+    return this.track(this.request(mutation));
   }
 
   private track(scan: Promise<CatalogueSnapshot>) {

@@ -1,5 +1,5 @@
-import { ArrowDownUp, ChevronDown, LayoutGrid } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowDownUp, ChevronDown, LayoutGrid, Puzzle } from 'lucide-react';
+import type { ReactNode, RefObject } from 'react';
 import {
   Button,
   DropdownMenu,
@@ -12,8 +12,17 @@ import {
   TabsList,
   TabsTrigger,
 } from '../../../shared/ui/shadcn';
-import { editorScopes, kindFilters, sortOptions } from '../model/catalogueView';
-import type { CatalogueSort, EditorScope } from '../model/catalogueView';
+import {
+  editorScopes,
+  kindFilters,
+  providerOptions,
+  sortOptions,
+} from '../model/catalogueView';
+import type {
+  CatalogueSort,
+  EditorScope,
+  ProviderScope,
+} from '../model/catalogueView';
 import { EditorIcon, EntryKindIcon } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
 import { scopeLabels } from './labels';
@@ -25,6 +34,8 @@ type MenuProps<Id extends string> = Readonly<{
   selected: Id;
   options: readonly Choice<Id>[];
   icon: ReactNode;
+  control?: RefObject<HTMLButtonElement | null>;
+  guide?: string | undefined;
   onSelect: (value: Id) => void;
 }>;
 
@@ -33,6 +44,8 @@ function ChoiceMenu<Id extends string>({
   selected,
   options,
   icon,
+  control,
+  guide,
   onSelect,
 }: MenuProps<Id>) {
   const selectedLabel =
@@ -46,6 +59,9 @@ function ChoiceMenu<Id extends string>({
           variant="outline"
           className={styles.menuButton}
           aria-label={`${name}: ${selectedLabel}`}
+          ref={control}
+          data-guide-target={guide ? '' : undefined}
+          aria-describedby={guide}
         >
           {icon}
           <span>{selectedLabel}</span>
@@ -78,17 +94,30 @@ const editorOptions = editorScopes.map((id) => ({
   label: scopeLabels[id],
 }));
 
+const providers = [
+  { id: 'all', label: 'Все провайдеры' },
+  ...providerOptions,
+] as const;
+
 type Props = Readonly<{
   scope: EditorScope;
+  provider: ProviderScope;
   sort: CatalogueSort;
+  editorControl: RefObject<HTMLButtonElement | null>;
+  editorGuide: string | undefined;
   onScopeChange: (scope: EditorScope) => void;
+  onProviderChange: (provider: ProviderScope) => void;
   onSortChange: (sort: CatalogueSort) => void;
 }>;
 
 export function CatalogueFilters({
   scope,
+  provider,
   sort,
+  editorControl,
+  editorGuide,
   onScopeChange,
+  onProviderChange,
   onSortChange,
 }: Props) {
   return (
@@ -112,6 +141,15 @@ export function CatalogueFilters({
           options={editorOptions}
           icon={<EditorIcon scope={scope} />}
           onSelect={onScopeChange}
+          control={editorControl}
+          guide={editorGuide}
+        />
+        <ChoiceMenu
+          name="Провайдер"
+          selected={provider}
+          options={providers}
+          icon={<Puzzle aria-hidden="true" />}
+          onSelect={onProviderChange}
         />
         <ChoiceMenu
           name="Сортировка"

@@ -31,9 +31,51 @@ and a project definition under their respective scopes.
   [Custom agents](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference)
   [MCP](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-The first pass focuses on local personal folders and explicitly attached projects.
-Extension-specific formats such as Roo Code, plugin catalogs, remote sessions
-and nonstandard profile roots need separate discovery coverage.
+The catalogue reads standard local user locations and explicitly attached
+projects. Additional folders and recognized settings files can be registered under
+an existing provider from Sources. The local SQLite database remembers the paths.
+
+- **Claude Code** reads user and project skills and agent definitions, user MCP
+  declarations in `.claude.json` and project `.mcp.json` files. [Claude Code MCP](https://code.claude.com/docs/en/mcp)
+- **Kilo Code** reads Kilo configuration, skills and agents. **Roo Code** reads
+  skills, modes and MCP settings from the project or the detected editor's
+  extension storage. **Cline** reads skills and IDE or CLI MCP settings.
+  [Kilo Code settings](https://kilo.ai/docs/getting-started/settings)
+  [Roo Code settings](https://github.com/RooCodeInc/Roo-Code-Docs/blob/main/docs/features/mcp/using-mcp-in-roo.mdx)
+  [Cline MCP](https://docs.cline.bot/mcp/mcp-overview)
+- **OpenCode**, **Gemini CLI** and **ZCode** read their own local skills, agents
+  and MCP declarations. ZCode's Markdown subagents are user-scoped.
+  [OpenCode config](https://opencode.ai/docs/config/)
+  [Gemini CLI config](https://geminicli.com/docs/reference/configuration/)
+  [ZCode MCP locations](https://zcode.z.ai/en/docs/mcp-services)
+- **Windsurf** reads Cascade skills and custom MCP settings. **Zed** reads
+  configured MCP servers and external agent declarations. **Continue** reads
+  local YAML MCP declarations. [Windsurf Cascade](https://docs.windsurf.com/windsurf/cascade/mcp)
+  [Zed MCP](https://zed.dev/docs/ai/mcp)
+  [Continue MCP blocks](https://docs.continue.dev/reference/continue-mcp)
+
+The catalogue represents definitions on disk. Runtime availability, remote agent
+catalogues, plugin-bundled definitions, custom extension directories and provider
+override resolution are outside the scan. Check the exact paths in the registry
+as provider versions change.
+
+## Automatic discovery and the first-run guide
+
+- [ ] Scan personal sources on launch and show all editors by default. Use the
+      built-in provider registry and associate extensions with their detected host
+      editors. Show provider and host in the inspector and filter by both.
+      Preserve independent copies, local metadata projection and diagnostics.
+- [ ] Add project-local definitions after the user picks a folder. Keep user
+      discovery available with zero attached folders. Reuse the existing refresh
+      and project persistence.
+- [ ] Register a folder or recognized file for an existing provider. Keep the
+      source across restarts and remove access from the catalogue on disconnect.
+      Maintain the original files.
+- [ ] Show one inline step at a time on first launch. Highlight project
+      attachment and editor selection in turn. Project attachment is optional.
+      Keep both actions reachable at the minimum window size and from a keyboard.
+- [ ] Closing or completing the guide persists locally across restarts. Verify
+      against real Electron, including a fresh profile and a cancelled folder pick.
 
 ## Evidence and refresh
 

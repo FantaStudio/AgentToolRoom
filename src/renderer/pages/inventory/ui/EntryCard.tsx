@@ -1,10 +1,16 @@
-import { ArrowUpRight, Folder, Layers3 } from 'lucide-react';
+import { ArrowUpRight, Folder, Layers3, Puzzle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
 import { Card, CardContent } from '../../../shared/ui/shadcn';
 import { EditorIcon, EntryKindLabel } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
-import { compactDate, editorLabels, formattedDate, kindLabels } from './labels';
+import {
+  compactDate,
+  editorLabels,
+  formattedDate,
+  kindLabels,
+  originLabel,
+} from './labels';
 
 export type InspectEntry = (id: string, trigger: HTMLButtonElement) => void;
 
@@ -17,6 +23,19 @@ function cardScope(entry: CatalogueEntry): ReactNode {
     );
   }
   const [editor] = entry.editors;
+  const [origin] = entry.origins;
+  if (
+    origin &&
+    (!editor ||
+      (entry.origins.length === 1 &&
+        originLabel(origin) !== editorLabels[editor]))
+  ) {
+    return (
+      <>
+        <Puzzle aria-hidden="true" /> {originLabel(origin)}
+      </>
+    );
+  }
   if (editor && entry.editors.length === 1) {
     return (
       <>
@@ -26,7 +45,8 @@ function cardScope(entry: CatalogueEntry): ReactNode {
   }
   return (
     <>
-      <Layers3 aria-hidden="true" /> {entry.editors.length} редактора
+      <Layers3 aria-hidden="true" /> {entry.editors.length}{' '}
+      {entry.editors.length >= 5 ? 'редакторов' : 'редактора'}
     </>
   );
 }
@@ -36,8 +56,7 @@ export function EntryCard({
   onInspect,
 }: Readonly<{ entry: CatalogueEntry; onInspect: InspectEntry }>) {
   const scope =
-    entry.project ??
-    entry.editors.map((editor) => editorLabels[editor]).join(', ');
+    entry.project ?? [...new Set(entry.origins.map(originLabel))].join(', ');
   const dateLabel = entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён';
 
   return (

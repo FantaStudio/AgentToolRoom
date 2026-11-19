@@ -1,20 +1,68 @@
 import * as z from 'zod/mini';
 
-export const editors = ['codex', 'cursor', 'vscode'] as const;
+export const editors = [
+  'codex',
+  'cursor',
+  'vscode',
+  'windsurf',
+  'zed',
+  'zcode',
+] as const;
 export const entryKinds = ['skill', 'mcp', 'agent'] as const;
+export const providers = {
+  codex: 'Codex',
+  cursor: 'Cursor',
+  copilot: 'VS Code / Copilot',
+  claude: 'Claude Code',
+  kilo: 'Kilo Code',
+  roo: 'Roo Code',
+  cline: 'Cline',
+  opencode: 'OpenCode',
+  gemini: 'Gemini CLI',
+  windsurf: 'Windsurf',
+  zed: 'Zed',
+  zcode: 'ZCode',
+  continue: 'Continue',
+} as const;
 
 const editorSchema = z.enum(editors);
+const providerSchema = z.custom<ProviderId>(isProvider);
+
+export function isProvider(value: unknown): value is ProviderId {
+  return typeof value === 'string' && Object.hasOwn(providers, value);
+}
+
+export const providerIds = Object.keys(providers).filter(isProvider);
+
 const kindSchema = z.enum(entryKinds);
-const mcpFormatSchema = z.enum(['mcp_servers', 'mcpServers', 'servers']);
+const mcpFormatSchema = z.enum([
+  'mcp_servers',
+  'mcpServers',
+  'servers',
+  'mcp',
+  'mcp.servers',
+  'context_servers',
+  'continue-yaml',
+]);
 const pathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 const labelSchema = z.string().check(z.minLength(1), z.maxLength(256));
+const customSourceIdSchema = z.int().check(z.positive());
+const sourceSelectionSchema = z.strictObject({
+  provider: providerSchema,
+  kind: z.enum(['directory', 'file']),
+});
+const originSchema = z.strictObject({
+  provider: providerSchema,
+  editor: z.nullable(editorSchema),
+});
 
 const entrySchema = z.strictObject({
   id: labelSchema,
   kind: kindSchema,
   name: labelSchema,
   description: z.nullable(z.string().check(z.maxLength(2048))),
-  editors: z.array(editorSchema).check(z.minLength(1), z.maxLength(3)),
+  editors: z.array(editorSchema).check(z.maxLength(editors.length)),
+  origins: z.array(originSchema).check(z.minLength(1), z.maxLength(64)),
   sourcePath: pathSchema,
   project: z.nullable(labelSchema),
   modifiedAt: z.iso.datetime(),
@@ -23,7 +71,7 @@ const entrySchema = z.strictObject({
 });
 
 const sourceFields = {
-  editors: z.array(editorSchema).check(z.minLength(1), z.maxLength(3)),
+  editors: z.array(editorSchema).check(z.maxLength(editors.length)),
   sourcePath: pathSchema,
 };
 
@@ -33,20 +81,31 @@ const issueSchema = z.strictObject({
   reason: z.enum(['unreadable', 'invalid', 'outside', 'limit']),
 });
 
+export const customSourceSchema = z.strictObject({
+  ...sourceSelectionSchema.shape,
+  id: customSourceIdSchema,
+  path: pathSchema,
+});
+
 export const catalogueSnapshotSchema = z.strictObject({
   entries: z.array(entrySchema).check(z.maxLength(2000)),
   issues: z.array(issueSchema).check(z.maxLength(300)),
   missingSources: z.array(sourceSchema).check(z.maxLength(512)),
   projects: z.array(pathSchema).check(z.maxLength(25)),
+  customSources: z.array(customSourceSchema).check(z.maxLength(25)),
   scannedAt: z.iso.datetime(),
 });
 
 export const chooseProjectResultSchema = z.nullable(catalogueSnapshotSchema);
 export const catalogueArguments = z.tuple([]);
+export const chooseSourceArguments = z.tuple([sourceSelectionSchema]);
+export const removeSourceArguments = z.tuple([customSourceIdSchema]);
 export const catalogueChannels = {
   read: 'toolroom:catalogue:read',
   refresh: 'toolroom:catalogue:refresh',
   attachProject: 'toolroom:catalogue:attach-project',
+  chooseSource: 'toolroom:catalogue:choose-source',
+  removeSource: 'toolroom:catalogue:remove-source',
 } as const;
 
 export type CatalogueEntry = z.infer<typeof entrySchema>;
@@ -54,22 +113,40 @@ export type CatalogueSource = z.infer<typeof sourceSchema>;
 export type CatalogueIssue = z.infer<typeof issueSchema>;
 export type CatalogueSnapshot = z.infer<typeof catalogueSnapshotSchema>;
 export type EditorId = z.infer<typeof editorSchema>;
+export type ProviderId = keyof typeof providers;
+export type CatalogueOrigin = z.infer<typeof originSchema>;
+export type SourceSelection = z.infer<typeof sourceSelectionSchema>;
+export type CustomSource = z.infer<typeof customSourceSchema>;
 export type EntryKind = z.infer<typeof kindSchema>;
 export type McpFormat = z.infer<typeof mcpFormatSchema>;
+
+const mutationSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('attach-project'), path: pathSchema }),
+  z.strictObject({
+    type: z.literal('add-source'),
+    ...sourceSelectionSchema.shape,
+    path: pathSchema,
+  }),
+  z.strictObject({
+    type: z.literal('remove-source'),
+    id: customSourceIdSchema,
+  }),
+]);
 
 export const scanRequestSchema = z.strictObject({
   home: pathSchema,
   database: pathSchema,
-  project: z.nullable(pathSchema),
+  mutation: z.nullable(mutationSchema),
 });
 
 export const scanResponseSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true), snapshot: catalogueSnapshotSchema }),
   z.strictObject({
     ok: z.literal(false),
-    reason: z.enum(['scan', 'project-limit']),
+    reason: z.enum(['scan', 'project-limit', 'source-limit', 'invalid-source']),
   }),
 ]);
 
 export type ScanRequest = z.infer<typeof scanRequestSchema>;
 export type ScanResponse = z.infer<typeof scanResponseSchema>;
+export type CatalogueMutation = z.infer<typeof mutationSchema>;

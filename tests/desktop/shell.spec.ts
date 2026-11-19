@@ -1,4 +1,4 @@
-import { mkdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
@@ -8,6 +8,14 @@ async function fixture(home: string, relative: string, text: string) {
   const file = path.join(home, relative);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, text, 'utf8');
+  return file;
+}
+
+function launchDesktop(home: string, profile: string) {
+  return _electron.launch({
+    args: ['.', `--user-data-dir=${profile}`],
+    env: { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home },
+  });
 }
 
 const test = base.extend<{
@@ -71,6 +79,24 @@ const test = base.extend<{
       path.join(editorHome, 'mcp.json'),
       '{"servers":{"editor-bridge":{"description":"Reads editor context"}}}',
     );
+    await mkdir(
+      path.join(home, '.vscode/extensions/kilocode.kilo-code-7.8.18'),
+      { recursive: true },
+    );
+    await mkdir(
+      path.join(home, '.cursor/extensions/kilocode.kilo-code-7.8.27'),
+      { recursive: true },
+    );
+    await fixture(
+      home,
+      '.config/kilo/kilo.jsonc',
+      '{"mcp":{"local-kilo":{"enabled":true,"description":"Reads schemas"}}}',
+    );
+    await fixture(
+      home,
+      '.claude/skills/release-note/SKILL.md',
+      '---\nname: release-note\ndescription: Writes release notes\n---\n',
+    );
     await use(home);
   },
   project: async ({}, use, testInfo) => {
@@ -84,17 +110,16 @@ const test = base.extend<{
   },
   desktop: async ({ home }, use, testInfo) => {
     const profile = testInfo.outputPath('profile');
-    const desktop = await _electron.launch({
-      args: ['.', `--user-data-dir=${profile}`],
-      env: { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home },
-    });
+    const desktop = await launchDesktop(home, profile);
+    const child = desktop.process();
     try {
       expect(await desktop.evaluate(({ app }) => app.getPath('userData'))).toBe(
         profile,
       );
       await use(desktop);
     } finally {
-      await desktop.close();
+      if (child.exitCode === null && child.signalCode === null)
+        await desktop.close();
     }
   },
 });
@@ -127,6 +152,17 @@ async function chooseEditor(page: Page, name: string) {
   ).toBeVisible();
 }
 
+function guide(page: Page) {
+  return page.getByRole('complementary', { name: 'Краткий гайд', exact: true });
+}
+
+async function skipGuide(page: Page) {
+  await guide(page)
+    .getByRole('button', { name: 'Пропустить', exact: true })
+    .click();
+  await expect(guide(page)).toBeHidden();
+}
+
 test('shows the gallery and preserves the restricted application bridge', async ({
   desktop,
   project,
@@ -141,6 +177,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
   expect(windowInfo.width).toBe(windowInfo.workAreaWidth);
 
   const page = await desktop.firstWindow();
+  await skipGuide(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => {
     errors.push(error.message);
@@ -202,6 +239,10 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'getCatalogue',
       'refreshCatalogue',
       'attachCatalogueProject',
+      'chooseCatalogueSource',
+      'removeCatalogueSource',
+      'shouldShowCatalogueGuide',
+      'dismissCatalogueGuide',
     ],
     version: windowInfo.version,
     nodeIntegration: false,
@@ -240,7 +281,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
     {
       editor: 'VS Code',
       entry: 'copilot-audit',
-      evidence: 'Copilot (mcpServers)',
+      evidence: 'JSON (mcpServers)',
     },
     {
       editor: 'VS Code',
@@ -304,7 +345,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
   await expect(
     page.getByText('По этим условиям ничего не найдено.'),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Сбросить поиск и тип' }).click();
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
   await expect(search).toBeFocused();
   await expect(record(page, 'schema-review')).toBeVisible();
   expect(errors).toEqual([]);
@@ -315,6 +356,7 @@ test('refreshes the gallery and keeps its inspector reachable in a narrow window
   home,
 }, testInfo) => {
   const page = await desktop.firstWindow();
+  await skipGuide(page);
   await inspect(page, 'browser');
   await fixture(
     home,
@@ -373,6 +415,7 @@ test('uses the display width for additional card columns and keeps their width w
   desktop,
 }, testInfo) => {
   const page = await desktop.firstWindow();
+  await skipGuide(page);
   await expect(record(page, 'schema-review')).toBeVisible();
   const results = page
     .getByRole('tabpanel', { name: 'Все', exact: true })
@@ -428,4 +471,166 @@ test('uses the display width for additional card columns and keeps their width w
   await page.screenshot({
     path: testInfo.outputPath('gallery-intermediate.png'),
   });
+});
+
+test('introduces two controls on first run and remembers completion in a new desktop process', async ({
+  desktop,
+  home,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  const walkthrough = guide(page);
+  const target = page.locator('[data-guide-target]');
+  const attachment = page.getByRole('button', {
+    name: 'Подключить папку',
+    exact: true,
+  });
+  await expect(walkthrough.getByText('Шаг 1 из 2')).toBeVisible();
+  await expect(target).toHaveCount(1);
+  await expect(attachment).toHaveAttribute('data-guide-target', '');
+  await expect(record(page, 'local-kilo')).toBeVisible();
+  await expect(record(page, 'release-note')).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('guide-wide.png'),
+    animations: 'disabled',
+  });
+
+  await desktop.evaluate(({ BrowserWindow, dialog }) => {
+    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 430);
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: true, filePaths: [] });
+  });
+  await expect(attachment).toBeInViewport({ ratio: 1 });
+  await attachment.click();
+  await expect(attachment).toHaveAttribute('aria-disabled', 'false');
+  await expect(walkthrough.getByText('Шаг 1 из 2')).toBeVisible();
+
+  const next = walkthrough.getByRole('button', { name: 'Далее', exact: true });
+  await next.press('Enter');
+  await expect(walkthrough.getByText('Шаг 2 из 2')).toBeVisible();
+  const editor = page.getByRole('button', { name: 'Редактор: Все редакторы' });
+  await expect(editor).toBeFocused();
+  await expect(editor).toBeInViewport({ ratio: 1 });
+  await expect(walkthrough).toBeInViewport({ ratio: 1 });
+  await expect(target).toHaveCount(1);
+  await expect(editor).toHaveAttribute('data-guide-target', '');
+  await page.screenshot({
+    path: testInfo.outputPath('guide-narrow.png'),
+    animations: 'disabled',
+  });
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('menuitemradio', { name: 'Все редакторы' }),
+  ).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    page.getByRole('menuitemradio', { name: 'Codex', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(walkthrough).toBeHidden();
+  await expect(target).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Редактор: Codex' }),
+  ).toBeFocused();
+  await expect(record(page, 'local-kilo')).toHaveCount(0);
+
+  const profile = testInfo.outputPath('profile');
+  await expect
+    .poll(() =>
+      stat(path.join(profile, 'catalogue-guide-dismissed')).then(
+        (info) => info.isDirectory(),
+        () => false,
+      ),
+    )
+    .toBe(true);
+  await desktop.close();
+  const reopened = await launchDesktop(home, profile);
+  try {
+    const existing = await reopened.firstWindow();
+    await expect(record(existing, 'local-kilo')).toBeVisible();
+    await expect(guide(existing)).toHaveCount(0);
+  } finally {
+    await reopened.close();
+  }
+});
+
+test('filters by real provider origins and adds or disconnects a source using the desktop bridge', async ({
+  desktop,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await page.getByRole('button', { name: 'Провайдер: Все провайдеры' }).click();
+  await page
+    .getByRole('menuitemradio', { name: 'Kilo Code', exact: true })
+    .click();
+  await chooseEditor(page, 'VS Code');
+  await expect(record(page, 'release-note')).toHaveCount(0);
+  const details = await inspect(page, 'local-kilo');
+  await expect(
+    details.getByText('Kilo Code (VS Code)', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    details.getByText('Kilo Code (Cursor)', { exact: true }),
+  ).toBeVisible();
+  await closeInspection(page, 'local-kilo');
+  await chooseEditor(page, 'Все редакторы');
+
+  const extra = testInfo.outputPath('external');
+  const valid = await fixture(
+    extra,
+    'kilo.jsonc',
+    '{"mcp":{"external-kilo":{"description":"Extra source"}}}',
+  );
+  const invalid = await fixture(
+    extra,
+    'auth.json',
+    '{"mcp":{"never-discovered":{"description":"CANARY"}}}',
+  );
+  const trigger = page.getByRole('button', { name: 'Источники', exact: true });
+  await trigger.click();
+  const sources = page.getByRole('dialog', { name: 'Источники', exact: true });
+  const provider = sources.getByRole('combobox', { name: 'Провайдер' });
+  await expect(provider).toBeFocused();
+  await provider.selectOption('kilo');
+  const add = sources.getByRole('button', {
+    name: 'Добавить файл',
+    exact: true,
+  });
+  await desktop.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [file] });
+  }, invalid);
+  await add.click();
+  await expect(sources.getByRole('alert')).toContainText(
+    'Выберите папку или файл настроек',
+  );
+  await desktop.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [file] });
+  }, valid);
+  await add.click();
+  await expect(sources.getByText(valid, { exact: true })).toBeVisible();
+  await expect(sources.getByRole('alert')).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath('source-sheet.png'),
+    animations: 'disabled',
+  });
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(record(page, 'external-kilo')).toBeVisible();
+  await expect(record(page, 'never-discovered')).toHaveCount(0);
+
+  await trigger.press('Enter');
+  await sources
+    .getByRole('button', { name: `Отключить ${valid}` })
+    .press('Enter');
+  await expect(
+    sources.getByText('Дополнительных источников пока нет.'),
+  ).toBeVisible();
+  await expect(provider).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(record(page, 'external-kilo')).toHaveCount(0);
+  expect((await stat(valid)).isFile()).toBe(true);
 });

@@ -1,12 +1,13 @@
 .shell {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-inline-size: 0;
   block-size: 100dvh;
 }
 
 .toolbar {
   display: grid;
+  grid-row: 1;
   grid-template-columns:
     minmax(max-content, 1fr) minmax(150px, 450px)
     max-content;
@@ -95,11 +96,63 @@
 }
 
 .body {
+  grid-row: 3;
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
   padding: 24px clamp(12px, 2vw, 32px) 36px;
+}
+
+.guide {
+  display: flex;
+  grid-row: 2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  min-block-size: 68px;
+  margin: 12px clamp(12px, 2vw, 32px) 0;
+  padding: 9px 13px;
+  border: 1px solid #d5cbe9;
+  border-inline-start: 3px solid #6b4aa1;
+  border-radius: 11px;
+  background: #f4effb;
+  color: #33284a;
+}
+
+.guideHeading,
+.guideActions,
+.sourceActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guideHeading span {
+  color: #654984;
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.guideHeading h2 {
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.guide p {
+  margin-block-start: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.shell :is(.attach, .menuButton)[data-guide-target] {
+  outline: 2px solid #7958b5;
+  outline-offset: 3px;
+}
+
+.shell :is(.attach, .menuButton)[data-guide-target]:focus-visible {
+  outline-width: 3px;
+  box-shadow: none;
 }
 
 .hero {
@@ -152,6 +205,16 @@
 .scanBar time,
 .cardFoot time {
   font-variant-numeric: tabular-nums;
+}
+
+.sourcesButton[data-slot='button'] {
+  padding-inline: 4px;
+  color: #fff1bd;
+}
+
+.sourcesButton[data-slot='button']:hover {
+  background: #42404c;
+  color: #fff6e2;
 }
 
 .error {
@@ -277,6 +340,11 @@
 
 .menuPanel {
   min-inline-size: 167px;
+  max-block-size: min(
+    340px,
+    var(--radix-dropdown-menu-content-available-height)
+  );
+  overflow-y: auto;
 }
 
 .results {
@@ -527,6 +595,85 @@
   user-select: text;
 }
 
+.sourceHeading[data-slot='sheet-header'] {
+  gap: 8px;
+  padding: 0;
+}
+
+.sourceTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sourceTitle h2 {
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.sourceForm,
+.sourceField,
+.manualSources ul {
+  display: grid;
+  gap: 8px;
+}
+
+.sourceField {
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sourceField select {
+  min-block-size: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 520;
+}
+
+.sourceError {
+  color: var(--destructive);
+}
+
+.manualSources {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-block-size: 130px;
+}
+
+.manualSources h3 {
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.manualSources p,
+.manualSources code {
+  color: var(--muted-foreground);
+}
+
+.manualSources li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.manualSources code {
+  display: block;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .properties {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -604,6 +751,15 @@
     padding: 14px 11px 22px;
   }
 
+  .guide {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+
+  .guideActions {
+    margin-inline-start: auto;
+  }
+
   .hero {
     position: relative;
     gap: 5px;
@@ -637,6 +793,15 @@
 
   .kindTabs [role='tab'] {
     padding-inline: 8px;
+  }
+
+  .selectorGroup {
+    gap: 4px;
+  }
+
+  .menuButton {
+    padding-inline: 6px;
+    font-size: 12px;
   }
 
   .card[data-slot='card'],

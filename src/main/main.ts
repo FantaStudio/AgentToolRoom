@@ -1,13 +1,20 @@
+import { access, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, screen, session } from 'electron';
-import type { IpcMainInvokeEvent } from 'electron';
+import type { IpcMainInvokeEvent, OpenDialogOptions } from 'electron';
 import {
   appInfoArguments,
   appInfoChannel,
   appInfoSchema,
+  catalogueGuideChannels,
 } from '../contracts/app-info';
-import { catalogueArguments, catalogueChannels } from '../contracts/catalogue';
+import {
+  catalogueArguments,
+  catalogueChannels,
+  chooseSourceArguments,
+  removeSourceArguments,
+} from '../contracts/catalogue';
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
 import { CatalogueService } from './catalogue-service';
 import { getRendererLocation } from './renderer-location';
@@ -80,11 +87,25 @@ async function start() {
 }
 
 function registerIpc(origin: string) {
+  const userData = app.getPath('userData');
   const catalogue = new CatalogueService(
     homedir(),
-    path.join(app.getPath('userData'), 'toolroom-catalogue.sqlite'),
+    path.join(userData, 'toolroom-catalogue.sqlite'),
   );
-  let choosingFolder = false;
+  const guideDismissal = path.join(userData, 'catalogue-guide-dismissed');
+  let choosingPath = false;
+
+  async function choosePath(options: OpenDialogOptions) {
+    const window = mainWindow;
+    if (choosingPath || !window) return null;
+    choosingPath = true;
+    try {
+      const result = await dialog.showOpenDialog(window, options);
+      return result.canceled ? null : (result.filePaths[0] ?? null);
+    } finally {
+      choosingPath = false;
+    }
+  }
 
   function authorize(event: IpcMainInvokeEvent) {
     const frame = event.senderFrame;
@@ -103,6 +124,35 @@ function registerIpc(origin: string) {
     appInfoArguments.parse(args);
     return appInfoSchema.parse({ version: app.getVersion() });
   });
+  ipcMain.handle(
+    catalogueGuideChannels.read,
+    async (event, ...args: unknown[]) => {
+      authorize(event);
+      appInfoArguments.parse(args);
+      try {
+        await access(guideDismissal);
+        return false;
+      } catch (error) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === 'ENOENT'
+        )
+          return true;
+        throw new Error('CATALOGUE_GUIDE_UNAVAILABLE', { cause: error });
+      }
+    },
+  );
+  ipcMain.handle(
+    catalogueGuideChannels.dismiss,
+    async (event, ...args: unknown[]) => {
+      authorize(event);
+      appInfoArguments.parse(args);
+      await mkdir(guideDismissal, { recursive: true });
+      return true;
+    },
+  );
   ipcMain.handle(catalogueChannels.read, (event, ...args: unknown[]) => {
     authorize(event);
     catalogueArguments.parse(args);
@@ -118,19 +168,41 @@ function registerIpc(origin: string) {
     async (event, ...args: unknown[]) => {
       authorize(event);
       catalogueArguments.parse(args);
-      if (choosingFolder || !mainWindow) return null;
-      choosingFolder = true;
-      try {
-        const result = await dialog.showOpenDialog(mainWindow, {
-          title: 'Подключить папку проекта',
-          properties: ['openDirectory'],
-          buttonLabel: 'Подключить',
-        });
-        const root = result.filePaths[0];
-        return !result.canceled && root ? await catalogue.attach(root) : null;
-      } finally {
-        choosingFolder = false;
-      }
+      const root = await choosePath({
+        title: 'Подключить папку проекта',
+        properties: ['openDirectory'],
+        buttonLabel: 'Подключить',
+      });
+      return root
+        ? catalogue.mutate({ type: 'attach-project', path: root })
+        : null;
+    },
+  );
+  ipcMain.handle(
+    catalogueChannels.chooseSource,
+    async (event, ...args: unknown[]) => {
+      authorize(event);
+      const [source] = chooseSourceArguments.parse(args);
+      const directory = source.kind === 'directory';
+      const selected = await choosePath({
+        title: directory ? 'Выбрать папку источника' : 'Выбрать файл настроек',
+        properties: [
+          directory ? 'openDirectory' : 'openFile',
+          'showHiddenFiles',
+        ],
+        buttonLabel: 'Подключить',
+      });
+      return selected
+        ? catalogue.mutate({ type: 'add-source', ...source, path: selected })
+        : null;
+    },
+  );
+  ipcMain.handle(
+    catalogueChannels.removeSource,
+    (event, ...args: unknown[]) => {
+      authorize(event);
+      const [id] = removeSourceArguments.parse(args);
+      return catalogue.mutate({ type: 'remove-source', id });
     },
   );
 }

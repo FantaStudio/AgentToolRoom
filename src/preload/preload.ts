@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { appInfoChannel, appInfoSchema } from '../contracts/app-info';
+import {
+  appInfoChannel,
+  appInfoSchema,
+  catalogueGuideChannels,
+  catalogueGuideSchema,
+} from '../contracts/app-info';
 import type { ToolroomApi } from '../contracts/app-info';
 import {
   catalogueChannels,
@@ -27,6 +32,32 @@ const toolroom: ToolroomApi = {
       catalogueChannels.attachProject,
     );
     return chooseProjectResultSchema.parse(response);
+  },
+  async chooseCatalogueSource(selection) {
+    const response: unknown = await ipcRenderer.invoke(
+      catalogueChannels.chooseSource,
+      selection,
+    );
+    return chooseProjectResultSchema.parse(response);
+  },
+  async removeCatalogueSource(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      catalogueChannels.removeSource,
+      id,
+    );
+    return catalogueSnapshotSchema.parse(response);
+  },
+  async shouldShowCatalogueGuide() {
+    const response: unknown = await ipcRenderer.invoke(
+      catalogueGuideChannels.read,
+    );
+    return catalogueGuideSchema.parse(response);
+  },
+  async dismissCatalogueGuide() {
+    const response: unknown = await ipcRenderer.invoke(
+      catalogueGuideChannels.dismiss,
+    );
+    return catalogueGuideSchema.parse(response);
   },
 };
 

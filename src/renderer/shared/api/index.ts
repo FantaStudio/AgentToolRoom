@@ -1,4 +1,5 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
+import type { SourceSelection } from '../../../contracts/catalogue';
 
 declare global {
   interface Window {
@@ -21,4 +22,20 @@ export async function refreshCatalogue() {
 
 export async function attachCatalogueProject() {
   return desktop().attachCatalogueProject();
+}
+
+export async function chooseCatalogueSource(selection: SourceSelection) {
+  return desktop().chooseCatalogueSource(selection);
+}
+
+export async function removeCatalogueSource(id: number) {
+  return desktop().removeCatalogueSource(id);
+}
+
+export async function shouldShowCatalogueGuide() {
+  return desktop().shouldShowCatalogueGuide();
+}
+
+export async function dismissCatalogueGuide() {
+  return desktop().dismissCatalogueGuide();
 }

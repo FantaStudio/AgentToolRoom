@@ -1,8 +1,13 @@
 import * as z from 'zod/mini';
-import type { CatalogueSnapshot } from './catalogue';
+import type { CatalogueSnapshot, SourceSelection } from './catalogue';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
+export const catalogueGuideChannels = {
+  read: 'toolroom:catalogue-guide:read',
+  dismiss: 'toolroom:catalogue-guide:dismiss',
+} as const;
+export const catalogueGuideSchema = z.boolean();
 
 export const appInfoSchema = z.strictObject({
   version: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
@@ -15,4 +20,10 @@ export interface ToolroomApi {
   getCatalogue(): Promise<CatalogueSnapshot>;
   refreshCatalogue(): Promise<CatalogueSnapshot>;
   attachCatalogueProject(): Promise<CatalogueSnapshot | null>;
+  chooseCatalogueSource(
+    selection: SourceSelection,
+  ): Promise<CatalogueSnapshot | null>;
+  removeCatalogueSource(id: number): Promise<CatalogueSnapshot>;
+  shouldShowCatalogueGuide(): Promise<boolean>;
+  dismissCatalogueGuide(): Promise<boolean>;
 }

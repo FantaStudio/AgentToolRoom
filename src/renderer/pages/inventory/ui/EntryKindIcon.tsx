@@ -6,6 +6,9 @@ import {
   Layers3,
   Plug,
   Terminal,
+  Waves,
+  Zap,
+  Workflow,
 } from 'lucide-react';
 import type { EntryKind } from '../../../../contracts/catalogue';
 import { Badge } from '../../../shared/ui/shadcn';
@@ -19,6 +22,9 @@ const editorIcons = {
   codex: Terminal,
   cursor: Braces,
   vscode: CodeXml,
+  windsurf: Waves,
+  zed: Zap,
+  zcode: Workflow,
 };
 
 export function EntryKindIcon({ kind }: Readonly<{ kind: EntryKind }>) {

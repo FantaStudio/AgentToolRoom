@@ -12,7 +12,7 @@ import {
 } from '../../../shared/ui/shadcn';
 import { EntryKindLabel } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
-import { editorLabels, formattedDate } from './labels';
+import { formattedDate, originLabel } from './labels';
 
 function mcpFormatLabel(entry: CatalogueEntry) {
   switch (entry.mcpFormat) {
@@ -21,10 +21,15 @@ function mcpFormatLabel(entry: CatalogueEntry) {
     case 'servers':
       return 'VS Code (servers)';
     case 'mcpServers':
-      if (entry.editors.length > 1) return 'MCP JSON (mcpServers)';
-      return entry.editors[0] === 'vscode'
-        ? 'Copilot (mcpServers)'
-        : 'Cursor (mcpServers)';
+      return 'JSON (mcpServers)';
+    case 'mcp':
+      return 'JSONC (mcp)';
+    case 'mcp.servers':
+      return 'JSONC (mcp.servers)';
+    case 'context_servers':
+      return 'JSONC (context_servers)';
+    case 'continue-yaml':
+      return 'YAML (mcpServers)';
     default:
       return 'Не указан';
   }
@@ -79,8 +84,8 @@ function Evidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
         <div>
           <dt>Найден в</dt>
           <dd className={styles.editors}>
-            {entry.editors.map((editor) => (
-              <span key={editor}>{editorLabels[editor]}</span>
+            {[...new Set(entry.origins.map(originLabel))].map((origin) => (
+              <span key={origin}>{origin}</span>
             ))}
           </dd>
         </div>

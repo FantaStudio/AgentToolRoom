@@ -12,7 +12,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { catalogueSnapshotSchema } from '../contracts/catalogue';
 import { discoverCatalogue } from './discover';
-import { projectRoots } from './projects';
+import { catalogueRoots, InvalidSourceError } from './projects';
 
 let root: string;
 let home: string;
@@ -205,12 +205,210 @@ describe('editor inventory', () => {
     await rm(asset);
     expect((await discoverCatalogue(home, [])).entries).toEqual([]);
   });
+
+  it('automatically reads registered providers and records the editor hosting each extension', async () => {
+    const cursorHomes: Partial<Record<NodeJS.Platform, string>> = {
+      darwin: 'Library/Application Support/Cursor/User',
+      linux: '.config/Cursor/User',
+      win32: 'AppData/Roaming/Cursor/User',
+    };
+    const cursorHome = cursorHomes[process.platform] ?? '.config/Cursor/User';
+    const rooStorage = `${cursorHome}/globalStorage/rooveterinaryinc.roo-cline/settings`;
+    const locations = [
+      [
+        '.claude.json',
+        '{"mcpServers":{"claude-server":{"command":"CANARY"}},"oauthAccount":{"id":"CANARY"}}',
+      ],
+      [
+        '.config/kilo/kilo.jsonc',
+        '{"mcp":{"kilo-server":{"enabled":false,"environment":{"AUTH":"CANARY"}}},"agent":{"kilo-review":{"description":"Reviews contracts","prompt":"CANARY"}}}',
+      ],
+      [
+        `${rooStorage}/mcp_settings.json`,
+        '{"mcpServers":{"roo-server":{"disabled":true,"url":"CANARY"}}}',
+      ],
+      [
+        `${rooStorage}/custom_modes.yaml`,
+        'customModes:\n  - slug: review\n    name: Roo Review\n    whenToUse: Review changes\n    roleDefinition: CANARY\n',
+      ],
+      [
+        '.cline/data/settings/cline_mcp_settings.json',
+        '{"mcpServers":{"cline-server":{"disabled":false}}}',
+      ],
+      [
+        '.config/opencode/opencode.jsonc',
+        '{"mcp":{"servers":{"open-code-server":{"type":"local","command":["CANARY"]}}},"agents":{"opencode-review":{"description":"Reviews patches","system":"CANARY"}}}',
+      ],
+      [
+        '.gemini/agents/check.md',
+        '---\nname: gemini-check\ndescription: Checks Gemini workspace\n---\nCANARY\n',
+      ],
+      [
+        '.codeium/windsurf/mcp_config.json',
+        '{"mcpServers":{"windsurf-server":{"args":["CANARY"]}}}',
+      ],
+      [
+        '.config/zed/settings.json',
+        '{"context_servers":{"zed-server":{"enabled":true}},"agent_servers":{"zed-external":{"command":"CANARY"}}}',
+      ],
+      [
+        '.continue/mcpServers/example.yaml',
+        'name: Example\nmcpServers:\n  - uses: example/docs\n    with:\n      auth: CANARY\n',
+      ],
+      [
+        '.zcode/cli/config.json',
+        '{"mcp":{"servers":{"zcode-server":{"enable":false,"headers":{"Authorization":"CANARY"}}}}}',
+      ],
+      [
+        '.zcode/skills/audit/SKILL.md',
+        '---\nname: zcode-audit\ndescription: Audits project metadata\n---\nCANARY\n',
+      ],
+    ] as const;
+    await Promise.all([
+      ...locations.map(([relative, contents]) =>
+        file(home, relative, contents),
+      ),
+      ...[
+        '.cursor/extensions/kilocode.kilo-code-7.8.27',
+        '.vscode/extensions/kilocode.kilo-code-7.8.18',
+        '.cursor/extensions/rooveterinaryinc.roo-cline-3.54.0',
+      ].map((relative) =>
+        mkdir(path.join(home, relative), { recursive: true }),
+      ),
+    ]);
+    const snapshot = catalogueSnapshotSchema.parse(
+      await discoverCatalogue(home, []),
+    );
+    expect(snapshot.issues).toEqual([]);
+    expect(snapshot.entries.map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        'claude-server',
+        'kilo-server',
+        'kilo-review',
+        'roo-server',
+        'Roo Review',
+        'cline-server',
+        'open-code-server',
+        'opencode-review',
+        'gemini-check',
+        'windsurf-server',
+        'zed-server',
+        'zed-external',
+        'example/docs',
+        'zcode-server',
+        'zcode-audit',
+      ]),
+    );
+    expect(
+      snapshot.entries.find(({ name }) => name === 'kilo-server'),
+    ).toMatchObject({
+      enabled: false,
+      origins: [
+        { provider: 'kilo', editor: 'cursor' },
+        { provider: 'kilo', editor: 'vscode' },
+      ],
+    });
+    expect(
+      snapshot.entries.find(({ name }) => name === 'roo-server'),
+    ).toMatchObject({
+      enabled: false,
+      origins: [{ provider: 'roo', editor: 'cursor' }],
+    });
+    expect(
+      snapshot.entries.find(({ name }) => name === 'zcode-server'),
+    ).toMatchObject({
+      enabled: false,
+      origins: [{ provider: 'zcode', editor: 'zcode' }],
+    });
+    expect(
+      snapshot.entries.find(({ name }) => name === 'claude-server'),
+    ).toMatchObject({
+      editors: [],
+      origins: [{ provider: 'claude', editor: null }],
+    });
+    expect(JSON.stringify(snapshot)).not.toContain('CANARY');
+  });
 });
 
 it('persists each canonical attached project in the local SQLite file', async () => {
   const database = path.join(root, 'local', 'catalogue.sqlite');
-  expect(await projectRoots(database, null)).toEqual([]);
-  expect(await projectRoots(database, project)).toEqual([project]);
-  expect(await projectRoots(database, project)).toEqual([project]);
-  expect(await projectRoots(database, null)).toEqual([project]);
+  const mutation = { type: 'attach-project', path: project } as const;
+  expect((await catalogueRoots(database, null)).projects).toEqual([]);
+  expect((await catalogueRoots(database, mutation)).projects).toEqual([
+    project,
+  ]);
+  expect((await catalogueRoots(database, mutation)).projects).toEqual([
+    project,
+  ]);
+  expect((await catalogueRoots(database, null)).projects).toEqual([project]);
+});
+
+it('scans and disconnects a registered provider folder and accepts only known configuration files', async () => {
+  const database = path.join(root, 'local', 'catalogue.sqlite');
+  const folder = path.join(root, 'extra');
+  const agent = await file(
+    folder,
+    'agents/verify.md',
+    '---\nname: extra-verify\n---\n',
+  );
+  const mcp = await file(
+    folder,
+    'kilo.jsonc',
+    '{"mcp":{"extra-mcp":{"enabled":true}}}',
+  );
+  const credentials = await file(folder, 'auth.json', '{"CANARY":"CANARY"}');
+  const registration = {
+    type: 'add-source',
+    provider: 'kilo',
+    kind: 'directory',
+    path: folder,
+  } as const;
+  await catalogueRoots(database, registration);
+  await catalogueRoots(database, registration);
+  const persisted = await catalogueRoots(database, null);
+  expect(persisted.sources).toHaveLength(1);
+  expect(
+    (await discoverCatalogue(home, [], persisted.sources)).entries,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ name: 'extra-verify', sourcePath: agent }),
+      expect.objectContaining({ name: 'extra-mcp', sourcePath: mcp }),
+    ]),
+  );
+
+  await expect(
+    catalogueRoots(database, {
+      ...registration,
+      kind: 'file',
+      path: credentials,
+    }),
+  ).rejects.toBeInstanceOf(InvalidSourceError);
+  const added = await catalogueRoots(database, {
+    ...registration,
+    kind: 'file',
+    path: mcp,
+  });
+  const folderId = added.sources.find(({ kind }) => kind === 'directory')?.id;
+  if (folderId === undefined) throw new Error('Missing registered folder');
+  const disconnected = await catalogueRoots(database, {
+    type: 'remove-source',
+    id: folderId,
+  });
+  expect(
+    (await discoverCatalogue(home, [], disconnected.sources)).entries.map(
+      ({ name }) => name,
+    ),
+  ).toEqual(['extra-mcp']);
+  expect((await catalogueRoots(database, registration)).sources).toHaveLength(
+    2,
+  );
+  const direct = await catalogueRoots(database, {
+    ...registration,
+    path: path.dirname(agent),
+  });
+  expect(
+    (await discoverCatalogue(home, [], direct.sources)).entries.filter(
+      ({ name }) => name === 'extra-verify',
+    ),
+  ).toHaveLength(1);
 });

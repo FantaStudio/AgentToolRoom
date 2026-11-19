@@ -1,10 +1,11 @@
-import { CircleAlert, Folder } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { CircleAlert, Folder, FolderCog } from 'lucide-react';
+import type { ReactNode, RefObject } from 'react';
 import type {
   CatalogueIssue,
   CatalogueSnapshot,
   CatalogueSource,
 } from '../../../../contracts/catalogue';
+import { Button } from '../../../shared/ui/shadcn';
 import { matchesScope } from '../model/catalogueView';
 import type { EditorScope } from '../model/catalogueView';
 import tray from './assets/toolroom-tray.png';
@@ -76,9 +77,18 @@ type Props = Readonly<{
   scope: EditorScope;
   refreshing: boolean;
   error: string | null;
+  sourceControl: RefObject<HTMLButtonElement | null>;
+  onSources: () => void;
 }>;
 
-export function LibraryHeading({ snapshot, scope, refreshing, error }: Props) {
+export function LibraryHeading({
+  snapshot,
+  scope,
+  refreshing,
+  error,
+  sourceControl,
+  onSources,
+}: Props) {
   const issues =
     snapshot?.issues.filter((issue) => matchesScope(issue.editors, scope)) ??
     [];
@@ -108,6 +118,17 @@ export function LibraryHeading({ snapshot, scope, refreshing, error }: Props) {
               </>
             )}
           </output>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className={styles.sourcesButton}
+            ref={sourceControl}
+            aria-haspopup="dialog"
+            onClick={onSources}
+          >
+            <FolderCog aria-hidden="true" /> Источники
+          </Button>
           <SourceProblems issues={issues} missing={missing} />
           {projects.length > 0 && (
             <SourceDisclosure

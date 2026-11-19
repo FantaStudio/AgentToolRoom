@@ -1,5 +1,7 @@
+import { providers } from '../../../../contracts/catalogue';
 import type {
   CatalogueIssue,
+  CatalogueOrigin,
   EditorId,
   EntryKind,
 } from '../../../../contracts/catalogue';
@@ -9,7 +11,18 @@ export const editorLabels: Record<EditorId, string> = {
   codex: 'Codex',
   cursor: 'Cursor',
   vscode: 'VS Code',
+  windsurf: 'Windsurf',
+  zed: 'Zed',
+  zcode: 'ZCode',
 };
+
+export function originLabel({ provider, editor }: CatalogueOrigin) {
+  if (provider === 'copilot') return editorLabels.vscode;
+  const name = providers[provider];
+  return editor && name !== editorLabels[editor]
+    ? `${name} (${editorLabels[editor]})`
+    : name;
+}
 
 export const scopeLabels: Record<EditorScope, string> = {
   all: 'Все редакторы',

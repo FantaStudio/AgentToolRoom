@@ -5,26 +5,33 @@ import {
 } from '../contracts/catalogue';
 import type { ScanResponse } from '../contracts/catalogue';
 import { discoverCatalogue } from './discover';
-import { projectRoots, ProjectLimitError } from './projects';
+import {
+  catalogueRoots,
+  InvalidSourceError,
+  ProjectLimitError,
+  SourceLimitError,
+} from './projects';
+
+function scanError(
+  error: unknown,
+): Extract<ScanResponse, { ok: false }>['reason'] {
+  if (error instanceof ProjectLimitError) return 'project-limit';
+  if (error instanceof SourceLimitError) return 'source-limit';
+  if (error instanceof InvalidSourceError) return 'invalid-source';
+  return 'scan';
+}
 
 async function scan(message: unknown): Promise<ScanResponse> {
   try {
-    const { home, database, project } = scanRequestSchema.parse(message);
-    if (
-      ![home, database, ...(project ? [project] : [])].every((value) =>
-        path.isAbsolute(value),
-      )
-    ) {
+    const { home, database, mutation } = scanRequestSchema.parse(message);
+    if (!path.isAbsolute(home) || !path.isAbsolute(database)) {
       return { ok: false, reason: 'scan' };
     }
-    const roots = await projectRoots(database, project);
-    const snapshot = await discoverCatalogue(home, roots);
+    const { projects, sources } = await catalogueRoots(database, mutation);
+    const snapshot = await discoverCatalogue(home, projects, sources);
     return { ok: true, snapshot: catalogueSnapshotSchema.parse(snapshot) };
   } catch (error) {
-    return {
-      ok: false,
-      reason: error instanceof ProjectLimitError ? 'project-limit' : 'scan',
-    };
+    return { ok: false, reason: scanError(error) };
   }
 }
 

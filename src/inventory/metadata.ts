@@ -4,7 +4,7 @@ import type { ParseError } from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseYaml } from 'yaml';
 import type { EntryKind, McpFormat } from '../contracts/catalogue';
-import type { SourceFormat } from './locations';
+import type { SourceFormat } from './providers';
 
 export interface EntryMetadata {
   key: string;
@@ -31,7 +31,11 @@ function frontMatter(text: string) {
   const match =
     /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u.exec(text);
   if (!match?.[1]) return undefined;
-  const parsed: unknown = parseYaml(match[1], {
+  return yamlObject(match[1]);
+}
+
+function yamlObject(text: string) {
+  const parsed: unknown = parseYaml(text, {
     maxAliasCount: 0,
     schema: 'core',
     logLevel: 'silent',
@@ -51,10 +55,10 @@ function jsonc(text: string) {
 }
 
 function mcpEntries(
-  document: Record<string, unknown>,
+  collection: unknown,
   key: McpFormat,
+  flagName: 'enabled' | 'disabled' | 'enable' = 'enabled',
 ): EntryMetadata[] {
-  const collection = document[key];
   if (collection === undefined) return [];
   const servers = object(collection);
   if (!servers) throw new Error('Invalid MCP map');
@@ -62,18 +66,120 @@ function mcpEntries(
     const metadata = object(input);
     const name = metadataText(serverName, 256);
     if (!metadata || !name) throw new Error('Invalid MCP definition');
-    return [
-      {
-        key: JSON.stringify([key, serverName]),
-        mcpFormat: key,
-        kind: 'mcp',
-        name,
-        description: metadataText(metadata.description, 2048),
-        enabled:
-          typeof metadata.enabled === 'boolean' ? metadata.enabled : null,
-      },
-    ];
+    const flag = metadata[flagName];
+    let enabled: boolean | null = null;
+    if (typeof flag === 'boolean')
+      enabled = flagName === 'disabled' ? !flag : flag;
+    return configuredMcp(name, serverName, key, metadata, enabled);
   });
+}
+
+function configuredMcp(
+  name: string,
+  key: string,
+  format: McpFormat,
+  metadata: Record<string, unknown>,
+  enabled: boolean | null = null,
+): EntryMetadata {
+  return {
+    key: JSON.stringify([format, key]),
+    mcpFormat: format,
+    kind: 'mcp',
+    name,
+    description: metadataText(metadata.description, 2048),
+    enabled,
+  };
+}
+
+function configuredAgent(
+  key: string,
+  name: string,
+  description: string | null,
+): EntryMetadata {
+  return {
+    key,
+    kind: 'agent',
+    name,
+    description,
+    enabled: null,
+    mcpFormat: null,
+  };
+}
+
+function inlineAgents(collection: unknown): EntryMetadata[] {
+  if (collection === undefined) return [];
+  const agents = object(collection);
+  if (!agents) throw new Error('Invalid agent map');
+  return Object.entries(agents).map(([key, input]) => {
+    const metadata = object(input);
+    const name = metadataText(key, 256);
+    if (!metadata || !name) throw new Error('Invalid agent definition');
+    return configuredAgent(key, name, metadataText(metadata.description, 2048));
+  });
+}
+
+function customModes(text: string): EntryMetadata[] {
+  const config = yamlObject(text);
+  if (!config || !Array.isArray(config.customModes)) {
+    throw new Error('Invalid custom mode list');
+  }
+  return config.customModes.map((input: unknown) => {
+    const mode = object(input);
+    const slug = metadataText(mode?.slug, 256);
+    if (!mode || !slug) throw new Error('Invalid custom mode');
+    return configuredAgent(
+      slug,
+      metadataText(mode.name, 256) ?? slug,
+      metadataText(mode.description, 2048) ??
+        metadataText(mode.whenToUse, 2048),
+    );
+  });
+}
+
+function continueMcp(text: string): EntryMetadata[] {
+  const config = yamlObject(text);
+  if (config?.mcpServers === undefined) return [];
+  if (!Array.isArray(config.mcpServers))
+    throw new Error('Invalid Continue MCP list');
+  return config.mcpServers.map((input: unknown) => {
+    const server = object(input);
+    const name =
+      metadataText(server?.name, 256) ?? metadataText(server?.uses, 256);
+    if (!server || !name) throw new Error('Invalid Continue MCP definition');
+    return configuredMcp(name, name, 'continue-yaml', server);
+  });
+}
+
+function configEntries(
+  text: string,
+  format: 'kilo-config' | 'opencode-config' | 'zed-config',
+) {
+  const config = jsonc(text);
+  if (format === 'zed-config') {
+    return [
+      ...mcpEntries(config.context_servers, 'context_servers'),
+      ...inlineAgents(config.agent_servers),
+    ];
+  }
+  // OpenCode v2 groups MCP entries under mcp.servers. Kilo and OpenCode v1 use a flat map.
+  const mcp = object(config.mcp);
+  const legacyServer = object(mcp?.servers);
+  const nested =
+    format === 'opencode-config' &&
+    mcp &&
+    (typeof mcp.timeout === 'number' ||
+      (mcp.servers !== undefined &&
+        typeof legacyServer?.type !== 'string' &&
+        typeof legacyServer?.enabled !== 'boolean'));
+  const collection = nested ? mcp.servers : config.mcp;
+  const agents =
+    format === 'opencode-config'
+      ? (config.agents ?? config.agent)
+      : config.agent;
+  return [
+    ...mcpEntries(collection, nested ? 'mcp.servers' : 'mcp'),
+    ...inlineAgents(agents),
+  ];
 }
 
 function documentEntry(
@@ -111,12 +217,29 @@ export function readMetadata(
     case 'codex-mcp': {
       const config = object(parseToml(text));
       if (!config) throw new Error('Invalid Codex configuration');
-      return mcpEntries(config, 'mcp_servers');
+      return mcpEntries(config.mcp_servers, 'mcp_servers');
     }
     case 'portable-mcp':
-      return mcpEntries(jsonc(text), 'mcpServers');
+      return mcpEntries(jsonc(text).mcpServers, 'mcpServers');
+    case 'disabled-mcp':
+      return mcpEntries(jsonc(text).mcpServers, 'mcpServers', 'disabled');
     case 'vscode-mcp':
-      return mcpEntries(jsonc(text), 'servers');
+      return mcpEntries(jsonc(text).servers, 'servers');
+    case 'kilo-config':
+    case 'opencode-config':
+    case 'zed-config':
+      return configEntries(text, format);
+    case 'zcode-config':
+      return mcpEntries(
+        object(jsonc(text).mcp)?.servers,
+        'mcp.servers',
+        'enable',
+      );
+    case 'custom-modes':
+      return customModes(text);
+    case 'continue-config':
+    case 'continue-directory':
+      return continueMcp(text);
     default:
       return documentEntry(text, format, file);
   }

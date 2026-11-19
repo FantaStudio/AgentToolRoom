@@ -1,16 +1,25 @@
+import {
+  editors,
+  providerIds,
+  providers,
+} from '../../../../contracts/catalogue';
 import type {
   CatalogueEntry,
   EditorId,
   EntryKind,
+  ProviderId,
 } from '../../../../contracts/catalogue';
 
 export type EditorScope = 'all' | EditorId;
 export const editorScopes = [
   'all',
-  'codex',
-  'cursor',
-  'vscode',
+  ...editors,
 ] as const satisfies readonly EditorScope[];
+export type ProviderScope = 'all' | ProviderId;
+export const providerOptions = providerIds.map((id) => ({
+  id,
+  label: providers[id],
+}));
 
 export const kindFilters = [
   { id: 'all', label: 'Все' },
@@ -36,6 +45,7 @@ export function matchesScope(
 
 type CatalogueView = Readonly<{
   scope: EditorScope;
+  provider: ProviderScope;
   kind: KindFilter;
   query: string;
   sort: CatalogueSort;
@@ -45,13 +55,17 @@ const names = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
 
 export function visibleEntries(
   entries: readonly CatalogueEntry[],
-  { scope, kind, query, sort }: CatalogueView,
+  { scope, provider, kind, query, sort }: CatalogueView,
 ) {
   const normalized = query.trim().toLocaleLowerCase('ru');
   return entries
     .filter(
       (entry) =>
-        matchesScope(entry.editors, scope) &&
+        entry.origins.some(
+          (origin) =>
+            (scope === 'all' || origin.editor === scope) &&
+            (provider === 'all' || origin.provider === provider),
+        ) &&
         (kind === 'all' || entry.kind === kind) &&
         (!normalized ||
           [entry.name, entry.description, entry.sourcePath].some((field) =>
