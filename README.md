@@ -1,10 +1,9 @@
 # Agent Toolroom
 
 Agent Toolroom is a desktop catalogue for local skills, MCP configurations and
-custom agents across editors including Codex, Cursor and VS Code. Use the
-[product features](docs/features.md) page to see what the app supports and how
-to use it. The [catalogue task](docs/tasks/catalogue.md) records discovery
-coverage and acceptance evidence.
+custom agents across editors including Codex, Cursor and VS Code. The feature
+catalogue links each capability to its requirements, decisions and acceptance
+scenarios. [Product features](docs/features.md)
 
 ## Run locally
 

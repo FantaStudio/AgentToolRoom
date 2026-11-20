@@ -4,6 +4,10 @@ The local catalogue and original app icon are implemented. The user selected
 the shadcn/ui gallery after comparing the gallery, the working window and the
 previous layout. Git remains local.
 
+The current requirements and reproducible acceptance scenarios are linked from
+the [feature catalogue](../features.md). The dated decisions and verification
+below provide evidence for their original milestones.
+
 ## What the catalogue should answer
 
 For each editor, show which skills, MCP servers and custom agents have local

@@ -15,20 +15,21 @@ manage skills from their cards.
 - Use **Источники** to add or disconnect folders and supported configuration
   files by provider. The catalogue lists missing or unreadable sources.
 
-[Discovery and provider specification](tasks/catalogue.md#local-sources)
+[Discovery, providers and source registration](tasks/catalogue-discovery.md)
 
 ## Browse the catalogue
 
 - Search by name, description or path. Filter by tool type, editor or provider
-  and sort by name or file modification date.
+  and sort by name or file modification date. **Cmd+F** or **Ctrl+F** focuses
+  search.
 - Open a card to see its scope, provider, source path and file dates when
   available. Click the source path to open the local file. MCP cards show the
   configuration format and the enabled state recorded in the file.
-- Use **Первые шаги** for help attaching a project or choosing an editor.
+- Use **Гайд** to open **Первые шаги** for project attachment and editor
+  selection.
 
-Specifications for the [catalogue and gallery](tasks/catalogue.md#catalogue-layout),
-[file actions](tasks/catalogue.md#source-file-actions) and
-[first-run guide](tasks/catalogue.md#automatic-discovery-and-the-first-run-guide).
+- [Gallery, filters, inspector and file links](tasks/catalogue-browsing.md)
+- [First-run guide](tasks/first-run-guide.md)
 
 ## Manage skills
 
@@ -55,6 +56,6 @@ Specifications for the [catalogue and gallery](tasks/catalogue.md#catalogue-layo
 - Use **Удалить скилл** to choose which `SKILL.md` definitions to move to the
   system Trash. For a shared file, the confirmation shows the affected editors.
 
-Specifications for [skill filters and update checks](tasks/catalogue.md#skill-filters-updates-and-source-links),
-[manual updates and copies](tasks/catalogue.md#apply-updates-and-copy-skills) and
-[automatic updates](tasks/skill-auto-update.md).
+- [Skill origins and update checks](tasks/skill-provenance.md)
+- [Manual updates, copying and removal](tasks/skill-actions.md)
+- [Automatic updates and subscription manager](tasks/skill-auto-update.md)

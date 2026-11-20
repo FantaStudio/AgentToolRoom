@@ -15,14 +15,14 @@ and explains the evidence behind availability and freshness claims. The first
 development platform is macOS. Platform-specific paths belong to adapters;
 Windows and Linux support must be tested before being advertised.
 
-The first useful release covers editor and extension discovery, skills, MCP
-configuration, agent definitions, rules, hooks, source details, task-oriented
-search, change history and a configurable additional source. Provider requests,
-team synchronization, notifications and SMS are later product increments.
+The catalogue covers local skills, MCP configuration and agent definitions
+with source details, search and additional sources. Skill actions include
+provider copy, manual update, opt-in automatic update and selected file removal.
+MCP and agent data describe local configuration and files. See the
+[feature specifications](features.md) for the supported workflows and limits.
 
-The app does not automatically execute discovered commands, connect to every MCP,
-install skills, modify editor configuration or update other tools. Those actions
-would need their own explicit product requirements and tests.
+Rules, hooks, change history, provider requests, team synchronization and
+notifications are future product increments.
 
 ## Architectural choice
 
