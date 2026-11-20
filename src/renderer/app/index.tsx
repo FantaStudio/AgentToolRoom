@@ -1,8 +1,8 @@
 import './theme.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { InventoryPage } from '../pages/inventory';
 import { TooltipProvider } from '../shared/ui/shadcn';
+import { ToolroomApp } from './ToolroomApp';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');
@@ -14,7 +14,7 @@ createRoot(root).render(
       skipDelayDuration={0}
       disableHoverableContent
     >
-      <InventoryPage />
+      <ToolroomApp />
     </TooltipProvider>
   </StrictMode>,
 );

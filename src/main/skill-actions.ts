@@ -1,4 +1,4 @@
-import { lstat, mkdir, realpath, rm } from 'node:fs/promises';
+import { lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import type {
   CatalogueEntry,
@@ -33,14 +33,12 @@ import {
   readInstalledLock,
 } from './skill-lock-write';
 import {
-  directoryBelow,
+  createSkillDirectory,
   hasSkillName,
   InvalidSkillPackage,
   isSkillPath,
   readSkillPackage,
-  writeSkillPackage,
 } from './skill-package';
-import type { SkillFile } from './skill-package';
 import { fetchSkillVersion } from './skill-updates';
 
 type ConfirmUpdate = (entry: CatalogueEntry) => Promise<boolean>;
@@ -87,28 +85,6 @@ async function exists(file: string) {
   }
 }
 
-async function createCopy(
-  target: { root: string; relative: string },
-  name: string,
-  bundle: SkillFile[],
-) {
-  const parent = await directoryBelow(target.root, target.relative);
-  const directory = path.join(parent, name);
-  try {
-    await mkdir(directory);
-  } catch (error) {
-    if (errorCode(error) === 'EEXIST') return null;
-    throw error;
-  }
-  try {
-    await writeSkillPackage(directory, bundle);
-    return directory;
-  } catch (error) {
-    await rm(directory, { recursive: true, force: true });
-    throw error;
-  }
-}
-
 export class SkillActions {
   constructor(
     private readonly catalogue: CatalogueService,
@@ -134,7 +110,12 @@ export class SkillActions {
       const bundle = await readSkillPackage(source, reference.sourceRevision);
       if (await hasInstallerRecord(this.home, destination))
         return outcome('reserved');
-      const directory = await createCopy(targetRoot, name, bundle);
+      const directory = await createSkillDirectory(
+        targetRoot.root,
+        targetRoot.relative,
+        name,
+        bundle,
+      );
       if (!directory) return outcome('exists');
       const copied = displayPath(
         path.join(directory, 'SKILL.md'),

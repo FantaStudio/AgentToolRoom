@@ -12,11 +12,11 @@ import {
   writeSkillPackage,
 } from './skill-package';
 import type { SkillVersion } from './skill-updates';
-const installerLockSchema = z.looseObject({
+export const installerLockSchema = z.looseObject({
   version: z.int(),
   skills: z.record(z.string(), z.unknown()),
 });
-const installerRowSchema = z.looseObject({
+export const installerRowSchema = z.looseObject({
   sourceType: z.literal('github'),
   source: z.string(),
   skillPath: z.string(),

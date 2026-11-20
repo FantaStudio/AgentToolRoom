@@ -1,5 +1,9 @@
 import * as z from 'zod/mini';
-import { skillIdSchema, skillProvenanceSchema } from './skill-management';
+import {
+  skillIdSchema,
+  skillProvenanceSchema,
+  skillWebSourceSchema,
+} from './skill-management';
 
 export const editors = [
   'codex',
@@ -58,6 +62,20 @@ const originSchema = z.strictObject({
   editor: z.nullable(editorSchema),
 });
 
+const marketplaceInstallationSchema = z.strictObject({
+  provider: providerSchema,
+  origin: labelSchema,
+  url: skillWebSourceSchema,
+  version: z.nullable(labelSchema),
+  installedAt: z.iso.datetime(),
+});
+
+export const marketplaceReceiptSchema = z.strictObject({
+  id: skillIdSchema,
+  fingerprint: skillIdSchema,
+  installation: marketplaceInstallationSchema,
+});
+
 const entrySchema = z.strictObject({
   id: labelSchema,
   kind: kindSchema,
@@ -73,6 +91,7 @@ const entrySchema = z.strictObject({
   enabled: z.nullable(z.boolean()),
   mcpFormat: z.nullable(mcpFormatSchema),
   skill: z.nullable(skillProvenanceSchema),
+  installation: z.optional(marketplaceInstallationSchema),
 });
 
 const sourceFields = {
@@ -155,6 +174,7 @@ export type SourceSelection = z.infer<typeof sourceSelectionSchema>;
 export type CustomSource = z.infer<typeof customSourceSchema>;
 export type EntryKind = z.infer<typeof kindSchema>;
 export type McpFormat = z.infer<typeof mcpFormatSchema>;
+export type MarketplaceReceipt = z.infer<typeof marketplaceReceiptSchema>;
 
 const mutationSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('attach-project'), path: pathSchema }),
@@ -171,6 +191,10 @@ const mutationSchema = z.discriminatedUnion('type', [
     type: z.literal('mark-skill'),
     id: skillIdSchema,
     own: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal('record-marketplace-install'),
+    receipt: marketplaceReceiptSchema,
   }),
 ]);
 

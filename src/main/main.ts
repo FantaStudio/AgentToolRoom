@@ -36,6 +36,8 @@ import {
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
+import { registerMarketplaceIpc } from './marketplace-ipc';
+import { MarketplaceService } from './marketplace-service';
 import { SkillActions } from './skill-actions';
 import { SkillAutoStore } from './skill-auto-store';
 import { SkillAutoUpdates } from './skill-auto-updates';
@@ -124,16 +126,24 @@ function registerIpc(origin: string) {
     path.join(userData, 'toolroom-catalogue.sqlite'),
   );
   const files = new CatalogueFiles(catalogue, home);
+  function notifyCatalogueChanged() {
+    const contents = mainWindow?.webContents;
+    if (contents && !contents.isDestroyed())
+      contents.send(skillAutoChannels.changed);
+  }
   const automation = new SkillAutoUpdates(
     catalogue,
     files,
     new SkillAutoStore(path.join(userData, 'skill-auto-update.json')),
     home,
-    () => {
-      const contents = mainWindow?.webContents;
-      if (contents && !contents.isDestroyed())
-        contents.send(skillAutoChannels.changed);
-    },
+    notifyCatalogueChanged,
+  );
+  const marketplace = new MarketplaceService(
+    catalogue,
+    files,
+    automation,
+    home,
+    notifyCatalogueChanged,
   );
   const skills = new SkillActions(
     catalogue,
@@ -155,14 +165,16 @@ function registerIpc(origin: string) {
     automation,
   );
   void automation.start();
-  let drainingAutoUpdates = false;
+  let drainingFileChanges = false;
   app.on('before-quit', (event) => {
-    const pending = automation.stop();
-    if (!pending) return;
+    const pending = [automation.stop(), marketplace.stop()].filter(
+      (operation) => operation !== null && operation !== undefined,
+    );
+    if (pending.length === 0) return;
     event.preventDefault();
-    if (drainingAutoUpdates) return;
-    drainingAutoUpdates = true;
-    void pending.then(() => {
+    if (drainingFileChanges) return;
+    drainingFileChanges = true;
+    void Promise.allSettled(pending).then(() => {
       app.quit();
     });
   });
@@ -193,6 +205,7 @@ function registerIpc(origin: string) {
       throw new Error('Unauthorized application IPC sender');
     }
   }
+  registerMarketplaceIpc(marketplace, authorize);
 
   ipcMain.handle(appInfoChannel, (event, ...args: unknown[]) => {
     authorize(event);

@@ -1,5 +1,5 @@
 import { createHash, hash } from 'node:crypto';
-import { lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { mapLimited } from '../local-files/concurrency';
 import {
@@ -181,6 +181,29 @@ export async function writeSkillPackage(root: string, files: SkillFile[]) {
   );
   if (written.includes(false)) throw new InvalidSkillPackage();
   await write(definition);
+}
+
+export async function createSkillDirectory(
+  root: string,
+  collection: string,
+  name: string,
+  files: SkillFile[],
+) {
+  const parent = await directoryBelow(root, collection);
+  const directory = path.join(parent, name);
+  try {
+    await mkdir(directory);
+  } catch (error) {
+    if (errorCode(error) === 'EEXIST') return null;
+    throw error;
+  }
+  try {
+    await writeSkillPackage(directory, files);
+    return directory;
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 export function installedContentHash(files: readonly SkillFile[]) {

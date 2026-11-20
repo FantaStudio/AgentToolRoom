@@ -1,5 +1,14 @@
 import * as z from 'zod/mini';
 import type {
+  MarketBrowse,
+  MarketBrowseResult,
+  MarketDestination,
+  MarketInstallResult,
+  MarketPlanResult,
+  MarketReference,
+  MarketResolveResult,
+} from './marketplace';
+import type {
   CatalogueFileRef,
   CatalogueSnapshot,
   OpenFileResult,
@@ -53,4 +62,15 @@ export interface ToolroomApi {
   openSkillSource(id: string): Promise<boolean>;
   openCatalogueFile(reference: CatalogueFileRef): Promise<OpenFileResult>;
   trashSkillFiles(references: CatalogueFileRef[]): Promise<TrashSkillsResult>;
+  browseMarketplace(input: MarketBrowse): Promise<MarketBrowseResult>;
+  resolveMarketplacePackage(
+    reference: MarketReference,
+  ): Promise<MarketResolveResult>;
+  planMarketplaceInstall(
+    id: string,
+    destination: MarketDestination,
+  ): Promise<MarketPlanResult>;
+  installMarketplacePackage(ticket: string): Promise<MarketInstallResult>;
+  openMarketplaceSource(id: string): Promise<boolean>;
+  openMarketplaceEditor(id: string): Promise<boolean>;
 }

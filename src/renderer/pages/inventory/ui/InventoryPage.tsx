@@ -33,7 +33,7 @@ import { SourcesSheet } from './SourcesSheet';
 
 type Inspection = Readonly<{ id: string; open: boolean }>;
 
-export function InventoryPage() {
+export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
   const {
     snapshot,
     error,
@@ -97,6 +97,7 @@ export function InventoryPage() {
       : undefined;
 
   useEffect(() => {
+    if (!active) return;
     function focusSearch(event: KeyboardEvent) {
       if (
         (event.metaKey || event.ctrlKey) &&
@@ -111,7 +112,7 @@ export function InventoryPage() {
     return () => {
       window.removeEventListener('keydown', focusSearch);
     };
-  }, []);
+  }, [active]);
 
   function changeQuery(value: string) {
     setQuery(value);

@@ -21,6 +21,13 @@ import {
 } from '../contracts/app-info';
 import type { ToolroomApi } from '../contracts/app-info';
 import {
+  marketplaceChannels,
+  marketBrowseResultSchema,
+  marketResolveResultSchema,
+  marketPlanResultSchema,
+  marketInstallResultSchema,
+} from '../contracts/marketplace';
+import {
   catalogueChannels,
   catalogueSnapshotSchema,
   chooseProjectResultSchema,
@@ -149,6 +156,49 @@ const toolroom: ToolroomApi = {
       references,
     );
     return trashSkillsResultSchema.parse(response);
+  },
+  async browseMarketplace(input) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.browse,
+      input,
+    );
+    return marketBrowseResultSchema.parse(response);
+  },
+  async resolveMarketplacePackage(reference) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.resolve,
+      reference,
+    );
+    return marketResolveResultSchema.parse(response);
+  },
+  async planMarketplaceInstall(id, destination) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.plan,
+      id,
+      destination,
+    );
+    return marketPlanResultSchema.parse(response);
+  },
+  async installMarketplacePackage(ticket) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.install,
+      ticket,
+    );
+    return marketInstallResultSchema.parse(response);
+  },
+  async openMarketplaceSource(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.source,
+      id,
+    );
+    return openSkillSourceResultSchema.parse(response);
+  },
+  async openMarketplaceEditor(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.editor,
+      id,
+    );
+    return openSkillSourceResultSchema.parse(response);
   },
 };
 

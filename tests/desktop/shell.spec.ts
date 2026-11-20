@@ -8,6 +8,7 @@ import {
   utimes,
   writeFile,
 } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
@@ -25,6 +26,161 @@ function launchDesktop(home: string, profile: string) {
     args: ['.', `--user-data-dir=${profile}`],
     env: { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home },
   });
+}
+
+function marketBlob(file: string, text: string) {
+  const size = Buffer.byteLength(text);
+  return {
+    path: file,
+    type: 'blob',
+    mode: '100644',
+    size,
+    sha: createHash('sha1')
+      .update(`blob ${String(size)}\0`)
+      .update(text)
+      .digest('hex'),
+    text,
+  };
+}
+
+async function mockMarketplace(desktop: ElectronApplication, log: string) {
+  const skill =
+    '---\nname: release-helper\ndescription: Writes release notes from local metadata.\n---\n\nWrite notes.';
+  const other =
+    '---\nname: test-guide\ndescription: Checks test summaries.\n---\n\nReview tests.';
+  const agent =
+    '---\nname: QA Companion\ndescription: Verifies feature acceptance.\n---\n\nReview evidence.';
+  const blobs = [
+    marketBlob('skills/release-helper/SKILL.md', skill),
+    marketBlob('skills/release-helper/example.md', 'Release checklist'),
+    marketBlob('skills/test-guide/SKILL.md', other),
+    marketBlob('agents/qa-companion.agent.md', agent),
+  ];
+  await desktop.evaluate(
+    ({ shell }, { blobs: files, log: opened }) => {
+      const commit = 'c'.repeat(40);
+      const treeHash = 'd'.repeat(40);
+      shell.openExternal = async (url) => {
+        await process
+          .getBuiltinModule('node:fs/promises')
+          .appendFile(opened, `${url}\n`);
+      };
+      function browseResponse({ hostname, pathname, searchParams }: URL) {
+        if (hostname === 'skills.sh') {
+          const query = searchParams.get('q') ?? '';
+          if (query === 'offline')
+            return Promise.resolve(new Response('', { status: 503 }));
+          return Promise.resolve(
+            Response.json({
+              skills: 'release-helper'.includes(query)
+                ? [
+                    {
+                      id: 'fixture/release-tools/release-helper',
+                      source: 'fixture/release-tools',
+                      skillId: 'release-helper',
+                      name: 'release-helper',
+                    },
+                  ]
+                : [],
+            }),
+          );
+        }
+        if (hostname === 'registry.modelcontextprotocol.io') {
+          const second = searchParams.get('cursor') === 'next-mcp';
+          const server = {
+            name: second
+              ? 'com.example/remote-fixture'
+              : 'com.example/remote-auth',
+            title: second ? 'Remote Fixture' : 'Remote with auth',
+            version: '1.2.0',
+            description: 'Reads public documents.',
+            remotes: [
+              {
+                type: 'streamable-http',
+                url: 'https://demo.example.test/mcp',
+                ...(second
+                  ? {}
+                  : { headers: [{ name: 'Authorization', isRequired: true }] }),
+              },
+            ],
+          };
+          return Promise.resolve(
+            Response.json({
+              servers: [{ server }],
+              metadata: { nextCursor: second ? null : 'next-mcp' },
+            }),
+          );
+        }
+        return pathname.endsWith('/marketplace.json')
+          ? pluginManifest(pathname)
+          : null;
+      }
+      function pluginManifest(pathname: string) {
+        const plugins = pathname.startsWith('/openai/')
+          ? [
+              {
+                name: 'codex-fixture',
+                source: { source: 'local', path: './plugins/codex-fixture' },
+              },
+            ]
+          : [
+              {
+                name: 'copilot-fixture',
+                description: 'A plugin bundle.',
+                source: 'plugins/copilot-fixture',
+              },
+            ];
+        return Promise.resolve(Response.json({ plugins }));
+      }
+      globalThis.fetch = (target) => {
+        if (!(target instanceof URL))
+          return Promise.resolve(new Response('', { status: 400 }));
+        const listed = browseResponse(target);
+        if (listed) return listed;
+        const { pathname } = target;
+        if (pathname.endsWith('/contents/agents')) {
+          return Promise.resolve(
+            Response.json([
+              { type: 'file', path: 'agents/qa-companion.agent.md' },
+            ]),
+          );
+        }
+        if (pathname.includes('/commits/')) {
+          return Promise.resolve(
+            Response.json({ sha: commit, commit: { tree: { sha: treeHash } } }),
+          );
+        }
+        if (pathname.includes('/git/trees/')) {
+          const tree = [
+            {
+              path: 'skills/release-helper',
+              type: 'tree',
+              sha: 'b'.repeat(40),
+            },
+            { path: 'skills/test-guide', type: 'tree', sha: 'a'.repeat(40) },
+            ...files.map(({ path: file, type, mode, size, sha }) => ({
+              path: file,
+              type,
+              mode,
+              size,
+              sha,
+            })),
+          ];
+          return Promise.resolve(
+            Response.json({ sha: treeHash, truncated: false, tree }),
+          );
+        }
+        const blob = files.find(({ path: file }) =>
+          pathname.endsWith(`/${commit}/${file}`),
+        );
+        return Promise.resolve(
+          blob ? new Response(blob.text) : new Response('', { status: 404 }),
+        );
+      };
+    },
+    { blobs, log },
+  );
+  return { skill, agent };
 }
 
 const test = base.extend<{
@@ -189,12 +345,217 @@ function evidenceTime(sheet: ReturnType<Page['getByRole']>, label: string) {
     .locator('time');
 }
 
+async function marketSearch(page: Page, query: string) {
+  await page
+    .getByRole('searchbox', { name: 'Поиск в маркетплейсе' })
+    .fill(query);
+  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+}
+
+async function confirmMarketInstall(panel: ReturnType<Page['getByRole']>) {
+  await panel.getByRole('button', { name: 'Подтвердить установку' }).click();
+  await expect(panel.getByText('Установлено', { exact: true })).toBeVisible();
+}
+
 async function skipGuide(page: Page) {
   await guide(page)
     .getByRole('button', { name: 'Скрыть', exact: true })
     .click();
   await expect(guide(page)).toBeHidden();
 }
+
+test('installs marketplace packages into confirmed providers and keeps library context after restart', async ({
+  desktop,
+  home,
+  project,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const opened = testInfo.outputPath('marketplace-opened.txt');
+  const { skill, agent } = await mockMarketplace(desktop, opened);
+  const sameName =
+    '{"mcpServers":{"web":{},"remote-fixture":{"url":"https://old.example.test/mcp"}}}';
+  await fixture(home, '.cursor/mcp.json', sameName);
+  await desktop.evaluate(({ dialog }, selected) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [selected] });
+  }, project);
+  await page
+    .getByRole('button', { name: 'Подключить папку', exact: true })
+    .click();
+  await expect(record(page, 'project-review')).toBeVisible();
+  const librarySearch = page.getByRole('textbox', {
+    name: 'Поиск по имени, описанию или пути',
+  });
+  await librarySearch.fill('schema-review');
+  const nav = page.getByRole('tablist', { name: 'Разделы приложения' });
+  const library = nav.getByRole('tab', { name: 'Библиотека' });
+  const market = nav.getByRole('tab', { name: 'Маркетплейс' });
+  await library.press('ArrowRight');
+  await expect(market).toBeFocused();
+  await expect(librarySearch).toBeHidden();
+  await page.getByRole('button', { name: 'Скиллы', exact: true }).click();
+  await marketSearch(page, 'release');
+  const skillTrigger = page.getByRole('button', {
+    name: 'Установить release-helper',
+  });
+  await skillTrigger.press('Enter');
+  const panel = page.getByRole('complementary');
+  await expect(
+    panel.getByRole('link', { name: 'fixture/release-tools' }),
+  ).toBeVisible();
+  await panel.getByLabel('Провайдер').selectOption('cursor');
+  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
+  await expect(
+    panel.getByText('~/.cursor/skills/release-helper/SKILL.md'),
+  ).toBeVisible();
+  await expect(
+    panel.getByText('~/.agents/skills/release-helper/SKILL.md'),
+  ).toBeVisible();
+  await expect(
+    panel.getByText('Writes release notes from local metadata.'),
+  ).toBeVisible();
+  await panel.getByRole('button', { name: 'Отмена' }).click();
+  await expect(
+    panel.getByRole('button', { name: 'Предпросмотр установки' }),
+  ).toBeFocused();
+  const skillPath = path.join(home, '.agents/skills/release-helper/SKILL.md');
+  await expect(stat(skillPath)).rejects.toMatchObject({ code: 'ENOENT' });
+  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
+  await confirmMarketInstall(panel);
+  expect(await readFile(skillPath, 'utf8')).toBe(skill);
+  expect(
+    await readFile(
+      path.join(home, '.cursor/skills/release-helper/example.md'),
+      'utf8',
+    ),
+  ).toBe('Release checklist');
+  expect(
+    await readFile(path.join(home, '.agents/.skill-lock.json'), 'utf8'),
+  ).toContain('schema-review');
+  await panel.getByRole('button', { name: 'В библиотеку' }).click();
+  await expect(librarySearch).toHaveValue('schema-review');
+  await expect(record(page, 'release-helper')).toHaveCount(0);
+  await librarySearch.clear();
+  await expect(record(page, 'release-helper').first()).toBeVisible();
+  await market.click();
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(skillTrigger).toBeFocused();
+  await marketSearch(page, 'offline');
+  await expect(page.getByRole('alert')).toContainText(
+    'Каталог временно недоступен',
+  );
+  await page.getByRole('button', { name: 'Добавить по ссылке' }).click();
+  await panel
+    .getByLabel('Публичная ссылка GitHub')
+    .fill('https://github.com/fixture/release-tools');
+  await panel.getByRole('button', { name: 'Найти пакет' }).click();
+  const packageChoice = panel.getByLabel('Пакет в репозитории');
+  await expect(packageChoice.locator('option')).toHaveCount(3);
+  await packageChoice.selectOption({
+    label: 'test-guide (skills/test-guide/SKILL.md)',
+  });
+  await panel.getByLabel('Провайдер').selectOption('codex');
+  await panel.getByLabel('Куда установить').selectOption(project);
+  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
+  await confirmMarketInstall(panel);
+  await expect(
+    readFile(path.join(project, '.agents/skills/release-helper/SKILL.md')),
+  ).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(
+    await readFile(
+      path.join(project, '.agents/skills/test-guide/SKILL.md'),
+      'utf8',
+    ),
+  ).toContain('test-guide');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+
+  await page.getByRole('button', { name: 'MCP', exact: true }).click();
+  await marketSearch(page, 'remote');
+  await page
+    .getByRole('button', { name: 'Установить Remote with auth' })
+    .click();
+  await expect(panel.getByText(/нужна ручная настройка/u)).toBeVisible();
+  await expect(panel.getByLabel('Провайдер')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показать ещё' }).click();
+  await page.getByRole('button', { name: 'Установить Remote Fixture' }).click();
+  await expect(panel.getByText('https://demo.example.test/mcp')).toBeVisible();
+  await panel.getByLabel('Провайдер').selectOption('cursor');
+  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
+  await expect(panel.getByRole('alert')).toContainText('уже есть запись');
+  expect(await readFile(path.join(home, '.cursor/mcp.json'), 'utf8')).toBe(
+    sameName,
+  );
+  await panel.getByLabel('Провайдер').selectOption('codex');
+  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
+  await confirmMarketInstall(panel);
+  const config = await readFile(path.join(home, '.codex/config.toml'), 'utf8');
+  expect(config).toContain('[mcp_servers.browser.env]');
+  expect(config).toContain('[mcp_servers.remote-fixture]');
+  expect(config).toContain('url = "https://demo.example.test/mcp"');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+
+  await page.getByRole('button', { name: 'Агенты', exact: true }).click();
+  await marketSearch(page, 'qa');
+  await page.getByRole('button', { name: 'Установить qa-companion' }).click();
+  await expect(panel.getByLabel('Провайдер')).toHaveValue('copilot');
+  await expect(panel.getByLabel('Провайдер').locator('option')).toHaveCount(2);
+  await panel.getByLabel('Куда установить').selectOption(project);
+  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
+  await confirmMarketInstall(panel);
+  expect(
+    await readFile(
+      path.join(project, '.github/agents/qa-companion.agent.md'),
+      'utf8',
+    ),
+  ).toBe(agent);
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+
+  await page.getByRole('button', { name: 'Плагины', exact: true }).click();
+  await marketSearch(page, '');
+  await page
+    .getByRole('button', { name: 'Открыть плагин codex-fixture' })
+    .click();
+  await expect(
+    panel.getByRole('button', { name: 'Инструкция Codex' }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Открыть плагин copilot-fixture' })
+    .click();
+  await panel.getByRole('button', { name: 'Установить в VS Code' }).click();
+  await expect
+    .poll(() => readFile(opened, 'utf8').catch(() => ''))
+    .toContain(
+      'vscode://chat-plugin/install?source=github%2Fawesome-copilot&plugin=copilot-fixture',
+    );
+  await desktop.close();
+  const reopened = await launchDesktop(home, testInfo.outputPath('profile'));
+  try {
+    const library = await reopened.firstWindow();
+    const restored = await inspect(library, 'QA Companion');
+    await expect(
+      restored.getByRole('link', { name: 'github/awesome-copilot' }),
+    ).toBeVisible();
+    const entries = await library.evaluate(async () => {
+      const api = (window as Window & { toolroom?: ToolroomApi }).toolroom;
+      return (await api?.getCatalogue())?.entries.filter(
+        ({ name }) => name === 'remote-fixture',
+      );
+    });
+    expect(entries).toHaveLength(2);
+    expect(
+      entries?.find(({ sourcePath }) => sourcePath === '~/.codex/config.toml')
+        ?.installation?.version,
+    ).toBe('1.2.0');
+    expect(
+      entries?.find(({ sourcePath }) => sourcePath === '~/.cursor/mcp.json')
+        ?.installation,
+    ).toBeUndefined();
+  } finally {
+    await reopened.close();
+  }
+});
 
 test('shows the gallery and preserves the restricted application bridge', async ({
   desktop,
@@ -287,6 +648,12 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'openSkillSource',
       'openCatalogueFile',
       'trashSkillFiles',
+      'browseMarketplace',
+      'resolveMarketplacePackage',
+      'planMarketplaceInstall',
+      'installMarketplacePackage',
+      'openMarketplaceSource',
+      'openMarketplaceEditor',
     ],
     version: windowInfo.version,
     nodeIntegration: false,
@@ -812,15 +1179,14 @@ test('uses the display width for additional card columns and keeps their width w
   await page.getByRole('textbox').clear();
   await measure(732);
   const header = await page.evaluate(() => ({
-    brand: document
-      .querySelector('header img')
-      ?.parentElement?.getBoundingClientRect().right,
-    search: document.querySelector('header input')?.getBoundingClientRect()
-      .left,
+    navigation: document
+      .querySelector('[aria-label="Разделы приложения"]')
+      ?.getBoundingClientRect().bottom,
+    search: document.querySelector('header input')?.getBoundingClientRect().top,
     width: document.documentElement.scrollWidth,
   }));
-  expect(header.brand).toBeDefined();
-  expect(header.search).toBeGreaterThanOrEqual(header.brand ?? 0);
+  expect(header.navigation).toBeDefined();
+  expect(header.search).toBeGreaterThanOrEqual(header.navigation ?? 0);
   expect(header.width).toBe(732);
   await page.screenshot({
     path: testInfo.outputPath('gallery-intermediate.png'),

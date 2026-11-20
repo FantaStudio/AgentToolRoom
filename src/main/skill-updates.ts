@@ -39,6 +39,7 @@ const commitSchema = z.object({
   commit: z.object({ tree: z.object({ sha: gitShaSchema }) }),
 });
 type GitTree = z.infer<typeof treeSchema>;
+export type PinnedRepository = { commit: string; tree: GitTree };
 type GitHubFailure = { state: 'unavailable' | 'rate-limited' };
 type TreeResult = { tree: GitTree } | GitHubFailure;
 type TreeTarget = { repository: string; ref: string };
@@ -60,10 +61,17 @@ async function responseBytes(response: Response, maximum: number) {
   return Buffer.concat(parts, bytes);
 }
 
-async function githubRequest(url: URL, maximum: number, signal: AbortSignal) {
+async function publicRequest(
+  url: URL,
+  maximum: number,
+  signal: AbortSignal,
+): Promise<{ bytes: Buffer } | GitHubFailure> {
   const response = await fetch(url, {
     headers: {
-      Accept: 'application/vnd.github+json',
+      Accept:
+        url.hostname === 'api.github.com'
+          ? 'application/vnd.github+json'
+          : 'application/json',
       'User-Agent': 'Agent Toolroom',
     },
     redirect: 'error',
@@ -78,6 +86,20 @@ async function githubRequest(url: URL, maximum: number, signal: AbortSignal) {
   return { state: rateLimited ? 'rate-limited' : 'unavailable' } as const;
 }
 
+export async function readPublicJson(
+  url: URL,
+  signal = AbortSignal.timeout(10_000),
+): Promise<GitHubFailure | { value: unknown }> {
+  try {
+    const response = await publicRequest(url, maxResponseBytes, signal);
+    if ('state' in response) return response;
+    const value: unknown = JSON.parse(response.bytes.toString('utf8'));
+    return { value };
+  } catch {
+    return { state: 'unavailable' };
+  }
+}
+
 async function readGitHubTree(
   { repository, ref }: TreeTarget,
   signal = AbortSignal.timeout(6500),
@@ -86,7 +108,7 @@ async function readGitHubTree(
     `https://api.github.com/repos/${repository}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
   );
   try {
-    const response = await githubRequest(url, maxResponseBytes, signal);
+    const response = await publicRequest(url, maxResponseBytes, signal);
     if ('state' in response) return { state: response.state };
     const input: unknown = JSON.parse(response.bytes.toString('utf8'));
     const tree = treeSchema.safeParse(input);
@@ -98,7 +120,7 @@ async function readGitHubTree(
   }
 }
 
-function folderSha(tree: GitTree, file: string) {
+export function folderSha(tree: GitTree, file: string) {
   if (!tree.tree.some((entry) => entry.path === file && entry.type === 'blob'))
     return undefined;
   const lastSlash = file.lastIndexOf('/');
@@ -107,6 +129,28 @@ function folderSha(tree: GitTree, file: string) {
   return tree.tree.find(
     (entry) => entry.path === folder && entry.type === 'tree',
   )?.sha;
+}
+
+export async function pinGitHubRepository(
+  repository: string,
+  ref: string,
+  signal = AbortSignal.timeout(15_000),
+): Promise<PinnedRepository | GitHubFailure> {
+  const address = new URL(
+    `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(ref)}`,
+  );
+  const response = await readPublicJson(address, signal);
+  if ('state' in response) return response;
+  const commit = commitSchema.safeParse(response.value);
+  if (!commit.success) return { state: 'unavailable' };
+  const tip = await readGitHubTree(
+    { repository, ref: commit.data.commit.tree.sha },
+    signal,
+  );
+  if ('state' in tip) return tip;
+  return tip.tree.sha === commit.data.commit.tree.sha
+    ? { commit: commit.data.sha, tree: tip.tree }
+    : { state: 'unavailable' };
 }
 
 function key({ repository, ref }: TreeTarget) {
@@ -228,17 +272,48 @@ async function downloadAsset(
 ): Promise<SkillFile> {
   const directory = path.posix.dirname(upstreamFile);
   const file = directory === '.' ? relative : `${directory}/${relative}`;
+  const bytes = await readGitHubBlob(
+    repository,
+    commit,
+    file,
+    { size, sha },
+    signal,
+  );
+  return { relative, bytes, executable };
+}
+
+export async function readGitHubBlob(
+  repository: string,
+  commit: string,
+  file: string,
+  { size, sha }: { size: number; sha: string },
+  signal = AbortSignal.timeout(10_000),
+) {
   const encoded = file.split('/').map(encodeURIComponent).join('/');
   const remote = new URL(
     `https://raw.githubusercontent.com/${repository}/${commit}/${encoded}`,
   );
-  const response = await githubRequest(remote, size, signal);
+  const response = await publicRequest(remote, size, signal);
   if (!('bytes' in response)) throw new Error('SKILL_ASSET_UNAVAILABLE');
   const { bytes } = response;
   // Bind the HTTPS response to the Git blob advertised by the pinned tree.
   if (bytes.length !== size || gitBlobHash(bytes) !== sha)
     throw new InvalidSkillPackage();
-  return { relative, bytes, executable };
+  return bytes;
+}
+
+export function downloadSkillFiles(
+  repository: string,
+  pinned: PinnedRepository,
+  upstreamFile: string,
+  signal = AbortSignal.timeout(30_000),
+) {
+  return mapLimited(
+    packageFiles(pinned.tree, upstreamFile),
+    requestsAtOnce,
+    (asset) =>
+      downloadAsset(repository, pinned.commit, asset, upstreamFile, signal),
+  );
 }
 
 export async function fetchSkillVersion(
@@ -256,18 +331,8 @@ export async function fetchSkillVersion(
   const { repository, ref, path: upstreamFile } = revision;
   const deadline = AbortSignal.timeout(30_000);
   const signal = cancel ? AbortSignal.any([deadline, cancel]) : deadline;
-  const address = new URL(
-    `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(ref ?? 'HEAD')}`,
-  );
   try {
-    const response = await githubRequest(address, 2 * 1024 * 1024, signal);
-    if ('state' in response) return { state: response.state };
-    const input: unknown = JSON.parse(response.bytes.toString('utf8'));
-    const commit = commitSchema.parse(input);
-    const tip = await readGitHubTree(
-      { repository, ref: commit.commit.tree.sha },
-      signal,
-    );
+    const tip = await pinGitHubRepository(repository, ref ?? 'HEAD', signal);
     if ('state' in tip) return tip;
     const folderHash = folderSha(tip.tree, upstreamFile);
     if (!folderHash) return { state: 'unavailable' };
@@ -283,13 +348,13 @@ export async function fetchSkillVersion(
     if (!previous.some((before) => before && before.hash !== folderHash))
       return { state: 'unavailable' };
 
-    const files = await mapLimited(
-      packageFiles(tip.tree, upstreamFile),
-      requestsAtOnce,
-      (asset) =>
-        downloadAsset(repository, commit.sha, asset, upstreamFile, signal),
+    const files = await downloadSkillFiles(
+      repository,
+      tip,
+      upstreamFile,
+      signal,
     );
-    return { state: 'ready', commit: commit.sha, folderHash, files, baselines };
+    return { state: 'ready', commit: tip.commit, folderHash, files, baselines };
   } catch (error) {
     return {
       state:

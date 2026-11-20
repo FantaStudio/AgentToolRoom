@@ -1,0 +1,104 @@
+import * as z from 'zod/mini';
+import { pathSchema, providerSchema } from './catalogue';
+import { skillIdSchema, skillWebSourceSchema } from './skill-management';
+
+const text = z.string().check(z.minLength(1), z.maxLength(256));
+export const marketKindSchema = z.enum(['skill', 'mcp', 'agent', 'plugin']);
+const cursorSchema = z.string().check(z.minLength(1), z.maxLength(1024));
+
+const marketItemSchema = z.strictObject({
+  id: skillIdSchema,
+  kind: marketKindSchema,
+  name: text,
+  description: z.nullable(z.string().check(z.maxLength(2048))),
+  source: z.enum(['skills', 'registry', 'copilot', 'codex', 'github']),
+  origin: text,
+  url: skillWebSourceSchema,
+  version: z.nullable(text),
+});
+
+const marketPackageSchema = z.extend(marketItemSchema, {
+  providers: z.array(providerSchema),
+  setup: z.enum(['ready', 'configuration', 'editor']),
+  endpoint: z.nullable(skillWebSourceSchema),
+});
+
+const marketBrowseSchema = z.strictObject({
+  kind: z.enum(['all', ...marketKindSchema.options]),
+  query: z.string().check(z.trim(), z.maxLength(128)),
+  cursor: z.nullable(cursorSchema),
+});
+const marketReferenceSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('id'), id: skillIdSchema }),
+  z.strictObject({
+    type: z.literal('url'),
+    url: skillWebSourceSchema,
+  }),
+]);
+const marketDestinationSchema = z.strictObject({
+  provider: providerSchema,
+  project: z.nullable(pathSchema),
+});
+
+export const marketBrowseResultSchema = z.strictObject({
+  state: z.enum(['ready', 'partial', 'unavailable', 'rate-limited']),
+  items: z.array(marketItemSchema).check(z.maxLength(120)),
+  cursor: z.nullable(cursorSchema),
+});
+export const marketResolveResultSchema = z.strictObject({
+  state: z.enum([
+    'ready',
+    'invalid',
+    'unsupported',
+    'unavailable',
+    'rate-limited',
+  ]),
+  packages: z.array(marketPackageSchema).check(z.maxLength(80)),
+});
+export const marketPlanResultSchema = z.strictObject({
+  state: z.enum(['ready', 'conflict', 'unsupported', 'unavailable', 'stale']),
+  ticket: z.nullable(skillIdSchema),
+  paths: z.array(pathSchema).check(z.maxLength(4)),
+  shared: z.boolean(),
+  description: z.nullable(z.string().check(z.maxLength(2048))),
+});
+export const marketInstallResultSchema = z.strictObject({
+  state: z.enum([
+    'installed',
+    'conflict',
+    'unsupported',
+    'unavailable',
+    'stale',
+    'busy',
+    'failed',
+    'partial',
+  ]),
+  paths: z.array(pathSchema).check(z.maxLength(4)),
+});
+
+export const marketplaceChannels = {
+  browse: 'toolroom:marketplace:browse',
+  resolve: 'toolroom:marketplace:resolve',
+  plan: 'toolroom:marketplace:plan',
+  install: 'toolroom:marketplace:install',
+  source: 'toolroom:marketplace:source',
+  editor: 'toolroom:marketplace:editor',
+} as const;
+export const marketBrowseArguments = z.tuple([marketBrowseSchema]);
+export const marketResolveArguments = z.tuple([marketReferenceSchema]);
+export const marketPlanArguments = z.tuple([
+  skillIdSchema,
+  marketDestinationSchema,
+]);
+export const marketIdArguments = z.tuple([skillIdSchema]);
+
+export type MarketKind = z.infer<typeof marketKindSchema>;
+export type MarketItem = z.infer<typeof marketItemSchema>;
+export type MarketPackage = z.infer<typeof marketPackageSchema>;
+export type MarketBrowse = z.infer<typeof marketBrowseSchema>;
+export type MarketReference = z.infer<typeof marketReferenceSchema>;
+export type MarketDestination = z.infer<typeof marketDestinationSchema>;
+export type MarketBrowseResult = z.infer<typeof marketBrowseResultSchema>;
+export type MarketResolveResult = z.infer<typeof marketResolveResultSchema>;
+export type MarketPlanResult = z.infer<typeof marketPlanResultSchema>;
+export type MarketInstallResult = z.infer<typeof marketInstallResultSchema>;

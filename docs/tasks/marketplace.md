@@ -33,7 +33,8 @@ library.
   or pinned revision and compatible destinations on the install preview.
   Installation follows an explicit confirmation. Show the target files,
   existing conflicts and any shared destinations that will observe changes.
-  Report results per destination when more than one is selected.
+  Confirm each destination individually. Keep a shortcut to choose
+  another destination after the current operation.
 - **R6** Use a provider-specific writer for each supported combination of
   package and destination. Reuse skill-package validation, target
   resolution and atomic staging. MCP installation adds a named entry to a
@@ -95,11 +96,13 @@ library.
   headers or template variables.
 - Treat repository marketplaces as explicit manifests, with source links
   and native actions. Codex's public universal directory and Git-backed
-  plugin catalogues are separate distribution surfaces. The Copilot
-  experimental GitHub Feed depends on the harness and organization policy.
+  plugin catalogues are separate distribution surfaces. Use Awesome Copilot's
+  public marketplace manifest and VS Code's deep link for editor-owned
+  installation and consent.
   [Codex plugin packaging](https://developers.openai.com/plugins/build/plugins),
   [OpenAI public plugin manifest](https://github.com/openai/plugins/blob/main/.agents/plugins/marketplace.json)
-  and [VS Code customization sources](https://code.visualstudio.com/docs/agent-customization/overview).
+  [Awesome Copilot plugin manifest](https://github.com/github/awesome-copilot/blob/marketplace/.github/plugin/marketplace.json)
+  and [VS Code plugin installation](https://code.visualstudio.com/docs/agent-customization/agent-plugins#install-a-specific-plugin).
 
 ## Navigation decision
 

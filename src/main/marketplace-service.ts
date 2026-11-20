@@ -1,0 +1,254 @@
+import { randomBytes } from 'node:crypto';
+import { realpath } from 'node:fs/promises';
+import { shell } from 'electron';
+import type {
+  MarketBrowse,
+  MarketBrowseResult,
+  MarketDestination,
+  MarketInstallResult,
+  MarketPlanResult,
+  MarketReference,
+  MarketResolveResult,
+} from '../contracts/marketplace';
+import { displayPath, SourceAccessError } from '../local-files/metadata';
+import { cataloguePath, CatalogueFilesBusy } from './catalogue-files';
+import type { CatalogueFiles } from './catalogue-files';
+import type { CatalogueService } from './catalogue-service';
+import {
+  MarketplaceConflict,
+  MarketplaceStale,
+  MarketplaceUnavailable,
+  MarketplaceUnsupported,
+} from './marketplace-config';
+import { applyInstall, prepareInstall } from './marketplace-installer';
+import type { InstallPlan } from './marketplace-installer';
+import {
+  parsePublicImport,
+  resolveGitPackage,
+  resolveMarketListing,
+} from './marketplace-packages';
+import type { ResolvedPackage } from './marketplace-packages';
+import { browseMarketplace } from './marketplace-sources';
+import type { MarketListing } from './marketplace-sources';
+import type { SkillAutoUpdates } from './skill-auto-updates';
+import { InvalidSkillPackage } from './skill-package';
+
+function remember<T>(
+  entries: Map<string, T>,
+  id: string,
+  value: T,
+  limit: number,
+) {
+  entries.delete(id);
+  entries.set(id, value);
+  if (entries.size > limit) {
+    const oldest = entries.keys().next().value;
+    if (oldest !== undefined) entries.delete(oldest);
+  }
+}
+
+function failure(error: unknown) {
+  if (error instanceof MarketplaceConflict) return 'conflict';
+  if (error instanceof MarketplaceStale) return 'stale';
+  if (
+    error instanceof MarketplaceUnsupported ||
+    error instanceof InvalidSkillPackage ||
+    error instanceof SourceAccessError
+  )
+    return 'unsupported';
+  if (error instanceof MarketplaceUnavailable) return 'unavailable';
+  if (error instanceof CatalogueFilesBusy) return 'busy';
+  return 'failed';
+}
+
+async function openExternal(url: string) {
+  try {
+    await shell.openExternal(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export class MarketplaceService {
+  private readonly listings = new Map<string, MarketListing>();
+  private readonly packages = new Map<string, ResolvedPackage>();
+  private readonly plans = new Map<
+    string,
+    { plan: InstallPlan; expires: number }
+  >();
+  private pending: Promise<MarketInstallResult> | null = null;
+  private stopping = false;
+
+  constructor(
+    private readonly catalogue: CatalogueService,
+    private readonly files: CatalogueFiles,
+    private readonly automation: SkillAutoUpdates,
+    private readonly home: string,
+    private readonly notify: () => void,
+  ) {}
+
+  async browse(input: MarketBrowse): Promise<MarketBrowseResult> {
+    const { listings, state, cursor } = await browseMarketplace(input);
+    for (const listing of listings)
+      remember(this.listings, listing.item.id, listing, 450);
+    return { state, cursor, items: listings.map(({ item }) => item) };
+  }
+
+  async resolve(reference: MarketReference): Promise<MarketResolveResult> {
+    const result =
+      reference.type === 'id'
+        ? await this.resolveKnown(reference.id)
+        : await this.resolveUrl(reference.url);
+    if (result.state !== 'ready') return { state: result.state, packages: [] };
+    for (const item of result.packages)
+      remember(this.packages, item.view.id, item, 160);
+    return {
+      state: 'ready',
+      packages: result.packages.map(({ view }) => view),
+    };
+  }
+
+  async plan(
+    id: string,
+    destination: MarketDestination,
+  ): Promise<MarketPlanResult> {
+    try {
+      const item = this.packages.get(id);
+      if (!item) throw new MarketplaceStale();
+      const [root, home] = await Promise.all([
+        this.root(destination),
+        realpath(this.home),
+      ]);
+      const plan = await prepareInstall(root, destination, item);
+      const ticket = randomBytes(32).toString('hex');
+      remember(
+        this.plans,
+        ticket,
+        { plan, expires: Date.now() + 5 * 60_000 },
+        8,
+      );
+      return {
+        state: 'ready',
+        ticket,
+        paths: plan.paths.map((file) => displayPath(file, home)),
+        shared: plan.shared,
+        description: plan.view.description,
+      };
+    } catch (error) {
+      const state = failure(error);
+      return {
+        state: state === 'failed' || state === 'busy' ? 'unavailable' : state,
+        ticket: null,
+        paths: [],
+        shared: false,
+        description: null,
+      };
+    }
+  }
+
+  install(ticket: string): Promise<MarketInstallResult> {
+    if (this.pending || this.stopping)
+      return Promise.resolve({ state: 'busy', paths: [] });
+    const selected = this.plans.get(ticket);
+    this.plans.delete(ticket);
+    if (!selected || Date.now() > selected.expires)
+      return Promise.resolve({ state: 'stale', paths: [] });
+    this.pending = this.apply(selected.plan).finally(() => {
+      this.pending = null;
+    });
+    return this.pending;
+  }
+
+  stop() {
+    this.stopping = true;
+    return this.pending;
+  }
+
+  async openSource(id: string): Promise<boolean> {
+    const item = this.packages.get(id)?.view ?? this.listings.get(id)?.item;
+    if (item) return openExternal(item.url);
+    const { entries } = await this.catalogue.read();
+    const url = entries.find((entry) => entry.id === id)?.installation?.url;
+    return url ? openExternal(url) : false;
+  }
+
+  openEditor(id: string): Promise<boolean> {
+    const view = this.packages.get(id)?.view;
+    if (view?.setup !== 'editor') return Promise.resolve(false);
+    if (view.source === 'copilot') {
+      const url = new URL('vscode://chat-plugin/install');
+      url.searchParams.set('source', 'github/awesome-copilot');
+      url.searchParams.set('plugin', view.name);
+      return openExternal(url.href);
+    }
+    return openExternal('https://developers.openai.com/plugins/build/plugins');
+  }
+
+  private async resolveKnown(id: string) {
+    const listing = this.listings.get(id);
+    return listing
+      ? resolveMarketListing(listing)
+      : ({ state: 'invalid' } as const);
+  }
+
+  private async resolveUrl(url: string) {
+    const asset = parsePublicImport(url);
+    return asset
+      ? resolveGitPackage(asset, 'github')
+      : ({ state: 'invalid' } as const);
+  }
+
+  private async root({ project }: MarketDestination) {
+    if (project && !(await this.catalogue.read()).projects.includes(project))
+      throw new MarketplaceStale();
+    const root = await cataloguePath(this.home, project ?? '~');
+    if ((await realpath(root)) !== root) throw new MarketplaceStale();
+    return root;
+  }
+
+  private async apply(plan: InstallPlan): Promise<MarketInstallResult> {
+    const written: string[] = [];
+    const home = await realpath(this.home).catch(() => this.home);
+    try {
+      return await this.files.change(async () => {
+        if ((await this.root(plan.destination)) !== plan.root)
+          throw new MarketplaceStale();
+        const { copy, receipt } = await applyInstall(plan, written);
+        const snapshot = receipt
+          ? await this.catalogue.mutate({
+              type: 'record-marketplace-install',
+              receipt,
+            })
+          : await this.catalogue.rescanAfterFileChange();
+        if (copy) {
+          const canonical = snapshot.entries.find(
+            ({ sourcePath }) =>
+              sourcePath === displayPath(copy.canonical, home),
+          );
+          if (canonical)
+            await this.automation.noteCopy(
+              canonical,
+              displayPath(copy.copy, home),
+              copy.bundle,
+            );
+        }
+        this.notify();
+        return {
+          state: 'installed',
+          paths: written.map((file) => displayPath(file, home)),
+        };
+      });
+    } catch (error) {
+      if (written.length) {
+        await this.catalogue.rescanAfterFileChange().catch(() => undefined);
+        this.notify();
+        return {
+          state: 'partial',
+          paths: written.map((file) => displayPath(file, home)),
+        };
+      }
+      return { state: failure(error), paths: [] };
+    }
+  }
+}

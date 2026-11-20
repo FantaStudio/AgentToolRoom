@@ -2,6 +2,11 @@ import type { ToolroomApi } from '../../../contracts/app-info';
 import type { SkillDestination } from '../../../contracts/skill-actions';
 import type { SkillAutoAction } from '../../../contracts/skill-auto';
 import type {
+  MarketBrowse,
+  MarketDestination,
+  MarketReference,
+} from '../../../contracts/marketplace';
+import type {
   CatalogueFileRef,
   SourceSelection,
 } from '../../../contracts/catalogue';
@@ -90,4 +95,31 @@ export async function openCatalogueFile(reference: CatalogueFileRef) {
 
 export async function trashSkillFiles(references: CatalogueFileRef[]) {
   return desktop().trashSkillFiles(references);
+}
+
+export async function browseMarketplace(input: MarketBrowse) {
+  return desktop().browseMarketplace(input);
+}
+
+export async function resolveMarketplacePackage(reference: MarketReference) {
+  return desktop().resolveMarketplacePackage(reference);
+}
+
+export async function planMarketplaceInstall(
+  id: string,
+  destination: MarketDestination,
+) {
+  return desktop().planMarketplaceInstall(id, destination);
+}
+
+export async function installMarketplacePackage(ticket: string) {
+  return desktop().installMarketplacePackage(ticket);
+}
+
+export async function openMarketplaceSource(id: string) {
+  return desktop().openMarketplaceSource(id);
+}
+
+export async function openMarketplaceEditor(id: string) {
+  return desktop().openMarketplaceEditor(id);
 }

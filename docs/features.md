@@ -34,6 +34,28 @@ manage skills from their cards.
 - [Gallery, filters, inspector and file links](tasks/catalogue-browsing.md)
 - [First-run guide](tasks/first-run-guide.md)
 
+## Find and install public packages
+
+- Open **Маркетплейс** from the top tabs. Search across packages or narrow
+  the results to skills, MCP servers, agents or plugins. Return to
+  **Библиотека** to manage local tools without losing its active filters.
+- Find skills through the Skills CLI index. Use **Добавить по ссылке** to
+  import a skill or supported agent definition from public GitHub, including
+  a choice of packages when a repository contains several.
+- Install a compatible skill, HTTPS Streamable HTTP MCP server or
+  provider-native agent into personal settings or an attached project.
+  Select a provider and review the exact file paths before confirming.
+  After installation, open the library or choose another destination.
+- Browse MCP entries from the Official MCP Registry, agents from Awesome
+  Copilot, and plugins from Codex Official and Awesome Copilot. MCPs that
+  require settings link to their source. Bundled plugins provide an
+  editor-owned installation action or instructions.
+- New skills retain the evidence needed for update checks and auto-update.
+  New MCP and agent entries show their recorded installation source in
+  the library, with a clickable source and the selected provider.
+
+[Marketplace requirements and acceptance scenarios](tasks/marketplace.md)
+
 ## Manage skills
 
 - Filter skills by recorded installation, your own marks or unknown origin.

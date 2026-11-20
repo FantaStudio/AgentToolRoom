@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { editors } from '../contracts/catalogue';
@@ -9,6 +8,7 @@ import type {
   CatalogueSource,
   CustomSource,
   EditorId,
+  MarketplaceReceipt,
 } from '../contracts/catalogue';
 import { mapLimited } from '../local-files/concurrency';
 import {
@@ -18,6 +18,7 @@ import {
   readLocalMetadata,
   reasonFor,
 } from '../local-files/metadata';
+import { catalogueEntryId } from '../local-files/revision';
 import {
   distinctOrigins,
   getSources,
@@ -157,7 +158,11 @@ function sourceEditors(source: Source): EditorId[] {
   ];
 }
 
-function makeIndex(home: string, marks: ReadonlySet<string>) {
+function makeIndex(
+  home: string,
+  marks: ReadonlySet<string>,
+  receipts: ReadonlyMap<string, MarketplaceReceipt>,
+) {
   const entries = new Map<string, CatalogueEntry>();
   const issues = new Map<string, CatalogueIssue>();
   const missingSources = new Map<string, CatalogueSource>();
@@ -221,8 +226,11 @@ function makeIndex(home: string, marks: ReadonlySet<string>) {
       report(editorsFound)(source.path, 'limit');
       return;
     }
-    const id = createHash('sha256').update(key).digest('hex');
+    const id = catalogueEntryId(source.project, file, record.kind, record.key);
     const origin = marks.has(id) ? 'own' : 'unknown';
+    const receipt = receipts.get(id);
+    const fingerprint =
+      record.kind === 'agent' ? sourceRevision : record.fingerprint;
     if (record.kind === 'skill')
       skillPaths.set(key, { project: source.project, file });
     entries.set(key, {
@@ -242,6 +250,9 @@ function makeIndex(home: string, marks: ReadonlySet<string>) {
       createdAt,
       modifiedAt,
       skill: record.kind === 'skill' ? { origin } : null,
+      ...(receipt?.fingerprint === fingerprint && receipt
+        ? { installation: receipt.installation }
+        : {}),
     });
   }
 
@@ -309,13 +320,14 @@ export async function discoverCatalogue(
   projects: readonly string[],
   custom: readonly CustomSource[] = [],
   marks: ReadonlySet<string> = new Set(),
+  receipts: ReadonlyMap<string, MarketplaceReceipt> = new Map(),
 ): Promise<CatalogueSnapshot> {
   const [canonicalHome, checkedProjects, checkedCustom] = await Promise.all([
     realpath(home),
     approvePaths(projects),
     approvePaths(custom.map((source) => source.path)),
   ]);
-  const index = makeIndex(canonicalHome, marks);
+  const index = makeIndex(canonicalHome, marks, receipts);
   const available = checkedProjects
     .filter(({ reason }) => reason === null)
     .map(({ root }) => root);

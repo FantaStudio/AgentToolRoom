@@ -1,6 +1,5 @@
 import { FolderPlus, RefreshCw, Search } from 'lucide-react';
 import type { RefObject } from 'react';
-import { toolroomMark } from '../../../shared/ui/brand';
 import {
   Button,
   Input,
@@ -34,10 +33,6 @@ export function CatalogueToolbar({
 
   return (
     <header className={styles.toolbar}>
-      <div className={styles.brand}>
-        <img src={toolroomMark} alt="" width={27} height={27} />
-        <span>Agent Toolroom</span>
-      </div>
       <label className={styles.search}>
         <Search aria-hidden="true" />
         <Input

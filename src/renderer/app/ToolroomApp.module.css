@@ -1,0 +1,90 @@
+.shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  block-size: 100dvh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.5vw, 38px);
+  min-block-size: 54px;
+  padding: 7px clamp(12px, 2vw, 32px);
+  border-block-end: 1px solid var(--border);
+  background: var(--card);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+}
+
+.brand img {
+  flex: none;
+}
+
+.navigation {
+  gap: 3px;
+  padding: 0;
+  background: transparent;
+}
+
+.navigation button {
+  min-block-size: 35px;
+  padding-inline: 10px;
+  font-weight: 650;
+}
+
+.navigation button:hover {
+  background: var(--background);
+}
+
+.navigation button[data-state='active'] {
+  border-color: #c6badf;
+  background: #eee9f7;
+  color: #3f315f;
+  box-shadow: none;
+}
+
+.section {
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.section[data-state='inactive'] {
+  display: none;
+}
+
+@media (max-width: 510px) {
+  .header {
+    gap: 8px;
+    min-block-size: 48px;
+    padding-inline: 10px;
+  }
+
+  .brand {
+    gap: 5px;
+    font-size: 14px;
+  }
+
+  .brand img {
+    inline-size: 23px;
+    block-size: 23px;
+  }
+
+  .navigation button {
+    min-block-size: 32px;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+
+  .navigation svg {
+    display: none;
+  }
+}

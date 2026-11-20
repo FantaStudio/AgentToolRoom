@@ -3,6 +3,7 @@ import { parse as parseJsonc } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
 import type { EntryKind, McpFormat } from '../contracts/catalogue';
+import { mcpEntryFingerprint } from '../local-files/revision';
 import { frontMatter, object, yamlObject } from '../local-files/yaml-metadata';
 import type { SourceFormat } from './providers';
 
@@ -13,6 +14,7 @@ export interface EntryMetadata {
   description: string | null;
   enabled: boolean | null;
   mcpFormat: McpFormat | null;
+  fingerprint?: string;
 }
 
 function metadataText(value: unknown, length: number) {
@@ -66,6 +68,9 @@ function configuredMcp(
     name,
     description: metadataText(metadata.description, 2048),
     enabled,
+    ...(typeof metadata.url === 'string'
+      ? { fingerprint: mcpEntryFingerprint(metadata) }
+      : {}),
   };
 }
 

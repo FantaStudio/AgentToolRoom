@@ -1,7 +1,10 @@
 import { mkdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { customSourceSchema } from '../contracts/catalogue';
+import {
+  customSourceSchema,
+  marketplaceReceiptSchema,
+} from '../contracts/catalogue';
 import type { CatalogueMutation } from '../contracts/catalogue';
 import { skillIdSchema } from '../contracts/skill-management';
 import { customFileFormat } from './locations';
@@ -17,7 +20,8 @@ async function validateMutation(mutation: CatalogueMutation | null) {
   if (
     !mutation ||
     mutation.type === 'remove-source' ||
-    mutation.type === 'mark-skill'
+    mutation.type === 'mark-skill' ||
+    mutation.type === 'record-marketplace-install'
   )
     return mutation;
   if (!path.isAbsolute(mutation.path)) throw new InvalidSourceError();
@@ -87,6 +91,14 @@ function applyMutation(db: DatabaseSync, mutation: CatalogueMutation) {
           );
         else db.prepare('DELETE FROM own_skills WHERE id = ?').run(mutation.id);
         break;
+      case 'record-marketplace-install':
+        db.prepare(
+          'INSERT OR REPLACE INTO marketplace_installs(id, received) VALUES (?, ?)',
+        ).run(mutation.receipt.id, JSON.stringify(mutation.receipt));
+        db.exec(`DELETE FROM marketplace_installs WHERE rowid IN (
+          SELECT rowid FROM marketplace_installs ORDER BY rowid DESC LIMIT -1 OFFSET 2000
+        )`);
+        break;
     }
     db.exec('COMMIT');
   } catch (error) {
@@ -109,6 +121,10 @@ export async function catalogueRoots(
       ) STRICT;
       CREATE TABLE IF NOT EXISTS own_skills (
         id TEXT PRIMARY KEY NOT NULL CHECK (length(id) = 64)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS marketplace_installs (
+        id TEXT PRIMARY KEY NOT NULL CHECK (length(id) = 64),
+        received TEXT NOT NULL
       ) STRICT;
       CREATE TABLE IF NOT EXISTS custom_sources (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -145,7 +161,21 @@ export async function catalogueRoots(
           return parsed.success ? [parsed.data] : [];
         }),
     );
-    return { projects, sources, marks };
+    const receipts = db
+      .prepare('SELECT received FROM marketplace_installs LIMIT 2000')
+      .all()
+      .flatMap(({ received }) => {
+        if (typeof received !== 'string' || received.length > 8192) return [];
+        try {
+          const parsed = marketplaceReceiptSchema.safeParse(
+            JSON.parse(received),
+          );
+          return parsed.success ? [[parsed.data.id, parsed.data] as const] : [];
+        } catch {
+          return [];
+        }
+      });
+    return { projects, sources, marks, receipts: new Map(receipts) };
   } finally {
     db.close();
   }
