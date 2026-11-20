@@ -29,6 +29,7 @@ is macOS arm64.
 
 - `npm run check` runs strict TypeScript, typed ESLint with SonarJS, Prettier, Steiger,
   process dependency checks, duplicate-code analysis and Jest.
+- `npm run lint:idioms` shows syntax suggestions for the quality review.
 - `npm run check:react` runs the pinned React Doctor locally.
 - `npm run test:desktop` verifies the built renderer in actual Electron with
   Playwright and isolated user data.

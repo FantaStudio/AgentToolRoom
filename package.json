@@ -17,6 +17,7 @@
     "postinstall": "install-electron",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.renderer.json",
     "lint": "eslint --max-warnings 0 .",
+    "lint:idioms": "eslint --rule \"@typescript-eslint/prefer-optional-chain: warn\" --rule \"logical-assignment-operators: [warn, always, { enforceForIfStatements: true }]\" --rule \"operator-assignment: [warn, always]\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:arch": "steiger ./src/renderer --fail-on-warnings && depcruise --config .dependency-cruiser.mts src",

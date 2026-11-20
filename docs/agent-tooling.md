@@ -21,11 +21,11 @@ the agent to the workflows that apply to the current task.
 ## Project quality reviewer
 
 `quality-reviewer` reviews code and architecture after implementation and local
-checks. [Codex](../.codex/agents/quality-reviewer.toml) and
-[Cursor](../.cursor/agents/quality-reviewer.md) load project-local definitions
-that share [the review procedure](quality-review.md). The parent supplies the
-specific diff, revision, behavior and check results. The reviewer works in
-read-only mode and returns source locations and verification evidence.
+checks. The project definitions for [Codex](../.codex/agents/quality-reviewer.toml)
+and [Cursor](../.cursor/agents/quality-reviewer.md) use [one review procedure](quality-review.md).
+The parent supplies the specific diff, revision, behavior and check results.
+Clients without a named-role selector can delegate a separate review with that
+procedure. The reviewer returns source locations and verification evidence.
 
 ## Established-project instruction patterns
 

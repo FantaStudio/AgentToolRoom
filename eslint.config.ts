@@ -27,15 +27,12 @@ export default defineConfig(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/prefer-nullish-coalescing': [
         'error',
-        { ignorePrimitives: true },
+        {
+          ignoreIfStatements: true,
+          ignorePrimitives: true,
+          ignoreTernaryTests: true,
+        },
       ],
-      '@typescript-eslint/prefer-optional-chain': 'error',
-      'logical-assignment-operators': [
-        'error',
-        'always',
-        { enforceForIfStatements: true },
-      ],
-      'operator-assignment': ['error', 'always'],
     },
   },
   {

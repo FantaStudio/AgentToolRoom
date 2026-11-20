@@ -10,6 +10,11 @@ conditionals and redundant control flow. The project pins the open-source
 plugin in `package-lock.json`. The lint runs inside ESLint using the project's
 TypeScript configuration. [SonarJS](https://www.npmjs.com/package/eslint-plugin-sonarjs)
 
+Run `npm run lint:idioms -- <files>` to surface optional chaining and shorthand
+assignment suggestions during review. With no paths, ESLint checks the project.
+Treat warnings from this command as review evidence. Check the returned value,
+property writes and operand evaluation before applying a suggestion.
+
 SonarQube Community Build is a free option for teams that want self-hosted
 dashboards, analysis history and a shared quality gate. Agent Toolroom uses
 the ESLint integration for its everyday, standalone npm workflow.
@@ -23,7 +28,9 @@ the ESLint integration for its everyday, standalone npm workflow.
 - Use `?.` for optional access and calls. Use `??` and `??=` when the fallback
   applies only to `null` or `undefined`. Keep a falsy check when `0`, `false`,
   or an empty string are part of its intent. The typed lint rule allows `||`
-  on nullable primitives for these cases.
+  on nullable primitives for these cases. Review explicit guards and ternaries
+  in context because a rewrite can change how often a property is read.
+  Check whether the result must carry an explicit `null` through an optional access.
 - Use `+=`, `-=`, `++` or `--` for clear, equivalent updates. Check the value
   returned by prefix and postfix forms before using them inside expressions.
   Keep evaluation count and side effects the same when changing assignments.
@@ -49,7 +56,8 @@ expected behavior and the checks already run. Review in read-only mode.
 3. Check responsibility and dependency direction against `docs/architecture.md`.
    Retain Electron's main, preload, inventory and renderer boundaries. Keep
    page logic in its owning FSD slice and validate IPC at the existing boundary.
-4. Review the mechanical diagnostics and confirm them against the actual code.
+4. Review the mechanical diagnostics and run `npm run lint:idioms -- <files>`
+   for the TypeScript files under review. Confirm suggestions in the actual code.
    Find meaningful duplicated decisions, state or parsing, unnecessary wrappers,
    long dependency chains and code that obscures who owns an operation.
    Compare the smallest useful simplification with the existing behavior.
