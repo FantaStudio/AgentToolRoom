@@ -1121,6 +1121,14 @@
     font-size: 12px;
   }
 
+  .tabs {
+    margin-block-start: 14px;
+  }
+
+  .filters {
+    padding-block-end: 8px;
+  }
+
   .selectorGroup {
     gap: 4px;
   }
@@ -1128,6 +1136,10 @@
   .menuButton {
     padding-inline: 6px;
     font-size: 12px;
+  }
+
+  .menuButton > svg:first-child {
+    display: none;
   }
 
   .card[data-slot='card'],

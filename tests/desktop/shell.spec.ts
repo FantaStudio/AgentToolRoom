@@ -872,6 +872,10 @@ test('shows updates and origin filters in the catalogue and opens the installed 
     };
   }, opened);
   await expect(record(page, 'release-note')).toBeVisible();
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+  });
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(400);
   const updates = page.getByRole('tab', { name: 'Обновления', exact: true });
   await updates.click();
   await expect(record(page, 'schema-review')).toBeVisible();
@@ -886,6 +890,11 @@ test('shows updates and origin filters in the catalogue and opens the installed 
   });
   await expect(check).toHaveText('Проверить');
   await expect(check.locator('svg')).toBeVisible();
+  await expect(check).toBeInViewport({ ratio: 1 });
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
+  });
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(1040);
   await page.screenshot({
     path: testInfo.outputPath('skill-manager.png'),
     animations: 'disabled',
