@@ -28,6 +28,7 @@ import {
 import {
   marketplaceChannels,
   marketBrowseResultSchema,
+  marketDescriptionSchema,
   marketResolveResultSchema,
   marketPlanResultSchema,
   marketInstallResultSchema,
@@ -196,6 +197,13 @@ const toolroom: ToolroomApi = {
       input,
     );
     return marketBrowseResultSchema.parse(response);
+  },
+  async readMarketplaceDescription(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.description,
+      id,
+    );
+    return marketDescriptionSchema.parse(response);
   },
   async resolveMarketplacePackage(reference) {
     const response: unknown = await ipcRenderer.invoke(

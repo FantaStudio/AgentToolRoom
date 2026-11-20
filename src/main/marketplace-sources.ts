@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { marketplaceFeeds } from '../contracts/marketplace';
+import { marketCountSchema, marketplaceFeeds } from '../contracts/marketplace';
 import type {
   MarketBrowse,
   MarketBrowseResult,
   MarketFeed,
   MarketKind,
 } from '../contracts/marketplace';
-import { uniqueListings } from './marketplace-feed';
+import { feedRetryDeadline, uniqueListings } from './marketplace-feed';
 import type {
   FeedPage,
   FeedReader,
@@ -119,7 +119,10 @@ function combinePages(pages: readonly ReadPage[]) {
     available += 1;
     listings.push(...page.listings);
     if (page.cursor) remaining.push({ ...feed, cursor: page.cursor });
-    total = total === null || page.total === null ? null : total + page.total;
+    total =
+      total === null || page.total === null
+        ? null
+        : (marketCountSchema.safeParse(total + page.total).data ?? null);
   }
   return {
     listings,
@@ -185,7 +188,7 @@ export class MarketplaceDiscovery {
     if (failures.length && (continuation || !combined.available))
       return failed(failures);
     let total: number | null = null;
-    if (!preview && !failures.length)
+    if (!preview && !failures.length && combined.total !== null)
       total = continuation ? continuation.total : combined.total;
     const next =
       search === this.active && !preview && remaining.length
@@ -250,11 +253,11 @@ export class MarketplaceDiscovery {
       if ('state' in response) {
         if (this.cache.get(url.href)?.result === result)
           this.cache.delete(url.href);
-        const delay =
-          response.retryAfterMs ??
-          (response.state === 'rate-limited' ? 60_000 : 0);
-        const until = Date.now() + delay;
-        if (delay > 0 && until > (this.backoff.get(url.origin)?.until ?? 0))
+        const until = feedRetryDeadline(
+          response,
+          this.backoff.get(url.origin)?.until ?? 0,
+        );
+        if (until)
           this.backoff.set(url.origin, { until, state: response.state });
       }
       return response;

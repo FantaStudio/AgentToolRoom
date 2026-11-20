@@ -48,13 +48,21 @@ const marketCategorySchema = z.enum([
   'uncategorized',
 ]);
 const cursorSchema = z.string().check(z.minLength(1), z.maxLength(1024));
+const descriptionSchema = z.string().check(z.maxLength(2048));
+export const marketCountSchema = z.int().check(z.nonnegative());
+const marketMeasureSchema = z.strictObject({
+  kind: z.enum(['installs', 'downloads', 'stars', 'repository-stars']),
+  value: marketCountSchema,
+});
 
 const marketItemSchema = z.strictObject({
   id: skillIdSchema,
   kind: marketKindSchema,
   category: marketCategorySchema,
   name: text,
-  description: z.nullable(z.string().check(z.maxLength(2048))),
+  description: z.nullable(descriptionSchema),
+  loadDescription: z.optional(z.literal(true)),
+  measures: z.optional(z.array(marketMeasureSchema).check(z.maxLength(4))),
   source: z.enum([...marketFeedSchema.options, 'github']),
   origin: text,
   url: skillWebSourceSchema,
@@ -98,7 +106,7 @@ export const marketBrowseResultSchema = z.strictObject({
   state: z.enum(['ready', 'partial', 'unavailable', 'rate-limited']),
   items: z.array(marketItemSchema).check(z.maxLength(120)),
   cursor: z.nullable(cursorSchema),
-  total: z.nullable(z.int().check(z.nonnegative())),
+  total: z.nullable(marketCountSchema),
   failures: z
     .array(
       z.strictObject({
@@ -108,6 +116,7 @@ export const marketBrowseResultSchema = z.strictObject({
     )
     .check(z.maxLength(marketFeedSchema.options.length)),
 });
+export const marketDescriptionSchema = z.nullable(descriptionSchema);
 export const marketResolveResultSchema = z.strictObject({
   state: z.enum([
     'ready',
@@ -152,6 +161,7 @@ export const marketInstallResultSchema = z.strictObject({
 
 export const marketplaceChannels = {
   browse: 'toolroom:marketplace:browse',
+  description: 'toolroom:marketplace:description',
   resolve: 'toolroom:marketplace:resolve',
   plan: 'toolroom:marketplace:plan',
   install: 'toolroom:marketplace:install',
@@ -169,6 +179,7 @@ export const marketIdArguments = z.tuple([skillIdSchema]);
 export type MarketKind = z.infer<typeof marketKindSchema>;
 export type MarketCategory = z.infer<typeof marketCategorySchema>;
 export type MarketItem = z.infer<typeof marketItemSchema>;
+export type MarketMeasure = z.infer<typeof marketMeasureSchema>;
 export type MarketPackage = z.infer<typeof marketPackageSchema>;
 export type MarketBrowse = z.infer<typeof marketBrowseSchema>;
 export type MarketReference = z.infer<typeof marketReferenceSchema>;

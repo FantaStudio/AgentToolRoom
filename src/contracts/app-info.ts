@@ -69,6 +69,7 @@ export interface ToolroomApi {
   openCatalogueFile(reference: CatalogueFileRef): Promise<OpenFileResult>;
   trashSkillFiles(references: CatalogueFileRef[]): Promise<TrashSkillsResult>;
   browseMarketplace(input: MarketBrowse): Promise<MarketBrowseResult>;
+  readMarketplaceDescription(id: string): Promise<string | null>;
   resolveMarketplacePackage(
     reference: MarketReference,
   ): Promise<MarketResolveResult>;

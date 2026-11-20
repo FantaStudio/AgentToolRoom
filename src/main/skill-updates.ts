@@ -84,13 +84,14 @@ async function publicRequest(
   url: URL,
   maximum: number,
   signal: AbortSignal,
+  accept = 'application/json',
 ): Promise<{ bytes: Buffer } | GitHubFailure> {
   const response = await fetch(url, {
     headers: {
       Accept:
         url.hostname === 'api.github.com'
           ? 'application/vnd.github+json'
-          : 'application/json',
+          : accept,
       'User-Agent': 'Agent Toolroom',
     },
     redirect: 'error',
@@ -111,6 +112,25 @@ async function publicRequest(
     state: rateLimited ? 'rate-limited' : 'unavailable',
     ...(delay === undefined ? {} : { retryAfterMs: delay }),
   };
+}
+
+export async function readPublicText(
+  url: URL,
+  maximum: number,
+): Promise<GitHubFailure | { value: string }> {
+  try {
+    const response = await publicRequest(
+      url,
+      maximum,
+      AbortSignal.timeout(6000),
+      'text/html, text/plain',
+    );
+    return 'state' in response
+      ? response
+      : { value: response.bytes.toString('utf8') };
+  } catch {
+    return { state: 'unavailable' };
+  }
 }
 
 export type PublicJsonResult = GitHubFailure | { value: unknown };

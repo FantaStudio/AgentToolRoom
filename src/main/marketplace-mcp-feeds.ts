@@ -1,12 +1,15 @@
 import { isIP } from 'node:net';
 import * as z from 'zod/mini';
+import { marketCountSchema } from '../contracts/marketplace';
 import { skillWebSourceSchema } from '../contracts/skill-management';
 import { marketCategory } from './marketplace-categories';
 import {
   feedPage,
   marketIdentity,
+  marketMeasures,
   marketText,
   nextFeedCursor,
+  uniqueListings,
 } from './marketplace-feed';
 import type { FeedReader, MarketListing } from './marketplace-feed';
 
@@ -18,7 +21,10 @@ type Registry = keyof typeof registryEndpoints;
 
 const registrySchema = z.object({
   servers: z.array(z.unknown()),
-  metadata: z.object({ nextCursor: z.optional(z.nullable(z.string())) }),
+  metadata: z.object({
+    nextCursor: z.optional(z.nullable(z.string())),
+    total: z.optional(z.unknown()),
+  }),
 });
 const serverSchema = z.object({
   server: z.object({
@@ -29,6 +35,12 @@ const serverSchema = z.object({
     repository: z.optional(z.object({ url: z.string() })),
     websiteUrl: z.optional(z.string()),
     remotes: z.optional(z.array(z.unknown())),
+    _meta: z.optional(z.unknown()),
+  }),
+});
+const githubMetadata = z.object({
+  'io.modelcontextprotocol.registry/publisher-provided': z.object({
+    github: z.object({ stargazerCount: z.optional(z.unknown()) }),
   }),
 });
 const remoteSchema = z.object({
@@ -60,8 +72,16 @@ function publicEndpoint(value: unknown) {
 function registryListing(source: Registry, row: unknown): MarketListing | null {
   const parsed = serverSchema.safeParse(row);
   if (!parsed.success) return null;
-  const { name, title, description, version, repository, websiteUrl, remotes } =
-    parsed.data.server;
+  const {
+    name,
+    title,
+    description,
+    version,
+    repository,
+    websiteUrl,
+    remotes,
+    _meta,
+  } = parsed.data.server;
   const publishedVersion = marketText(version, 256);
   if (
     !name.trim() ||
@@ -81,6 +101,8 @@ function registryListing(source: Registry, row: unknown): MarketListing | null {
   const key = slug.replace(/[^A-Za-z\d_-]+/gu, '-').slice(0, 80);
   const config = endpoint && /[A-Za-z\d]/u.test(key) ? { key, endpoint } : null;
   const summary = marketText(description, 2048);
+  const github =
+    source === 'github-mcp' ? githubMetadata.safeParse(_meta).data : undefined;
   return {
     item: {
       id: marketIdentity([source, name, version]),
@@ -88,6 +110,11 @@ function registryListing(source: Registry, row: unknown): MarketListing | null {
       category: marketCategory(`${title ?? ''} ${slug}`, summary),
       name: marketText(title, 256) ?? name,
       description: summary,
+      measures: marketMeasures({
+        'repository-stars':
+          github?.['io.modelcontextprotocol.registry/publisher-provided'].github
+            .stargazerCount,
+      }),
       source,
       origin: name,
       url: repo.data ?? website.data ?? packageUrl,
@@ -115,10 +142,18 @@ export function readMcpRegistry(source: Registry): FeedReader {
       .slice(0, 120)
       .map((row) => registryListing(source, row))
       .filter((row) => row !== null);
-    return feedPage(
-      listings,
-      request,
-      nextFeedCursor(parsed.data.metadata.nextCursor, request),
-    );
+    const { metadata, servers } = parsed.data;
+    const next = nextFeedCursor(metadata.nextCursor, request);
+    const total = marketCountSchema.safeParse(metadata.total).data;
+    const reported =
+      source === 'github-mcp' &&
+      request.category === 'all' &&
+      total !== undefined &&
+      total >= servers.length &&
+      (cursor || next || total === servers.length) &&
+      uniqueListings(listings).length === servers.length
+        ? total
+        : null;
+    return feedPage(listings, request, next, reported);
   };
 }

@@ -102,6 +102,22 @@ the same application. Support discovery by topic as well as type and name.
   modal and restore focus to its trigger. During a write the result remains
   in the modal. Use the existing project folder picker from the destination
   step so a user can attach a project without leaving the import.
+- **R17** Show the exact total when a source supplies one for the active
+  search. Preserve the loaded count for partial or uncounted result sets.
+  Label **Все** with all sources as a
+  selection of packages. Show the SkillsMP search total and the GitHub
+  MCP Registry total only when their scope matches the visible search.
+- **R18** Show published descriptions on skill cards. If skills.sh search
+  omits a description, read the canonical listing's structured metadata.
+  For Anthropic, read the manifest entry's published `SKILL.md`. Load
+  missing descriptions near the viewport, keep results and package actions
+  usable, and indicate unavailable descriptions accurately.
+- **R19** Show the popularity measures supplied by a source. Label
+  installs, downloads, ClawHub stars and GitHub repository stars clearly.
+  Preserve zero and omit missing or invalid measures. Reuse the filter
+  control for sorting already loaded cards by popularity within each
+  source. Keep the original order available and preserve selection,
+  filters and pagination when sorting.
 
 ## Decisions and reasons
 
@@ -221,10 +237,36 @@ the same application. Support discovery by topic as well as type and name.
 - The all-types view is a preview across selected feeds. Type views page
   across the initial successful feeds and can be narrowed to one source.
   A loaded count is used when any contributing set is partial or
-  approximate. Exact counts describe catalogue listings and can include
+  uncounted. Exact counts describe catalogue listings and can include
   the same project as published in different catalogues. Retrying a search
   rechecks unavailable feeds. The separately hosted Claude web directory,
   Glama and PulseMCP are outside the configured feeds for this increment.
+- Treat [skills.sh CLI search](https://github.com/vercel-labs/skills/blob/main/src/find.ts)
+  installs as telemetry and its count as the size of the search response.
+  Read the description from the corresponding
+  [canonical listing](https://skills.sh/anthropics/skills/frontend-design)
+  when its validated `SoftwareApplication` metadata names that URL.
+  For Anthropic Skills, use the manifest's exact path and the
+  [Agent Skills frontmatter contract](https://agentskills.io/specification).
+  Bound and cache these metadata reads independently of search and
+  installation. Search and category membership use the original listing.
+- The anonymous SkillsMP total can change with the requested page size.
+  Use it only when the source explicitly marks it exact. Continue by its
+  `hasNext` value. GitHub MCP supplies a separate total and page count.
+  Display the matching
+  total for unfiltered categories. The anonymous skills.sh and ClawHub
+  feeds have no matching global total to combine with other feeds.
+  SkillsMP, Gemini CLI and GitHub MCP supply GitHub repository stars.
+  ClawHub supplies its own stars and lifetime downloads or installs.
+  [SkillsMP API](https://skillsmp.com/developers),
+  [ClawHub HTTP API](https://github.com/openclaw/clawhub/blob/main/docs/http-api.md),
+  [Skills popularity](https://www.skills.sh/docs).
+- Keep the existing gallery and add a compact metric row and shared sorting
+  menu next to the result count. Placing the result sort here keeps the
+  source and category controls stable when opening overlays in narrow
+  windows. Compare loaded results within a source by installs (skills.sh),
+  downloads (ClawHub), or repository stars where available. Retain the
+  relative order of source groups and items without a reported value.
 
 ## Navigation decision
 
@@ -306,6 +348,22 @@ give the gallery and package list the available width.
   modal, preview and confirm installation. Verify the result in the modal
   and the outcome in the selected project. Cancel a preview and verify no
   package files were written.
+- **AC-14** covers R17. Compare all sources, SkillsMP keyword results,
+  GitHub MCP Registry and finite plugin results. Verify preview, loaded
+  and exact counts. Simulate SkillsMP's inexact metadata and verify only
+  the loaded count. Clear a filter to restore the
+  applicable count. A local category or an unavailable source must prevent
+  a misleading total.
+- **AC-15** covers R18. Find a skills.sh result that omits its description
+  and an Anthropic skill, and verify published text appears without a
+  gallery reflow. Simulate a failed or unrelated metadata response and
+  verify the fallback, unchanged package action and no stale text after
+  switching sources.
+- **AC-16** covers R19. Load listings with known positive, zero, invalid
+  and missing numbers. Verify the labelled measures, the actual card
+  order in the popularity sort, return to the original order, and an
+  additional result page. Inspect the controls and metric row at the
+  minimum window width with pointer and keyboard.
 
 ## Verification
 

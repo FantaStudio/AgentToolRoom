@@ -36,12 +36,14 @@ export function CatalogueCard({
   aside,
   title,
   description,
+  details,
   footer,
 }: Readonly<{
   kind: Kind;
   aside: ReactNode;
   title: ReactNode;
-  description: string;
+  description: ReactNode;
+  details?: ReactNode;
   footer: ReactNode;
 }>) {
   return (
@@ -53,6 +55,7 @@ export function CatalogueCard({
         </div>
         <h2 className={styles.cardTitle}>{title}</h2>
         <p className={styles.cardDescription}>{description}</p>
+        {details}
       </CardContent>
       <div className={styles.cardFoot}>{footer}</div>
     </Card>

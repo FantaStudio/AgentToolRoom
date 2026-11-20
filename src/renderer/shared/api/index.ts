@@ -117,6 +117,10 @@ export async function browseMarketplace(input: MarketBrowse) {
   return desktop().browseMarketplace(input);
 }
 
+export async function readMarketplaceDescription(id: string) {
+  return desktop().readMarketplaceDescription(id);
+}
+
 export async function resolveMarketplacePackage(reference: MarketReference) {
   return desktop().resolveMarketplacePackage(reference);
 }

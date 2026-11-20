@@ -12,6 +12,7 @@ import {
   CatalogueToolbar,
 } from '../../../shared/ui/catalogue';
 import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
+import type { MarketOrder } from '../model/marketplacePopularity';
 import {
   marketCategories,
   marketFilters,
@@ -45,6 +46,7 @@ export function MarketplacePage({
   onLibrary,
 }: Readonly<{ active: boolean; onLibrary: () => void }>) {
   const [draft, setDraft] = useState('');
+  const [order, setOrder] = useState<MarketOrder>('source');
   const [request, setRequest] = useState<MarketBrowse>({
     kind: 'all',
     category: 'all',
@@ -165,6 +167,8 @@ export function MarketplacePage({
             <MarketResults
               result={result}
               request={request}
+              order={order}
+              onOrder={setOrder}
               loadingPage={loadingPage}
               moreError={moreError}
               disabled={installing}

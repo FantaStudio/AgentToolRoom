@@ -229,7 +229,9 @@ discovery service gives the renderer a single, filter-scoped continuation
 token for the active search. It caches public manifests and repeated queries
 in memory, releases superseded browsing snapshots, and tracks
 rate-limit backoff by origin. Failed feeds are reported alongside available
-results. GitHub imports resolve to
+results. A separate bounded read queue resolves public descriptions for
+known listing IDs. It projects only text and keeps that work independent
+of pagination and installs. GitHub imports resolve to
 a repository path and commit, with Git blob verification before installation.
 Provider writers accept a confirmed, expiring preview through a one-use IPC
 ticket. The preview binds the selected path and configuration revision.

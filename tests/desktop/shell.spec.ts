@@ -1113,6 +1113,226 @@ test('filters public marketplace sources and opens source-specific install optio
   await expect(panel.getByText(/нужна ручная настройка/u)).toBeVisible();
 });
 
+test('shows source totals, published descriptions and popularity on marketplace cards', async ({
+  desktop,
+}, testInfo) => {
+  await mockMarketplace(
+    desktop,
+    testInfo.outputPath('market-popularity-links.txt'),
+  );
+  await desktop.evaluate(() => {
+    const upstream = globalThis.fetch;
+    const delayed = new Promise<void>((resolve) => {
+      process.once('toolroom-description-ready', resolve);
+    });
+    async function publishedSkill(input: URL) {
+      if (input.pathname.endsWith('/release-helper')) await delayed;
+      const valid = !input.pathname.endsWith('/unknown-choice');
+      const metadata = JSON.stringify({
+        '@type': 'SoftwareApplication',
+        url: valid ? input.href : 'https://www.skills.sh/some/other/skill',
+        description: 'Published summary from the exact listing.',
+      });
+      return new Response(
+        `<script type="application/ld+json">${metadata}</script>`,
+      );
+    }
+    function skillsMpPage(second: boolean, exact: boolean) {
+      const name = second ? 'typescript-popular' : 'typescript-first';
+      return Response.json({
+        success: true,
+        data: {
+          skills: [
+            {
+              id: name,
+              name,
+              author: 'fixture',
+              description: 'TypeScript tools',
+              githubUrl: `https://github.com/fixture/skills/tree/main/${name}`,
+              stars: second ? 14 : 1,
+            },
+          ],
+          pagination: {
+            page: second ? 2 : 1,
+            hasNext: !exact && !second,
+            total: exact ? 1 : 55,
+            totalIsExact: exact,
+          },
+        },
+      });
+    }
+    globalThis.fetch = async (input, init) => {
+      if (!(input instanceof URL)) return upstream(input, init);
+      const { hostname, pathname, searchParams } = input;
+      if (hostname === 'skills.sh' && searchParams.get('q') === 'choice') {
+        return Response.json({
+          count: 3,
+          skills: [
+            { name: 'release-helper', installs: 0 },
+            { name: 'high-choice', installs: 250 },
+            { name: 'unknown-choice', installs: -5 },
+          ].map((skill) => ({
+            ...skill,
+            source: 'fixture/release-tools',
+            id: `fixture/release-tools/${skill.name}`,
+          })),
+        });
+      }
+      if (hostname === 'www.skills.sh') return publishedSkill(input);
+      const query = searchParams.get('q');
+      if (hostname === 'skillsmp.com' && query?.startsWith('typescript'))
+        return skillsMpPage(
+          searchParams.has('page'),
+          query === 'typescript-exact',
+        );
+      if (
+        hostname === 'raw.githubusercontent.com' &&
+        pathname.startsWith('/anthropics/skills/')
+      ) {
+        if (pathname.endsWith('marketplace.json'))
+          return Response.json({
+            plugins: [{ skills: ['./skills/test-guide'] }],
+          });
+        if (pathname.endsWith('/main/skills/test-guide/SKILL.md'))
+          return new Response(
+            '---\nname: test-guide\ndescription: Published Anthropic skill file summary.\n---\n',
+          );
+      }
+      if (hostname === 'api.mcp.github.com')
+        return Response.json({
+          servers: [
+            {
+              server: {
+                name: 'fixture/sql',
+                title: 'SQL service',
+                description: 'Read SQL tables',
+                version: '2.0',
+                _meta: {
+                  'io.modelcontextprotocol.registry/publisher-provided': {
+                    github: { stargazerCount: 45 },
+                  },
+                },
+              },
+            },
+          ],
+          metadata: { count: 1, total: 40, nextCursor: 'sql-next' },
+        });
+      return upstream(input, init);
+    };
+  });
+
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await page.getByRole('tab', { name: 'Маркетплейс' }).click();
+  const results = page.getByRole('region', { name: 'Результаты поиска' });
+  const count = results.getByRole('status').first();
+  await expect(count).toContainText('В подборке');
+  const types = page.getByRole('tablist', { name: 'Тип пакета' });
+  await types.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  await marketSearch(page, 'choice');
+  await chooseMarketSource(page, 'skills.sh');
+  await expect(count).toHaveText('Загружено 3 пакета');
+  const release = results.locator('[data-slot="card"]').filter({
+    has: page.getByRole('heading', { name: 'release-helper' }),
+  });
+  await expect(release.getByText('Подгружаем описание…')).toBeVisible();
+  await expect(
+    release.getByRole('button', { name: /^Установить release-helper/u }),
+  ).toBeEnabled();
+  const size = await release.boundingBox();
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-description-ready');
+  });
+  await expect(
+    release.getByText('Published summary from the exact listing.'),
+  ).toBeVisible();
+  expect(await release.boundingBox()).toEqual(size);
+  await expect(release.locator('[data-measure="installs"]')).toContainText(
+    '0 установок',
+  );
+  const missing = results.locator('[data-slot="card"]').filter({
+    has: page.getByRole('heading', { name: 'unknown-choice' }),
+  });
+  await expect(missing.getByText('Описание недоступно')).toBeVisible();
+  await expect(missing.getByRole('list', { name: 'Популярность' })).toHaveCount(
+    0,
+  );
+
+  const order = page.getByRole('button', { name: /^Сортировка загруженных:/u });
+  await order.press('Enter');
+  await page.getByRole('menuitemradio', { name: 'По популярности' }).click();
+  await expect(results.getByRole('heading')).toHaveText([
+    'high-choice',
+    'release-helper',
+    'unknown-choice',
+  ]);
+  await order.click();
+  await page.getByRole('menuitemradio', { name: 'Как в каталоге' }).click();
+  await expect(results.getByRole('heading')).toHaveText([
+    'release-helper',
+    'high-choice',
+    'unknown-choice',
+  ]);
+  await order.click();
+  await page.getByRole('menuitemradio', { name: 'По популярности' }).click();
+
+  await marketSearch(page, 'typescript');
+  await chooseMarketSource(page, 'SkillsMP');
+  await expect(count).toHaveText('Загружено 1 пакет');
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(count).toHaveText('Загружено 2 пакета');
+  await expect(results.getByRole('heading')).toHaveText([
+    'typescript-popular',
+    'typescript-first',
+  ]);
+  await expect(
+    results.locator('[data-measure="repository-stars"]').first(),
+  ).toContainText('14 звёзд репозитория GitHub');
+  const category = page.getByRole('button', { name: /^Категория:/u });
+  await marketSearch(page, 'typescript-exact');
+  await expect(count).toHaveText('Найдено 1 пакет');
+  await category.click();
+  await page
+    .getByRole('menuitemradio', { name: 'Программирование', exact: true })
+    .click();
+  await expect(count).toHaveText('Загружено 1 пакет');
+  await category.click();
+  await page.getByRole('menuitemradio', { name: 'Все категории' }).click();
+
+  await marketSearch(page, '');
+  await chooseMarketSource(page, 'Anthropic Skills');
+  await expect(
+    results.getByText('Published Anthropic skill file summary.'),
+  ).toBeVisible();
+  await expect(count).toHaveText('Найдено 1 пакет');
+  await expect(
+    results.getByText('Published summary from the exact listing.'),
+  ).toHaveCount(0);
+  await types.getByRole('tab', { name: 'MCP', exact: true }).click();
+  await chooseMarketSource(page, 'GitHub MCP Registry');
+  await expect(count).toHaveText('Показано 1 из 40 пакетов');
+
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 720);
+  });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  await order.press('Enter');
+  await expect(
+    page.getByRole('menuitemradio', { name: 'По популярности' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(order).toBeFocused();
+  await expect(order).toBeInViewport({ ratio: 1 });
+  await expect(
+    results.locator('[data-measure="repository-stars"]'),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('marketplace-popularity-narrow.png'),
+    animations: 'disabled',
+  });
+});
+
 test('opens link import without reflow and restores focus on dismissal', async ({
   desktop,
 }, testInfo) => {
@@ -1364,6 +1584,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'openCatalogueFile',
       'trashSkillFiles',
       'browseMarketplace',
+      'readMarketplaceDescription',
       'resolveMarketplacePackage',
       'planMarketplaceInstall',
       'installMarketplacePackage',

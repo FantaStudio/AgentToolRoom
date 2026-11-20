@@ -1,8 +1,10 @@
 import { hash } from 'node:crypto';
+import { marketCountSchema } from '../contracts/marketplace';
 import type {
   MarketBrowse,
   MarketBrowseResult,
   MarketItem,
+  MarketMeasure,
 } from '../contracts/marketplace';
 import type { PublicJsonResult } from './skill-updates';
 
@@ -17,6 +19,7 @@ export type GitAsset = {
 
 export type MarketListing = {
   item: MarketItem;
+  description?: { url: string; format: 'skill-page' | 'skill-file' };
   asset:
     | GitAsset
     | { kind: 'skill-link' }
@@ -49,12 +52,36 @@ export type FeedReader = (
   request: FeedRequest,
 ) => Promise<FeedPage>;
 
+export function feedRetryDeadline(
+  { state, retryAfterMs }: Extract<PublicJsonResult, { state: FeedFailure }>,
+  previous: number,
+) {
+  const delay = retryAfterMs ?? (state === 'rate-limited' ? 60_000 : 0);
+  const until = Date.now() + delay;
+  return delay > 0 && until > previous ? until : null;
+}
+
 export function marketIdentity(identity: readonly (string | null)[]) {
   return hash('sha256', JSON.stringify(identity));
 }
 
 export function marketText(value: string | undefined, limit: number) {
   return value?.trim().slice(0, limit) || null;
+}
+
+export function marketMeasures(
+  values: Partial<Record<MarketMeasure['kind'], unknown>>,
+): MarketMeasure[] {
+  const kinds: readonly MarketMeasure['kind'][] = [
+    'installs',
+    'downloads',
+    'stars',
+    'repository-stars',
+  ];
+  return kinds.flatMap((kind) => {
+    const value = marketCountSchema.safeParse(values[kind]).data;
+    return value === undefined ? [] : [{ kind, value }];
+  });
 }
 
 export function uniqueListings(listings: MarketListing[]) {
@@ -67,6 +94,7 @@ export function feedPage(
   listings: MarketListing[],
   request: FeedRequest,
   cursor: string | null = null,
+  total: number | null = null,
 ): FeedPage {
   return {
     state: 'ready',
@@ -74,7 +102,7 @@ export function feedPage(
       .filter(({ item }) => matchesCategory(item, request.category))
       .slice(0, request.limit),
     cursor,
-    total: null,
+    total,
   };
 }
 

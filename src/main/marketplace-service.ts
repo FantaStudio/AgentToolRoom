@@ -25,6 +25,7 @@ import {
 } from './marketplace-config';
 import type { InstalledFiles } from './marketplace-config';
 import { applyInstall, prepareInstall } from './marketplace-installer';
+import { MarketplaceDescriptions } from './marketplace-descriptions';
 import type { InstallPlan } from './marketplace-installer';
 import {
   resolveMarketListing,
@@ -100,6 +101,7 @@ const hostGuides: Partial<Record<MarketItem['source'], string>> = {
 
 export class MarketplaceService {
   private readonly discovery = new MarketplaceDiscovery();
+  private readonly descriptions = new MarketplaceDescriptions();
   private readonly listings = new Map<string, MarketListing>();
   private readonly packages = new Map<string, ResolvedPackage>();
   private readonly plans = new Map<
@@ -122,6 +124,13 @@ export class MarketplaceService {
     for (const listing of listings)
       remember(this.listings, listing.item.id, listing, 12_000);
     return { ...result, items: listings.map(({ item }) => item) };
+  }
+
+  describe(id: string): Promise<string | null> {
+    const listing = this.listings.get(id);
+    return listing?.description
+      ? this.descriptions.read(listing.description)
+      : Promise.resolve(listing?.item.description ?? null);
   }
 
   async resolve(reference: MarketReference): Promise<MarketResolveResult> {

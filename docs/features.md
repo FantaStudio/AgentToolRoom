@@ -42,13 +42,18 @@ manage skills from their cards.
 - Open **Маркетплейс** from the top tabs. Search across packages or narrow
   the results by type, category and source. The search row, type tabs and cards
   use the library's controls. The result count shows how many packages are
-  loaded, or the complete total from sources that expose one. Return to
+  loaded, or an exact total when it matches the active
+  search. **Все** shows a selection across the connected sources. Return to
   **Библиотека** to manage local tools with its active filters intact.
 - Find skills in skills.sh, SkillsMP, Anthropic Skills and ClawHub. Use
   **Добавить по ссылке** to open a modal for importing a skill or supported
   agent from public GitHub. It includes package selection, project
   attachment and installation preview. ClawHub listings link to the package
   page for OpenClaw installation.
+- Skill cards show the source's published description. Toolroom fills in
+  skills.sh and Anthropic descriptions as the cards come into view.
+- Compare cards using reported installs, downloads and source-labelled
+  stars. **По популярности** sorts the loaded cards within each source.
 - Install a compatible skill, HTTPS Streamable HTTP MCP server or
   provider-native agent into personal settings or an attached project.
   Select a provider and review the exact file paths before confirming.

@@ -4,7 +4,12 @@ import {
   skillWebSourceSchema,
 } from '../contracts/skill-management';
 import { marketCategory } from './marketplace-categories';
-import { marketIdentity, marketText, pageListings } from './marketplace-feed';
+import {
+  marketIdentity,
+  marketMeasures,
+  marketText,
+  pageListings,
+} from './marketplace-feed';
 import type { FeedReader, MarketListing } from './marketplace-feed';
 
 const copilotRepository = 'github/awesome-copilot';
@@ -79,6 +84,7 @@ const geminiRow = z.object({
   extensionName: z.optional(z.nullable(z.string())),
   extensionVersion: z.optional(z.nullable(z.string())),
   extensionDescription: z.optional(z.nullable(z.string())),
+  stars: z.optional(z.unknown()),
 });
 
 function rawManifest(repository: string, ref: string, file: string) {
@@ -192,11 +198,16 @@ export const readAnthropicSkills: FeedReader = async (read, request) => {
             category: marketCategory(name, null),
             name,
             description: null,
+            loadDescription: true,
             source: 'anthropic-skills',
             origin: anthropicRepository,
             url: `https://github.com/${anthropicRepository}/blob/main/${file}`,
             version: null,
             setup: 'ready',
+          },
+          description: {
+            format: 'skill-file',
+            url: rawManifest(anthropicRepository, 'main', file).href,
           },
           asset: {
             kind: 'skill',
@@ -287,6 +298,7 @@ export const readGeminiExtensions: FeedReader = async (read, request) => {
         extensionDescription,
         repoDescription,
         extensionVersion,
+        stars,
         url,
       } = extension.data;
       if (!url.startsWith('https://github.com/')) return [];
@@ -306,6 +318,7 @@ export const readGeminiExtensions: FeedReader = async (read, request) => {
             category: marketCategory(name, description),
             name,
             description,
+            measures: marketMeasures({ 'repository-stars': stars }),
             source: 'gemini',
             origin: fullName,
             url,

@@ -1,4 +1,9 @@
-import { ArrowDown, Download, SquareArrowOutUpRight } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowDownWideNarrow,
+  Download,
+  SquareArrowOutUpRight,
+} from 'lucide-react';
 import type {
   MarketBrowse,
   MarketBrowseResult,
@@ -8,15 +13,24 @@ import {
   CatalogueCard,
   CatalogueCount,
   CatalogueEmpty,
+  CatalogueFilterMenu,
   CatalogueGallery,
 } from '../../../shared/ui/catalogue';
 import { Button } from '../../../shared/ui/shadcn';
+import {
+  marketOrders,
+  popularListings,
+  supportsPopularity,
+} from '../model/marketplacePopularity';
+import type { MarketOrder } from '../model/marketplacePopularity';
 import {
   describeSourceFailures,
   marketCount,
   marketSourceLabels,
 } from '../model/marketplaceView';
 import { MarketCategoryLabel } from './MarketCategoryLabel';
+import { MarketDescription, unavailableDescription } from './MarketDescription';
+import { MarketMeasures } from './MarketMeasures';
 import styles from './MarketplacePage.module.css';
 
 type SelectItem = (item: MarketItem, trigger: HTMLButtonElement) => void;
@@ -38,7 +52,18 @@ function MarketplaceCard({
       kind={item.kind}
       aside={<MarketCategoryLabel category={item.category} />}
       title={item.name}
-      description={item.description ?? 'Описание не указано'}
+      description={
+        item.loadDescription && !item.description ? (
+          <MarketDescription id={item.id} />
+        ) : (
+          (item.description ?? unavailableDescription)
+        )
+      }
+      details={
+        item.measures?.length ? (
+          <MarketMeasures measures={item.measures} />
+        ) : undefined
+      }
       footer={
         <>
           <div className={styles.publisher}>
@@ -130,6 +155,8 @@ function MarketPagination({
 type Props = Readonly<{
   result: MarketBrowseResult | null;
   request: MarketBrowse;
+  order: MarketOrder;
+  onOrder: (order: MarketOrder) => void;
   loadingPage: boolean;
   moreError: MarketBrowseResult['failures'] | null;
   disabled: boolean;
@@ -141,6 +168,8 @@ type Props = Readonly<{
 export function MarketResults({
   result,
   request,
+  order,
+  onOrder,
   loadingPage,
   moreError,
   disabled,
@@ -150,12 +179,28 @@ export function MarketResults({
 }: Props) {
   const hint = queryHint(request);
   const feedback = resultFeedback(result, request.category, hint);
+  const preview = request.kind === 'all' && request.source === 'all';
   const count =
-    result && !feedback?.error && !hint ? marketCount(result) : null;
+    result && !feedback?.error && !hint ? marketCount(result, preview) : null;
+  const items = result?.items ?? [];
+  const canSort = supportsPopularity(request);
+  const displayed =
+    canSort && order === 'popular' ? popularListings(items) : items;
 
   return (
     <section aria-label="Результаты поиска" className={styles.results}>
-      <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
+      <div className={styles.resultHeader}>
+        <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
+        {canSort && (
+          <CatalogueFilterMenu
+            name="Сортировка загруженных"
+            selected={order}
+            options={marketOrders}
+            icon={<ArrowDownWideNarrow aria-hidden="true" />}
+            onSelect={onOrder}
+          />
+        )}
+      </div>
       {result?.state === 'partial' && (
         <div className={[styles.notice, styles.partial].join(' ')}>
           <output>
@@ -185,7 +230,7 @@ export function MarketResults({
             )}
           </CatalogueEmpty>
         )}
-        {result?.items.map((item) => (
+        {displayed.map((item) => (
           <MarketplaceCard
             key={item.id}
             item={item}

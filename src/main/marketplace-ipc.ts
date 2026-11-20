@@ -17,6 +17,13 @@ export function registerMarketplaceIpc(
     authorize(event);
     return marketplace.browse(...marketBrowseArguments.parse(args));
   });
+  ipcMain.handle(
+    marketplaceChannels.description,
+    (event, ...args: unknown[]) => {
+      authorize(event);
+      return marketplace.describe(...marketIdArguments.parse(args));
+    },
+  );
   ipcMain.handle(marketplaceChannels.resolve, (event, ...args: unknown[]) => {
     authorize(event);
     return marketplace.resolve(...marketResolveArguments.parse(args));
