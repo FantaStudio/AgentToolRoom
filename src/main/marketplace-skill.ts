@@ -7,6 +7,7 @@ import { skillTargets } from '../local-files/skill-targets';
 import {
   fileIsCurrent,
   MarketplaceConflict,
+  MarketplaceRecovery,
   MarketplaceStale,
   MarketplaceUnavailable,
   MarketplaceUnsupported,
@@ -270,7 +271,10 @@ async function installSharedSkill(
   try {
     await writeMarketplaceFile(root, lockFile, bytes, before);
   } catch (error) {
+    const journalPublished =
+      error instanceof MarketplaceRecovery && error.publishedFile !== null;
     if (
+      !journalPublished &&
       revision &&
       (await discardNewSkill(definition, revision, bundle).catch(() => false))
     )

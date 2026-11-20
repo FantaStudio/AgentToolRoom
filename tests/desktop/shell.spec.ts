@@ -508,6 +508,9 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await expect(
     panel.getByLabel('Куда установить').locator('option'),
   ).toHaveCount(2);
+  await expect(
+    panel.getByRole('heading', { name: 'test-guide', exact: true }),
+  ).toHaveCount(1);
   await panel.getByLabel('Куда установить').selectOption(project);
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);

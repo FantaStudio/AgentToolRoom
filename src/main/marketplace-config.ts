@@ -19,7 +19,10 @@ export class MarketplaceStale extends Error {}
 export class MarketplaceUnavailable extends Error {}
 export class MarketplaceCopilotCliFormat extends Error {}
 export class MarketplaceRecovery extends Error {
-  constructor(readonly file: string) {
+  constructor(
+    readonly file: string,
+    readonly publishedFile: string | null = null,
+  ) {
     super('The previous configuration was retained');
   }
 }
@@ -181,8 +184,9 @@ async function replaceConfig(
     throw new MarketplaceStale();
   const previous = path.join(path.dirname(staged), 'previous');
   await rename(file, previous);
+  let moved: LocalConfig;
   try {
-    const moved = await readLocalConfig(previous);
+    moved = await readLocalConfig(previous);
     if (moved.text !== before.text || moved.mode !== before.mode)
       throw new MarketplaceStale();
     await publish(staged, file);
@@ -195,4 +199,9 @@ async function replaceConfig(
     }
     throw error;
   }
+  // A writer with the original file open can still save through that handle.
+  const originalUnchanged = await fileIsCurrent(previous, moved.revision).catch(
+    () => false,
+  );
+  if (!originalUnchanged) throw new MarketplaceRecovery(previous, file);
 }

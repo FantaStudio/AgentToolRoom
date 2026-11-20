@@ -238,7 +238,10 @@ export class MarketplaceService {
         };
       });
     } catch (error) {
-      if (error instanceof MarketplaceRecovery) written.push(error.file);
+      if (error instanceof MarketplaceRecovery) {
+        written.push(error.file);
+        if (error.publishedFile) written.push(error.publishedFile);
+      }
       if (written.length) {
         await this.catalogue.rescanAfterFileChange().catch(() => undefined);
         this.notify();

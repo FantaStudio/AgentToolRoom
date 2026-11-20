@@ -1,5 +1,5 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { RefObject, SubmitEvent } from 'react';
 import type {
   MarketPackage,
@@ -238,15 +238,18 @@ function PackageSelection({
           </select>
         </label>
       )}
-      {view && <PackageInfo key={view.id} view={view} />}
-      {view?.setup === 'ready' && (
-        <MarketInstallForm
-          key={view.id}
-          view={view}
-          projects={projects}
-          onWorking={onWorking}
-          onLibrary={onLibrary}
-        />
+      {view && (
+        <Fragment key={view.id}>
+          <PackageInfo view={view} />
+          {view.setup === 'ready' && (
+            <MarketInstallForm
+              view={view}
+              projects={projects}
+              onWorking={onWorking}
+              onLibrary={onLibrary}
+            />
+          )}
+        </Fragment>
       )}
     </>
   );

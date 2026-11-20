@@ -102,6 +102,10 @@ library.
   by its server key, file and projected HTTP URL. Editing unrelated
   settings or disabling the server preserves its recorded source.
   [Copilot CLI project configuration](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers#adding-per-repository-mcp-servers).
+- Preserve the observed previous configuration during publication. If
+  a concurrent save changes the previous file before or during publication,
+  restore that file when the original path is free. If both versions must
+  be kept, report a partial result with the recovery path.
 - Validate the resulting installer journal size and the selected target
   before publishing a skill. Reuse the compact journal format when
   indentation would push a valid journal past the metadata limit.

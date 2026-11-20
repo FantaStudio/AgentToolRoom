@@ -7,6 +7,7 @@ import { mcpEntryFingerprint } from '../local-files/revision';
 import {
   addMcpEndpoint,
   MarketplaceCopilotCliFormat,
+  MarketplaceRecovery,
   MarketplaceStale,
   readLocalConfig,
   writeMarketplaceFile,
@@ -115,6 +116,41 @@ it('preserves an editor save between the revision check and the configuration mo
     writeMarketplaceFile(root, 'mcp.json', incoming, before),
   ).rejects.toBeInstanceOf(MarketplaceStale);
   expect(await fs.readFile(config, 'utf8')).toBe(editorSave);
+});
+
+it('keeps the editor save if it uses the original file while the new config is published', async () => {
+  const config = path.join(root, 'config.toml');
+  const original = 'theme = "light"\n';
+  const edit = '[ui]\ncompact = true\n';
+  await fs.writeFile(config, original);
+  const before = await readLocalConfig(config);
+  const editor = await fs.open(config, 'a');
+  const publish = fs.link;
+  jest.spyOn(fs, 'link').mockImplementation(async (source, target) => {
+    if (target === config) await editor.appendFile(edit);
+    return publish(source, target);
+  });
+  try {
+    const proposed = Buffer.from(
+      addMcpEndpoint('codex', original, 'docs', address),
+    );
+    const result = writeMarketplaceFile(root, 'config.toml', proposed, before);
+    await expect(result).rejects.toBeInstanceOf(MarketplaceRecovery);
+    await expect(result).rejects.toMatchObject({
+      publishedFile: config,
+      file: expect.stringContaining('/previous'),
+    });
+    const stage = (await fs.readdir(root)).find((name) =>
+      name.startsWith('.toolroom-market-'),
+    );
+    if (!stage) throw new Error('Missing retained configuration');
+    expect(await fs.readFile(path.join(root, stage, 'previous'), 'utf8')).toBe(
+      original + edit,
+    );
+    expect(await fs.readFile(config)).toEqual(proposed);
+  } finally {
+    await editor.close();
+  }
 });
 
 it('keeps JSONC comments, and retains MCP provenance when only activation changes', () => {
