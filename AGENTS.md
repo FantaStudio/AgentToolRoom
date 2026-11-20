@@ -55,6 +55,13 @@ useful column order/visibility/reset, stable IDs and apply/cancel persistence.
 
 ## Skills and task process
 
+For every change in product behavior, write or update the Markdown specification
+in `docs/tasks/` before editing the implementation. Use the
+[task template](docs/task-template.md) to record the expected behavior,
+decision rationale and testable acceptance scenarios. Update the specification
+first when expected behavior changes during development. Implement against it,
+then verify its scenarios and record the evidence.
+
 Use docs/workflow.md and the relevant project skill:
 
 - toolroom-task: requirements, task record, implementation and local handoff.

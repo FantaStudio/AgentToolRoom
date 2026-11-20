@@ -15,6 +15,8 @@ manage skills from their cards.
 - Use **Источники** to add or disconnect folders and supported configuration
   files by provider. The catalogue lists missing or unreadable sources.
 
+[Discovery and provider specification](tasks/catalogue.md#local-sources)
+
 ## Browse the catalogue
 
 - Search by name, description or path. Filter by tool type, editor or provider
@@ -23,6 +25,10 @@ manage skills from their cards.
   available. Click the source path to open the local file. MCP cards show the
   configuration format and the enabled state recorded in the file.
 - Use **Первые шаги** for help attaching a project or choosing an editor.
+
+Specifications for the [catalogue and gallery](tasks/catalogue.md#catalogue-layout),
+[file actions](tasks/catalogue.md#source-file-actions) and
+[first-run guide](tasks/catalogue.md#automatic-discovery-and-the-first-run-guide).
 
 ## Manage skills
 
@@ -48,3 +54,7 @@ manage skills from their cards.
   folder. Each copy has its own folder. The app reports name conflicts.
 - Use **Удалить скилл** to choose which `SKILL.md` definitions to move to the
   system Trash. For a shared file, the confirmation shows the affected editors.
+
+Specifications for [skill filters and update checks](tasks/catalogue.md#skill-filters-updates-and-source-links),
+[manual updates and copies](tasks/catalogue.md#apply-updates-and-copy-skills) and
+[automatic updates](tasks/skill-auto-update.md).
