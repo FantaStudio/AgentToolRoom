@@ -1987,6 +1987,10 @@ test('copies local skill packages to a personal provider and an attached project
   await expect(record(page, 'project-review')).toBeVisible();
   const details = await inspect(page, 'schema-review');
   const copy = details.getByRole('button', { name: 'Скопировать в провайдер' });
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+  });
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(400);
   await copy.press('Enter');
   const picker = page.getByRole('dialog', { name: 'Скопировать в провайдер' });
   const provider = picker.getByLabel('Провайдер');
@@ -1995,10 +1999,38 @@ test('copies local skill packages to a personal provider and an attached project
   await provider.press('ArrowDown');
   const providerList = page.getByRole('listbox', { name: 'Провайдер' });
   await expect(providerList).toBeVisible();
+  await expect(
+    providerList.getByRole('option', { selected: true }),
+  ).toBeFocused();
   await page.mouse.click(8, 8);
   await expect(providerList).toBeHidden();
   await expect(picker).toBeVisible();
-  await page.mouse.click(8, 8);
+  await expect(provider).toBeFocused();
+  await provider.press('ArrowDown');
+  await expect(
+    providerList.getByRole('option', { selected: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(provider).toBeFocused();
+  const copyBounds = await picker.boundingBox();
+  if (!copyBounds) throw new Error('Expected the copy window');
+  const backdropPoint = await page.evaluate(
+    ({ x, width, y, height }) => ({
+      x: x + width / 2,
+      y: (y + height + innerHeight) / 2,
+    }),
+    copyBounds,
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        ({ x, y }) =>
+          document.elementFromPoint(x, y)?.getAttribute('data-slot'),
+        backdropPoint,
+      ),
+    )
+    .toBe('skill-copy-backdrop');
+  await page.mouse.click(backdropPoint.x, backdropPoint.y);
   await expect(picker).toBeHidden();
   await expect(details).toBeVisible();
   await expect(copy).toBeFocused();
@@ -2018,10 +2050,6 @@ test('copies local skill packages to a personal provider and an attached project
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(provider).toHaveText('Cursor');
-  await desktop.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
-  });
-  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(400);
   const contained = await picker.evaluate((panel) => {
     const boundary = panel.getBoundingClientRect();
     return Array.from(panel.querySelectorAll('button')).every((control) => {

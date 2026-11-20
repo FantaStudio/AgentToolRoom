@@ -31,6 +31,8 @@ export function SkillCopyDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const providerField = useRef<HTMLButtonElement>(null);
+  const selectOpen = useRef(false);
+  const selectingAtPointerDown = useRef(false);
   const options: { id: string; label: string; target: SkillDestination }[] = [
     { id: 'home', label: 'Личная папка', target: { scope: 'home', provider } },
     ...projects.map((project) => ({
@@ -49,6 +51,10 @@ export function SkillCopyDialog({
       })),
   ];
   const selected = options.find(({ id }) => id === location);
+
+  function trackSelect(open: boolean) {
+    selectOpen.current = open;
+  }
 
   async function submit() {
     if (!selected || pending) return;
@@ -71,7 +77,16 @@ export function SkillCopyDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className={styles.removalOverlay} />
+        <Dialog.Overlay
+          className={styles.removalOverlay}
+          data-slot="skill-copy-backdrop"
+          onPointerDownCapture={() => {
+            selectingAtPointerDown.current = selectOpen.current;
+          }}
+          onClick={() => {
+            if (!pending && !selectingAtPointerDown.current) close();
+          }}
+        />
         <Dialog.Content
           className={[styles.removalDialog, styles.copySkillDialog].join(' ')}
           onOpenAutoFocus={(event) => {
@@ -100,6 +115,7 @@ export function SkillCopyDialog({
               value={provider}
               options={providerOptions}
               disabled={pending}
+              onOpenChange={trackSelect}
               onValueChange={(next) => {
                 if (!isProvider(next)) return;
                 setProvider(next);
@@ -112,6 +128,7 @@ export function SkillCopyDialog({
               value={location}
               options={options}
               disabled={pending}
+              onOpenChange={trackSelect}
               onValueChange={(next) => {
                 setLocation(next);
                 setError(null);

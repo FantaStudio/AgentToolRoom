@@ -28,6 +28,9 @@
 - Let Radix own click-away, focus and keyboard behavior. Render options
   and floating panels through a portal to fit the Electron viewport.
   Preserve existing form actions and data.
+- Handle the copy dialog's own backdrop explicitly. An interaction that
+  starts while a selection list is open belongs to the list. Once the list
+  is closed, clicking the backing surface of the idle dialog closes it.
 
 ## Acceptance scenarios
 
@@ -44,7 +47,8 @@
   400 px, outside dismissal, Escape focus return and continued access
   to the underlying library. Exercise the same actions for a select
   list inside Sources or Copy to provider.
-- **AC-04** Open the copy window. Click its backdrop and verify that
+- **AC-04** Open the copy window at 400 px. Click the bottom part of its
+  backdrop after dismissing the selection list and verify that
   the inspector stays open and focus returns to its copy action.
   Verify dismissal from an open nested list closes it first.
 

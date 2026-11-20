@@ -9,6 +9,7 @@ type Props = Readonly<{
   value: string;
   options: readonly { id: string; label: string }[];
   onValueChange: (value: string) => void;
+  onOpenChange?: (open: boolean) => void;
   placeholder?: string;
   disabled?: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
@@ -19,6 +20,7 @@ export function SelectField({
   value,
   options,
   onValueChange,
+  onOpenChange,
   placeholder,
   disabled = false,
   triggerRef,
@@ -31,6 +33,7 @@ export function SelectField({
         value={value}
         disabled={disabled}
         onValueChange={onValueChange}
+        onOpenChange={onOpenChange}
       >
         <Select.Trigger
           ref={triggerRef}
