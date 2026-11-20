@@ -9,7 +9,6 @@ export function readLaunchAtLogin(): LaunchAtLogin {
     const settings = app.getLoginItemSettings();
     if (platform === 'darwin') {
       if (settings.status === 'requires-approval') return 'requires-approval';
-      if (settings.status === 'not-found') return 'unavailable';
       return settings.status === 'enabled' ? 'enabled' : 'disabled';
     }
     return settings.openAtLogin && settings.executableWillLaunchAtLogin

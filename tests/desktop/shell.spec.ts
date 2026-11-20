@@ -879,7 +879,7 @@ test('reads and changes login startup with system approval and save feedback', a
 
   await desktop.evaluate(({ app, BrowserWindow }) => {
     Object.defineProperty(app, 'isPackaged', { value: true });
-    let state: Electron.LoginItemSettings['status'] = 'not-registered';
+    let state: Electron.LoginItemSettings['status'] = 'not-found';
     let enableRequests = 0;
     app.getLoginItemSettings = () => ({
       status: state,
