@@ -29,10 +29,51 @@
 }
 
 .category {
-  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
-  font-weight: 590;
+  font-weight: 650;
   text-align: end;
+}
+
+.category svg {
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+.categoryTone {
+  color: var(--category-ink, var(--muted-foreground));
+}
+
+.categoryTone[data-category='development'],
+.categoryTone[data-category='productivity'] {
+  --category-ink: #3f5782;
+}
+
+.categoryTone[data-category='data'] {
+  --category-ink: #26605b;
+}
+
+.categoryTone[data-category='design'] {
+  --category-ink: #744469;
+}
+
+.categoryTone[data-category='testing'] {
+  --category-ink: #536326;
+}
+
+.categoryTone[data-category='automation'] {
+  --category-ink: #825117;
+}
+
+.categoryTone[data-category='documentation'] {
+  --category-ink: #48556b;
+}
+
+.categoryTone[data-category='ai'] {
+  --category-ink: #59477e;
 }
 
 .results .publisher {

@@ -1,4 +1,4 @@
-import { LayoutGrid, Link2, Tags } from 'lucide-react';
+import { LayoutGrid, Link2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type {
   MarketBrowse,
@@ -13,6 +13,7 @@ import {
 import { Button, Tabs, TabsContent } from '../../../shared/ui/shadcn';
 import { marketCategories, marketFilters } from '../model/marketplaceView';
 import { useMarketplaceBrowse } from '../model/useMarketplaceBrowse';
+import { MarketCategoryIcon } from './MarketCategoryLabel';
 import { MarketInspector } from './MarketInspector';
 import type { MarketSelection } from './MarketInspector';
 import { MarketResults } from './MarketResults';
@@ -27,6 +28,11 @@ const typeOptions = marketFilters.map(({ id, label }) => ({
     ) : (
       <CatalogueKindIcon kind={id} />
     ),
+}));
+const categoryOptions = marketCategories.map(({ id, label }) => ({
+  id,
+  label,
+  icon: <MarketCategoryIcon category={id} />,
 }));
 
 export function MarketplacePage({
@@ -130,8 +136,8 @@ export function MarketplacePage({
             <CatalogueFilterMenu
               name="Категория"
               selected={category}
-              options={marketCategories}
-              icon={<Tags aria-hidden="true" />}
+              options={categoryOptions}
+              icon={<MarketCategoryIcon category={category} />}
               onSelect={(next) => {
                 setRequest((current) => ({
                   ...current,

@@ -717,7 +717,35 @@ test('shares catalogue controls and combines marketplace search, categories and 
   await types.getByRole('tab', { name: 'Скиллы', exact: true }).click();
   await chooseCategory('Инфографика и дизайн');
   await expect(count).toHaveText('Загружено 1 пакет');
-  await expect(results.getByText('Инфографика и дизайн')).toBeVisible();
+  const design = results.getByText('Инфографика и дизайн', { exact: true });
+  await expect(design).toBeVisible();
+  const designIcon = design.locator('svg[aria-hidden="true"]');
+  const ink = await designIcon.evaluate((icon) => {
+    if (!(icon instanceof SVGSVGElement)) return null;
+    const view = icon.viewBox.baseVal;
+    const art = icon.getBBox();
+    return {
+      width: icon.getBoundingClientRect().width,
+      color: getComputedStyle(icon).color,
+      fits:
+        art.x >= view.x + 1 &&
+        art.y >= view.y + 1 &&
+        art.x + art.width <= view.x + view.width - 1 &&
+        art.y + art.height <= view.y + view.height - 1,
+    };
+  });
+  expect(ink).toMatchObject({ width: 13, fits: true });
+  await category.click();
+  const designOption = page.getByRole('menuitemradio', {
+    name: 'Инфографика и дизайн',
+    exact: true,
+  });
+  await expect(designOption.locator('svg[data-category="design"]')).toHaveCSS(
+    'color',
+    ink?.color ?? '',
+  );
+  await page.keyboard.press('Escape');
+  await expect(category).toBeFocused();
   await expect(
     results.getByRole('heading', { name: 'infographic-studio' }),
   ).toBeVisible();

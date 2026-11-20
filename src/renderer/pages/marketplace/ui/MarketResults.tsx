@@ -11,7 +11,8 @@ import {
   CatalogueGallery,
 } from '../../../shared/ui/catalogue';
 import { Button } from '../../../shared/ui/shadcn';
-import { marketCategoryLabel, marketCount } from '../model/marketplaceView';
+import { marketCount } from '../model/marketplaceView';
+import { MarketCategoryLabel } from './MarketCategoryLabel';
 import styles from './MarketplacePage.module.css';
 
 type SelectItem = (item: MarketItem, trigger: HTMLButtonElement) => void;
@@ -31,11 +32,7 @@ function MarketplaceCard({
   return (
     <CatalogueCard
       kind={item.kind}
-      aside={
-        <span className={styles.category}>
-          {marketCategoryLabel(item.category)}
-        </span>
-      }
+      aside={<MarketCategoryLabel category={item.category} />}
       title={item.name}
       description={item.description ?? 'Описание не указано'}
       footer={

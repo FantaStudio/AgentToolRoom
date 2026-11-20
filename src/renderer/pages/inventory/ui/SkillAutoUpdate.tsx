@@ -46,6 +46,8 @@ export function SkillAutoUpdate({
   eligible,
 }: Readonly<{ reference: CatalogueFileRef; eligible: boolean }>) {
   const activity = useSkillAutoOverview()?.activity;
+  const finished =
+    activity?.stage.phase === 'finished' ? activity.source : null;
   const descriptionId = useId();
   const [status, setStatus] = useState<SkillAutoStatus>(null);
   const [saving, setSaving] = useState(false);
@@ -78,7 +80,7 @@ export function SkillAutoUpdate({
       active = false;
       window.clearInterval(timer);
     };
-  }, [id, eligible]);
+  }, [id, eligible, finished]);
 
   async function toggle(enabled: boolean) {
     if (!status || writing.current) return;

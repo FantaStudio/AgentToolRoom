@@ -69,6 +69,8 @@ the same application. Support discovery by topic as well as type and name.
   **Тестирование**, **DevOps и автоматизация**, **Документы и тексты**,
   **ИИ и агенты**, **Продуктивность** and **Без категории**. The category must
   work with text search, type tabs and successive pages.
+  Pair each localized category name with the same semantic icon and readable
+  tone on cards and in the category menu.
 
 ## Decisions and reasons
 

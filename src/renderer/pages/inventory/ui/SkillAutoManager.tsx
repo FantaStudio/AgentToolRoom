@@ -100,6 +100,8 @@ function AutoSubscription({
 export function SkillAutoManager() {
   const overview = useSkillAutoOverview();
   const activity = overview?.activity;
+  const finished =
+    activity?.stage.phase === 'finished' ? activity.source : null;
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<SkillAutoItem[] | null>(null);
   const [query, setQuery] = useState('');
@@ -136,7 +138,7 @@ export function SkillAutoManager() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [open]);
+  }, [open, finished]);
 
   async function change(
     item: SkillAutoItem,

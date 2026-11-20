@@ -12,7 +12,11 @@ import {
 } from '../shadcn';
 import styles from './CatalogueFilters.module.css';
 
-type Choice<Id extends string> = Readonly<{ id: Id; label: string }>;
+type Choice<Id extends string> = Readonly<{
+  id: Id;
+  label: string;
+  icon?: ReactNode;
+}>;
 
 type Props<Id extends string> = Readonly<{
   name: string;
@@ -62,8 +66,9 @@ export function CatalogueFilterMenu<Id extends string>({
             if (choice) onSelect(choice.id);
           }}
         >
-          {options.map(({ id, label }) => (
+          {options.map(({ id, label, icon: optionIcon }) => (
             <DropdownMenuRadioItem key={id} value={id}>
+              {optionIcon}
               {label}
             </DropdownMenuRadioItem>
           ))}

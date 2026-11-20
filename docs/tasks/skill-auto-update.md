@@ -36,6 +36,7 @@ follow an automatic run from a bottom activity bar, as with downloads in Steam.
   indeterminate progress. Download and application count verified files and
   processed folders, respectively. Show the outcome briefly after the run.
   Provide access to active progress from the manager and the skill inspector.
+  Refresh their saved outcomes when the scheduler completes a run.
   Manual checks and updates retain their own feedback.
 - **R9** Show the next scheduled check for enabled subscriptions when known.
   A due subscription shows that a check is pending. Keep the existing interval
