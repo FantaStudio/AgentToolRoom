@@ -42,12 +42,15 @@ const gitRefSchema = z
     z.refine(safeGitPath),
   );
 
-export const skillRevisionSchema = z.strictObject({
+export const gitSkillSourceFields = {
   repository: repositorySchema,
-  kind: z.enum(['tree', 'commit']),
-  hash: gitShaSchema,
   path: skillPathSchema,
   ref: z.nullable(gitRefSchema),
+};
+export const skillRevisionSchema = z.strictObject({
+  ...gitSkillSourceFields,
+  kind: z.enum(['tree', 'commit']),
+  hash: gitShaSchema,
 });
 
 export const skillProvenanceSchema = z.discriminatedUnion('origin', [

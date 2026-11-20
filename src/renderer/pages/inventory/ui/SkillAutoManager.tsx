@@ -1,3 +1,4 @@
+import { Clock3 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SkillAutoItem } from '../../../../contracts/skill-auto';
 import { listSkillAutoUpdates, setSkillAutoUpdate } from '../../../shared/api';
@@ -15,12 +16,6 @@ import {
 import styles from './InventoryPage.module.css';
 import { autoUpdateScope, SkillAutoOutcome } from './SkillAutoUpdate';
 
-type Props = Readonly<{
-  open: boolean;
-  onClose: () => void;
-  restoreFocus: () => void;
-}>;
-
 function emptyMessage(query: string, enabledOnly: boolean) {
   if (query) return 'Скиллы не найдены.';
   return enabledOnly
@@ -28,7 +23,74 @@ function emptyMessage(query: string, enabledOnly: boolean) {
     : 'Нет скиллов с записанной версией GitHub.';
 }
 
-export function SkillAutoManager({ open, onClose, restoreFocus }: Props) {
+function displayKey({ name, repository }: SkillAutoItem) {
+  return `${name.toLowerCase()}\0${repository.toLowerCase()}`;
+}
+
+function matchingLabels(items: SkillAutoItem[]) {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const item of items) {
+    const key = displayKey(item);
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  return repeated;
+}
+
+function AutoSubscription({
+  item,
+  repeated,
+  pending,
+  onChange,
+}: Readonly<{
+  item: SkillAutoItem;
+  repeated: boolean;
+  pending: string | null;
+  onChange: (item: SkillAutoItem, control: HTMLButtonElement | null) => void;
+}>) {
+  const sourceLabel = repeated
+    ? `${item.repository}/${item.path} (${item.ref ?? 'HEAD'})`
+    : item.repository;
+  const control = useRef<HTMLButtonElement>(null);
+
+  return (
+    <li>
+      <div className={styles.autoRow}>
+        <div>
+          <label htmlFor={`auto-${item.source}`}>
+            <strong>{item.name}</strong>
+          </label>
+          <code>{sourceLabel}</code>
+        </div>
+        <Switch
+          ref={control}
+          id={`auto-${item.source}`}
+          aria-label={`Автообновление для ${item.name}, ${sourceLabel}`}
+          aria-busy={pending === item.source}
+          aria-disabled={pending !== null}
+          checked={item.enabled}
+          onCheckedChange={() => {
+            onChange(item, control.current);
+          }}
+        />
+      </div>
+      {item.enabled && (
+        <div className={styles.skillAutoResult}>
+          <span>
+            {item.locations
+              ? `Связанные папки (${String(item.locations)})`
+              : 'Установки не найдены'}
+          </span>
+          <SkillAutoOutcome lastRun={item.lastRun} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function SkillAutoManager() {
+  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<SkillAutoItem[] | null>(null);
   const [query, setQuery] = useState('');
   const [enabledOnly, setEnabledOnly] = useState(false);
@@ -36,6 +98,7 @@ export function SkillAutoManager({ open, onClose, restoreFocus }: Props) {
   const [readFailed, setReadFailed] = useState(false);
   const [writeFailed, setWriteFailed] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
   const saving = useRef(false);
   const generation = useRef(0);
 
@@ -102,11 +165,14 @@ export function SkillAutoManager({ open, onClose, restoreFocus }: Props) {
 
   const filter = query.trim().toLowerCase();
   const enabledCount = items?.filter(({ enabled }) => enabled).length;
+  const repeated = matchingLabels(items ?? []);
   const shown = items
     ?.filter(
-      ({ enabled, name, repository }) =>
+      ({ enabled, name, repository, path, ref }) =>
         (enabled || !enabledOnly) &&
-        `${name} ${repository}`.toLowerCase().includes(filter),
+        `${name} ${repository}/${path} ${ref ?? ''}`
+          .toLowerCase()
+          .includes(filter),
     )
     .sort(
       (a, b) =>
@@ -115,12 +181,20 @@ export function SkillAutoManager({ open, onClose, restoreFocus }: Props) {
     );
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-    >
+    <Sheet open={open} onOpenChange={setOpen}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className={styles.sourcesButton}
+        ref={launcher}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <Clock3 aria-hidden="true" /> Автообновления
+      </Button>
       <SheetContent
         className={[styles.inspector, styles.autoManager].join(' ')}
         showCloseButton={false}
@@ -130,7 +204,7 @@ export function SkillAutoManager({ open, onClose, restoreFocus }: Props) {
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          restoreFocus();
+          launcher.current?.focus({ preventScroll: true });
         }}
       >
         <SheetHeader className={styles.sourceHeading}>
@@ -180,47 +254,22 @@ export function SkillAutoManager({ open, onClose, restoreFocus }: Props) {
               Не удалось применить настройку. Список обновится автоматически.
             </p>
           )}
-          {!shown && !readFailed && <p role="status">Загружаем скиллы…</p>}
+          {!shown && !readFailed && <output>Загружаем скиллы…</output>}
           {shown?.length === 0 && (
-            <p role="status">{emptyMessage(filter, enabledOnly)}</p>
+            <output>{emptyMessage(filter, enabledOnly)}</output>
           )}
           {shown && shown.length > 0 && (
             <ul>
               {shown.map((item) => (
-                <li key={item.source}>
-                  <div className={styles.autoRow}>
-                    <div>
-                      <label htmlFor={`auto-${item.source}`}>
-                        <strong>{item.name}</strong>
-                      </label>
-                      <code>{item.repository}</code>
-                    </div>
-                    <Switch
-                      id={`auto-${item.source}`}
-                      aria-label={`Автообновление для ${item.name}`}
-                      aria-busy={pending === item.source}
-                      aria-disabled={pending !== null}
-                      checked={item.enabled}
-                      onCheckedChange={() => {
-                        const focused = document.activeElement;
-                        void change(
-                          item,
-                          focused instanceof HTMLButtonElement ? focused : null,
-                        );
-                      }}
-                    />
-                  </div>
-                  {item.enabled && (
-                    <div className={styles.skillAutoResult}>
-                      <span>
-                        {item.locations
-                          ? `Связанные папки (${String(item.locations)})`
-                          : 'Установки не найдены'}
-                      </span>
-                      <SkillAutoOutcome lastRun={item.lastRun} />
-                    </div>
-                  )}
-                </li>
+                <AutoSubscription
+                  key={item.source}
+                  item={item}
+                  repeated={repeated.has(displayKey(item))}
+                  pending={pending}
+                  onChange={(next, control) => {
+                    void change(next, control);
+                  }}
+                />
               ))}
             </ul>
           )}

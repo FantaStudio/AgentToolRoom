@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, hash } from 'node:crypto';
 import { lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { mapLimited } from '../local-files/concurrency';
@@ -203,10 +203,9 @@ export function installedContentHash(files: readonly SkillFile[]) {
 }
 
 export function gitBlobHash(bytes: Buffer) {
-  return createHash('sha1')
-    .update(`blob ${String(bytes.length)}\0`)
-    .update(bytes)
-    .digest('hex');
+  // GitHub supplies SHA-1 object IDs for the upstream comparison.
+  const header = Buffer.from(`blob ${String(bytes.length)}\0`);
+  return hash('sha1', Buffer.concat([header, bytes]));
 }
 
 type SkillBlob = Pick<SkillFile, 'relative' | 'executable'> & { sha: string };
@@ -223,7 +222,7 @@ export function skillBlobFingerprint(files: readonly SkillBlob[]) {
   return digest.digest('hex');
 }
 
-export function skillPackageFingerprint(files: readonly SkillFile[]) {
+export function skillGitFingerprint(files: readonly SkillFile[]) {
   return skillBlobFingerprint(
     files.map(({ relative, executable, bytes }) => ({
       relative,
@@ -231,6 +230,20 @@ export function skillPackageFingerprint(files: readonly SkillFile[]) {
       sha: gitBlobHash(bytes),
     })),
   );
+}
+
+export function skillPackageFingerprint(files: readonly SkillFile[]) {
+  const digest = createHash('sha256');
+  const ordered = [...files].sort((a, b) =>
+    Buffer.compare(Buffer.from(a.relative), Buffer.from(b.relative)),
+  );
+  for (const { relative, bytes, executable } of ordered) {
+    const mode = executable && process.platform !== 'win32' ? 'x' : '-';
+    digest
+      .update(`${relative}\0${mode}${String(bytes.length)}\0`)
+      .update(bytes);
+  }
+  return digest.digest('hex');
 }
 
 export async function currentRevision(file: string) {

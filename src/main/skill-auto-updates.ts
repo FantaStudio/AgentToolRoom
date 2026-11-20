@@ -26,6 +26,7 @@ import {
 import {
   hasSkillName,
   readSkillPackage,
+  skillGitFingerprint,
   skillPackageFingerprint,
 } from './skill-package';
 import type { SkillFile } from './skill-package';
@@ -61,6 +62,7 @@ type Prepared = {
   entry: CatalogueEntry;
   file: string;
   record: TrackedSkillFolder;
+  gitFingerprint: string;
 };
 type GroupRun = {
   state: SkillAutoRun['state'];
@@ -114,13 +116,8 @@ function advancedRevision(
   };
 }
 
-async function fingerprint(file: string, entry: CatalogueEntry) {
-  const files = await readSkillPackage(
-    path.dirname(file),
-    entry.sourceRevision,
-    true,
-  );
-  return skillPackageFingerprint(files);
+function readEntryPackage(file: string, entry: CatalogueEntry) {
+  return readSkillPackage(path.dirname(file), entry.sourceRevision, true);
 }
 
 function summarize(updated: number, skipped: number): SkillAutoRun['state'] {
@@ -178,21 +175,27 @@ export class SkillAutoUpdates {
 
   async list(): Promise<SkillAutoItem[]> {
     const [snapshot, state] = await Promise.all([
-      this.catalogue.read(),
+      this.catalogue.read().catch(() => null),
       this.store.read(),
     ]);
     const rows = new Map<string, SkillAutoItem>();
-    for (const [source, { name, repository }] of Object.entries(
-      state.subscriptions,
-    )) {
+    for (const [
+      source,
+      { name, repository, path: upstream, ref },
+    ] of Object.entries(state.subscriptions)) {
       rows.set(source, {
         ...groupStatus(state, source, 0),
         name,
         repository,
+        path: upstream,
+        ref,
         reference: null,
       });
     }
-    for (const [source, targets] of skillGroups(snapshot.entries, state)) {
+    for (const [source, targets] of skillGroups(
+      snapshot?.entries ?? [],
+      state,
+    )) {
       const values = [...targets.values()];
       const first =
         values.find(({ entry }) => entry.skill?.origin === 'installed') ??
@@ -203,6 +206,8 @@ export class SkillAutoUpdates {
         ...groupStatus(state, source, targets.size),
         name: entry.name,
         repository: revision.repository,
+        path: revision.path,
+        ref: revision.ref,
         reference: { id: entry.id, sourceRevision: entry.sourceRevision },
       });
     }
@@ -287,6 +292,8 @@ export class SkillAutoUpdates {
       next.subscriptions[key] = {
         name: entry.name,
         repository: revision.repository,
+        path: revision.path,
+        ref: revision.ref,
         nextCheck: 0,
         lastRun: null,
       };
@@ -334,7 +341,9 @@ export class SkillAutoUpdates {
         const file = await currentFile(entry, this.home);
         if (!file) return null;
         try {
-          const checksum = await fingerprint(file, entry);
+          const checksum = skillPackageFingerprint(
+            await readEntryPackage(file, entry),
+          );
           const observed = matching.get(checksum);
           if (!observed) return null;
           const record: TrackedSkillFolder = {
@@ -357,7 +366,8 @@ export class SkillAutoUpdates {
       const file = await currentFile(entry, this.home);
       if (!file) return null;
       try {
-        const checksum = await fingerprint(file, entry);
+        const bundle = await readEntryPackage(file, entry);
+        const checksum = skillPackageFingerprint(bundle);
         const previous = state.folders[entry.sourcePath];
         if (previous && previous.fingerprint !== checksum) return null;
         const record: TrackedSkillFolder = {
@@ -366,7 +376,12 @@ export class SkillAutoUpdates {
           revision,
           fingerprint: checksum,
         };
-        return { entry, file, record };
+        return {
+          entry,
+          file,
+          record,
+          gitFingerprint: skillGitFingerprint(bundle),
+        };
       } catch {
         return null;
       }
@@ -483,7 +498,7 @@ export class SkillAutoUpdates {
 
   private async apply(
     key: string,
-    { entry, file, record }: Prepared,
+    { entry, file, record, gitFingerprint }: Prepared,
     latest: SkillVersion,
     checksum: string,
     signal: AbortSignal,
@@ -493,7 +508,7 @@ export class SkillAutoUpdates {
     const before = latest.baselines.get(revisionKey(record.revision));
     if (before?.hash === latest.folderHash)
       return record.fingerprint === checksum ? 'current' : 'skipped';
-    if (before?.fingerprint !== record.fingerprint) return 'skipped';
+    if (before?.fingerprint !== gitFingerprint) return 'skipped';
     if (record.fingerprint === checksum) return 'current';
     const install = entry.skill?.origin === 'installed' ? entry.skill : null;
     const lock = install
@@ -512,7 +527,8 @@ export class SkillAutoUpdates {
           (await hasInstallerRecord(this.home, path.dirname(file)))
         )
           return false;
-        if ((await fingerprint(file, entry)) !== record.fingerprint)
+        const currentFiles = await readEntryPackage(file, entry);
+        if (skillPackageFingerprint(currentFiles) !== record.fingerprint)
           return false;
         const { entries } = await this.catalogue.read();
         const current = entries.find(

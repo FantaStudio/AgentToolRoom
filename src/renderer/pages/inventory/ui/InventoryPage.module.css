@@ -533,6 +533,7 @@
 
 .inspector.autoManager[data-slot='sheet-content'] {
   gap: 16px;
+  overflow: hidden;
 }
 
 .autoFilters {
@@ -546,13 +547,18 @@
 }
 
 .autoResults {
-  min-block-size: 140px;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   color: var(--muted-foreground);
 }
 
 .autoResults li {
   display: grid;
   gap: 7px;
+  padding-inline: 3px;
   padding-block: 10px;
   border-block-start: 1px solid var(--border);
 }

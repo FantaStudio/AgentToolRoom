@@ -107,6 +107,8 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
       state.subscriptions[key] = {
         name,
         repository,
+        path: upstream,
+        ref: null,
         nextCheck: startedAt - 1,
         lastRun: null,
       };
@@ -120,6 +122,8 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
     expect((await reopenedStore.read()).subscriptions[key]).toEqual({
       name,
       repository,
+      path: upstream,
+      ref: null,
       nextCheck: nextDay,
       lastRun: { state: 'current', at: '2026-11-20T12:00:00.000Z' },
     });

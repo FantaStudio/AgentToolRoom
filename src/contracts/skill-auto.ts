@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 import { catalogueFileRefSchema } from './catalogue';
-import { repositorySchema, skillIdSchema } from './skill-management';
+import { gitSkillSourceFields, skillIdSchema } from './skill-management';
 
 export const skillAutoRunSchema = z.strictObject({
   at: z.iso.datetime(),
@@ -8,8 +8,8 @@ export const skillAutoRunSchema = z.strictObject({
 });
 
 export const skillAutoSourceFields = {
+  ...gitSkillSourceFields,
   name: z.string().check(z.minLength(1), z.maxLength(256)),
-  repository: repositorySchema,
 };
 const statusFields = {
   source: skillIdSchema,

@@ -155,10 +155,13 @@ function registerIpc(origin: string) {
     automation,
   );
   void automation.start();
-  app.once('before-quit', (event) => {
+  let drainingAutoUpdates = false;
+  app.on('before-quit', (event) => {
     const pending = automation.stop();
     if (!pending) return;
     event.preventDefault();
+    if (drainingAutoUpdates) return;
+    drainingAutoUpdates = true;
     void pending.then(() => {
       app.quit();
     });
