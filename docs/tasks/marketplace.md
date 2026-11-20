@@ -85,8 +85,10 @@ the same application. Support discovery by topic as well as type and name.
 - **R14** Show which sources failed to respond or hit a request limit.
   Keep successful results and their continuation. Retrying a continuation
   must preserve the current cards and cursor until all sources in that
-  page respond. Keep retries scoped to the active query and filters. Cache
-  repeated public metadata reads and respect published backoff signals.
+  page respond, retaining already fetched parts of that page. Keep retries
+  scoped to the active query and filters. Cache repeated public metadata
+  reads and respect published backoff and rate-limit reset signals. Continue
+  finite listings against the response that produced their first page.
 - **R15** Reuse the verified GitHub installer for public skills and supported
   standalone agents. Use provider setup or package pages for host-managed
   Claude, Codex, Copilot, Cursor and Gemini plugins and ClawHub skills.

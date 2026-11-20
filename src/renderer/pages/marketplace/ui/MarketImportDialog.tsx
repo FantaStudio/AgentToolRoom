@@ -3,9 +3,10 @@ import { Dialog } from 'radix-ui';
 import { useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import type { MarketReference } from '../../../../contracts/marketplace';
+import { skillWebSourceSchema } from '../../../../contracts/skill-management';
 import { Button, Input } from '../../../shared/ui/shadcn';
 import { resolutionMessages } from '../model/marketplaceView';
-import { MarketPackageSelection } from './MarketInspector';
+import { MarketPackageSelection } from './MarketPackageSelection';
 import styles from './MarketplacePage.module.css';
 
 export function MarketImportDialog({
@@ -37,18 +38,13 @@ export function MarketImportDialog({
     event.preventDefault();
     if (working) return;
     const url = URL.parse(address.trim());
-    if (
-      url?.origin !== 'https://github.com' ||
-      url.search ||
-      url.hash ||
-      url.username ||
-      url.password
-    ) {
+    const addressResult = skillWebSourceSchema.safeParse(url?.href);
+    if (url?.origin !== 'https://github.com' || !addressResult.success) {
       setInvalid(true);
       input.current?.focus();
       return;
     }
-    setReference({ type: 'url', url: url.href });
+    setReference({ type: 'url', url: addressResult.data });
   }
 
   return (
@@ -77,6 +73,7 @@ export function MarketImportDialog({
             if (navigating.current) {
               event.preventDefault();
               navigating.current = false;
+              onLibrary();
             }
           }}
         >
@@ -110,7 +107,7 @@ export function MarketImportDialog({
               disabled={working}
               autoComplete="off"
               value={address}
-              placeholder="https://github.com/owner/repository"
+              placeholder="https://github.com/…"
               aria-invalid={invalid}
               aria-describedby={invalid ? 'market-import-error' : undefined}
               onChange={(event) => {
@@ -139,7 +136,6 @@ export function MarketImportDialog({
               onLibrary={() => {
                 navigating.current = true;
                 changeOpen(false);
-                onLibrary();
               }}
             />
           )}

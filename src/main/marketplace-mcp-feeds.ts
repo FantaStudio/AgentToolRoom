@@ -63,7 +63,13 @@ function registryListing(source: Registry, row: unknown): MarketListing | null {
   const { name, title, description, version, repository, websiteUrl, remotes } =
     parsed.data.server;
   const publishedVersion = marketText(version, 256);
-  if (!name.trim() || name.length > 256 || !publishedVersion) return null;
+  if (
+    !name.trim() ||
+    name.length > 256 ||
+    !name.isWellFormed() ||
+    !publishedVersion
+  )
+    return null;
   const repo = skillWebSourceSchema.safeParse(repository?.url);
   const website = skillWebSourceSchema.safeParse(websiteUrl);
   const packageUrl =

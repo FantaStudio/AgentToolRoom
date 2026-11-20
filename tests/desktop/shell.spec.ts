@@ -593,6 +593,17 @@ test('installs marketplace packages into confirmed providers and keeps library c
   const importer = page.getByRole('dialog', { name: 'Добавить по ссылке' });
   const input = importer.getByLabel('Публичная ссылка GitHub');
   await expect(input).toBeFocused();
+  for (const invalid of [
+    'https://github.com/fixture/release-tools?',
+    'blob:https://github.com/fixture/release-tools',
+  ]) {
+    await input.fill(invalid);
+    await importer.getByRole('button', { name: 'Найти пакет' }).click();
+    await expect(importer.getByRole('alert')).toContainText(
+      'Укажите публичный репозиторий GitHub',
+    );
+    await expect(input).toBeFocused();
+  }
   await input.fill('https://github.com/fixture/release-tools');
   await importer.getByRole('button', { name: 'Найти пакет' }).click();
   const packageChoice = importer.getByLabel('Пакет в репозитории');
@@ -627,7 +638,12 @@ test('installs marketplace packages into confirmed providers and keeps library c
     readFile(path.join(project, '.agents/skills/release-helper/SKILL.md')),
   ).rejects.toMatchObject({ code: 'ENOENT' });
   expect(await readFile(imported, 'utf8')).toContain('test-guide');
-  await importer.getByRole('button', { name: 'Закрыть' }).click();
+  await importer
+    .getByRole('button', { name: 'В библиотеку', exact: true })
+    .click();
+  await expect(importer).toBeHidden();
+  await expect(library).toBeFocused();
+  await market.click();
 
   await page.getByRole('tab', { name: 'MCP', exact: true }).click();
   await marketSearch(page, 'remote');
@@ -1105,6 +1121,20 @@ test('opens link import without reflow and restores focus on dismissal', async (
       BrowserWindow.getAllWindows().at(0)?.setSize(width, 600);
     }, width);
     await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+    await expect
+      .poll(() =>
+        gallery.evaluate((element) => {
+          const panel = element.closest('main');
+          if (!panel) return Infinity;
+          const style = getComputedStyle(panel);
+          const available =
+            panel.clientWidth -
+            Number.parseFloat(style.paddingLeft) -
+            Number.parseFloat(style.paddingRight);
+          return Math.abs(available - element.getBoundingClientRect().width);
+        }),
+      )
+      .toBeLessThan(0.1);
     const before = await gallery.boundingBox();
     await link.press('Enter');
     await expect(dialog).toBeInViewport({ ratio: 1 });

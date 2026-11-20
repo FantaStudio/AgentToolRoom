@@ -61,6 +61,13 @@ function retryAfterMs(response: Response) {
   return Number.isSafeInteger(delay) ? Math.max(0, delay) : undefined;
 }
 
+function rateLimitResetMs(response: Response) {
+  const value = response.headers.get('x-ratelimit-reset');
+  if (!value || !/^\d+$/u.test(value)) return undefined;
+  const reset = Number(value) * 1000 - Date.now();
+  return Number.isSafeInteger(reset) ? Math.max(0, reset) : undefined;
+}
+
 async function responseBytes(response: Response, maximum: number) {
   if (!response.body) throw new InvalidSkillPackage();
   const parts: Uint8Array[] = [];
@@ -90,12 +97,16 @@ async function publicRequest(
     signal,
   });
   if (response.ok) return { bytes: await responseBytes(response, maximum) };
+  const github =
+    url.hostname === 'api.github.com' || url.hostname === 'api.mcp.github.com';
+  const exhausted = response.headers.get('x-ratelimit-remaining') === '0';
+  const retry = retryAfterMs(response);
+  const reset = github && exhausted ? rateLimitResetMs(response) : undefined;
+  const delay = reset === undefined ? retry : Math.max(retry ?? 0, reset);
   const rateLimited =
     response.status === 429 ||
-    (response.status === 403 &&
-      response.headers.get('x-ratelimit-remaining') === '0');
+    (response.status === 403 && (exhausted || (github && retry !== undefined)));
   await response.body?.cancel();
-  const delay = retryAfterMs(response);
   return {
     state: rateLimited ? 'rate-limited' : 'unavailable',
     ...(delay === undefined ? {} : { retryAfterMs: delay }),

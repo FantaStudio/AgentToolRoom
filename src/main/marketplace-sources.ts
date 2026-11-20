@@ -10,6 +10,7 @@ import { uniqueListings } from './marketplace-feed';
 import type {
   FeedPage,
   FeedReader,
+  FeedRequest,
   MarketListing,
   PublicRead,
 } from './marketplace-feed';
@@ -29,8 +30,23 @@ import { readPublicJson } from './skill-updates';
 import type { PublicJsonResult } from './skill-updates';
 
 type Failures = MarketBrowseResult['failures'];
-type Feed = { kind: MarketKind; source: MarketFeed; cursor: string | null };
-type Continuation = { scope: string; feeds: Feed[]; total: number | null };
+type SourceDocument = {
+  url: string;
+  result: Extract<PublicJsonResult, { value: unknown }>;
+};
+type Feed = {
+  kind: MarketKind;
+  source: MarketFeed;
+  cursor: string | null;
+  document?: SourceDocument;
+};
+type ReadPage = { feed: Feed; page: FeedPage };
+type Continuation = {
+  scope: string;
+  feeds: Feed[];
+  total: number | null;
+  completed: Map<Feed, ReadPage>;
+};
 type BrowsePage = Omit<MarketBrowseResult, 'items'> & {
   listings: MarketListing[];
 };
@@ -87,7 +103,7 @@ function retain<T>(
 
 type CacheEntry = { expires: number; result: Promise<PublicJsonResult> };
 
-function combinePages(pages: readonly { feed: Feed; page: FeedPage }[]) {
+function combinePages(pages: readonly ReadPage[]) {
   const failures = new Map<MarketFeed, Failures[number]>();
   const listings: MarketListing[] = [];
   const remaining: Feed[] = [];
@@ -130,19 +146,13 @@ export class MarketplaceDiscovery {
     const preview = kind === 'all' && source === 'all';
     const limit = preview ? 4 : Math.min(30, Math.floor(120 / selected.length));
     const pages = await Promise.all(
-      feeds.map(async (feed) => {
-        const read =
-          feed.kind === 'plugin' && feed.source === 'copilot'
-            ? readCopilotPlugins
-            : readers[feed.source];
-        const page = await read(this.read, {
-          query,
-          category,
-          cursor: feed.cursor,
-          limit,
-        });
-        return { feed, page };
-      }),
+      feeds.map((feed) =>
+        this.readPage(
+          feed,
+          { query, category, cursor: feed.cursor, limit },
+          continuation,
+        ),
+      ),
     );
 
     const combined = combinePages(pages);
@@ -153,7 +163,13 @@ export class MarketplaceDiscovery {
     if (!preview && !failures.length)
       total = continuation ? continuation.total : combined.total;
     const next = !preview && remaining.length ? randomUUID() : null;
-    if (next) retain(this.pages, next, { scope, feeds: remaining, total }, 128);
+    if (next)
+      retain(
+        this.pages,
+        next,
+        { scope, feeds: remaining, total, completed: new Map() },
+        128,
+      );
     return {
       state: failures.length ? 'partial' : 'ready',
       listings: uniqueListings(listings),
@@ -161,6 +177,37 @@ export class MarketplaceDiscovery {
       cursor: next,
       total,
     };
+  }
+
+  private async readPage(
+    feed: Feed,
+    request: FeedRequest,
+    continuation: Continuation | undefined,
+  ): Promise<ReadPage> {
+    const completed = continuation?.completed.get(feed);
+    if (completed) return completed;
+    const reader =
+      feed.kind === 'plugin' && feed.source === 'copilot'
+        ? readCopilotPlugins
+        : readers[feed.source];
+    let document = feed.document;
+    const scopedRead: PublicRead = async (url, policy) => {
+      if (document?.url === url.href) return document.result;
+      const result = await this.read(url, policy);
+      if (
+        (policy === 'document' || feed.source === 'skills') &&
+        'value' in result
+      ) {
+        document = { url: url.href, result };
+      }
+      return result;
+    };
+    const page = await reader(scopedRead, request).catch((): FeedPage => ({
+      state: 'unavailable',
+    }));
+    const readPage = { feed: document ? { ...feed, document } : feed, page };
+    if (page.state === 'ready') continuation?.completed.set(feed, readPage);
+    return readPage;
   }
 
   private readonly read: PublicRead = (url, cache) => {
@@ -176,11 +223,9 @@ export class MarketplaceDiscovery {
         const delay =
           response.retryAfterMs ??
           (response.state === 'rate-limited' ? 60_000 : 0);
-        if (delay > 0)
-          this.backoff.set(url.origin, {
-            until: Date.now() + delay,
-            state: response.state,
-          });
+        const until = Date.now() + delay;
+        if (delay > 0 && until > (this.backoff.get(url.origin)?.until ?? 0))
+          this.backoff.set(url.origin, { until, state: response.state });
       }
       return response;
     });

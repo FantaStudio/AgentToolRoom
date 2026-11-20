@@ -51,11 +51,12 @@ afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
-it('keeps plugin pages consistent when a manifest becomes unavailable or recovers', async () => {
+it('keeps plugin pages pinned while fresh searches see manifest changes', async () => {
   const marketplace = new MarketplaceDiscovery();
   const start = Date.now();
   const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
   let copilotAvailable = false;
+  let deletedCodexRows = 0;
   jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     if (!(input instanceof URL)) throw new Error('Expected absolute URL');
     const copilot = input.pathname.includes('/github/awesome-copilot/');
@@ -65,8 +66,9 @@ it('keeps plugin pages consistent when a manifest becomes unavailable or recover
       return Promise.resolve(Response.json({ plugins: [] }));
     if (copilot && !copilotAvailable)
       return Promise.resolve(new Response(null, { status: 503 }));
-    const plugins = Array.from({ length: 40 }, (_, i) => ({
-      name: `${copilot ? 'a' : 'z'}-${String(i).padStart(2, '0')}`,
+    const startRow = copilot ? 0 : deletedCodexRows;
+    const plugins = Array.from({ length: 40 - startRow }, (_, i) => ({
+      name: `${copilot ? 'a' : 'z'}-${String(i + startRow).padStart(2, '0')}`,
       source: './plugins/sample',
     }));
     return Promise.resolve(Response.json({ plugins }));
@@ -110,14 +112,8 @@ it('keeps plugin pages consistent when a manifest becomes unavailable or recover
 
   const continuation = { ...request, cursor: complete.cursor };
   copilotAvailable = false;
+  deletedCodexRows = 1;
   clock.mockReturnValue(start + 301_000);
-  await expect(marketplace.browse(continuation)).resolves.toMatchObject({
-    state: 'unavailable',
-    listings: [],
-    total: null,
-    failures: [{ source: 'copilot', state: 'unavailable' }],
-  });
-  copilotAvailable = true;
   const next = await marketplace.browse(continuation);
   expect(next).toMatchObject({
     state: 'ready',
@@ -127,6 +123,12 @@ it('keeps plugin pages consistent when a manifest becomes unavailable or recover
   });
   expect(next.listings.map(({ item }) => item.name)).toContain('a-17');
   expect(next.listings.map(({ item }) => item.name)).toContain('z-17');
+  const updated = await marketplace.browse(request);
+  expect(updated).toMatchObject({
+    state: 'partial',
+    failures: [{ source: 'copilot', state: 'unavailable' }],
+  });
+  expect(updated.listings[0]?.item.name).toBe('z-01');
   await expect(
     marketplace.browse({ ...continuation, query: 'changed' }),
   ).resolves.toMatchObject({ state: 'unavailable', listings: [] });
@@ -179,6 +181,113 @@ it('reuses in-flight searches and backs off a rate-limited public origin', async
   await expect(marketplace.browse(input)).resolves.toMatchObject({
     state: 'ready',
   });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('retains successful registry pages while retrying only the failed feed', async () => {
+  const marketplace = new MarketplaceDiscovery();
+  const attempts = new Map<string, number>();
+  jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    if (!(input instanceof URL)) throw new Error('Expected absolute URL');
+    const { hostname, searchParams } = input;
+    if (!searchParams.has('cursor'))
+      return Promise.resolve(
+        Response.json({ servers: [], metadata: { nextCursor: 'page-2' } }),
+      );
+    const attempt = (attempts.get(hostname) ?? 0) + 1;
+    attempts.set(hostname, attempt);
+    const github = hostname === 'api.mcp.github.com';
+    if (github ? attempt === 1 : attempt > 1)
+      return Promise.resolve(new Response(null, { status: 503 }));
+    return Promise.resolve(
+      Response.json({
+        servers: [
+          {
+            server: {
+              name: 'test/\ud800',
+              version: '1.0',
+              description: 'Invalid name',
+            },
+          },
+          {
+            server: {
+              name: `test/${hostname}`,
+              version: '1.0',
+              description: 'Fixture',
+            },
+          },
+        ],
+        metadata: {},
+      }),
+    );
+  });
+  const input = {
+    kind: 'mcp',
+    source: 'all',
+    query: '',
+    category: 'all',
+    cursor: null,
+  } as const;
+  const initial = await marketplace.browse(input);
+  expect(initial.cursor).not.toBeNull();
+  const next = { ...input, cursor: initial.cursor };
+  await expect(marketplace.browse(next)).resolves.toMatchObject({
+    state: 'unavailable',
+    listings: [],
+    failures: [{ source: 'github-mcp', state: 'unavailable' }],
+  });
+  const recovered = await marketplace.browse(next);
+  expect(recovered).toMatchObject({
+    state: 'ready',
+    failures: [],
+    cursor: null,
+  });
+  expect(recovered.listings.map(({ item }) => item.source)).toEqual([
+    'registry',
+    'github-mcp',
+  ]);
+  expect(attempts.get('registry.modelcontextprotocol.io')).toBe(1);
+  expect(attempts.get('api.mcp.github.com')).toBe(2);
+});
+
+it('observes GitHub primary and secondary limits for the same origin', async () => {
+  const marketplace = new MarketplaceDiscovery();
+  const start = Math.floor(Date.now() / 1000) * 1000;
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((input) => {
+      if (!(input instanceof URL)) throw new Error('Expected absolute URL');
+      return Promise.resolve(
+        new Response(null, {
+          status: 403,
+          headers: input.pathname.includes('/github/awesome-copilot/')
+            ? {
+                'X-RateLimit-Remaining': '0',
+                'X-RateLimit-Reset': String(start / 1000 + 300),
+              }
+            : { 'X-RateLimit-Remaining': '10', 'Retry-After': '2' },
+        }),
+      );
+    });
+  const input = {
+    kind: 'agent',
+    source: 'all',
+    query: '',
+    category: 'all',
+    cursor: null,
+  } as const;
+  await expect(marketplace.browse(input)).resolves.toMatchObject({
+    state: 'rate-limited',
+    failures: [
+      { source: 'copilot', state: 'rate-limited' },
+      { source: 'voltagent', state: 'rate-limited' },
+    ],
+  });
+  clock.mockReturnValue(start + 299_999);
+  await expect(
+    marketplace.browse({ ...input, query: 'new' }),
+  ).resolves.toMatchObject({ state: 'rate-limited' });
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
