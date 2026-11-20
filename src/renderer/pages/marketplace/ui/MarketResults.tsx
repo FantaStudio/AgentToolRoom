@@ -96,26 +96,32 @@ function MarketPagination({
   loading,
   failed,
   onMore,
+  onRetry,
 }: Readonly<{
   loading: boolean;
   failed: MarketBrowseResult['failures'] | null;
   onMore: () => void;
+  onRetry: () => void;
 }>) {
+  const restart = failed?.length === 0;
+  const actionLabel = restart ? 'Обновить результаты' : 'Показать ещё';
   return (
     <div className={styles.more}>
       {failed && (
         <p role="alert">
-          Следующая страница недоступна. {describeSourceFailures(failed)}
+          {restart
+            ? 'Обновите результаты, чтобы продолжить.'
+            : `Следующая страница недоступна. ${describeSourceFailures(failed)}`}
         </p>
       )}
       <Button
         variant="outline"
         type="button"
         disabled={loading}
-        onClick={onMore}
+        onClick={restart ? onRetry : onMore}
       >
         <ArrowDown aria-hidden="true" />
-        {loading ? 'Загружаем…' : 'Показать ещё'}
+        {loading ? 'Загружаем…' : actionLabel}
       </Button>
     </div>
   );
@@ -192,6 +198,7 @@ export function MarketResults({
             loading={loadingPage}
             failed={moreError}
             onMore={onMore}
+            onRetry={onRetry}
           />
         )}
       </CatalogueGallery>

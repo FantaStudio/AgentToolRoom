@@ -42,11 +42,13 @@ type Feed = {
 };
 type ReadPage = { feed: Feed; page: FeedPage };
 type Continuation = {
-  scope: string;
+  token: string;
   feeds: Feed[];
   total: number | null;
   completed: Map<Feed, ReadPage>;
+  pending: Promise<BrowsePage> | null;
 };
+type Search = { scope: string; continuation: Continuation | null };
 type BrowsePage = Omit<MarketBrowseResult, 'items'> & {
   listings: MarketListing[];
 };
@@ -129,18 +131,41 @@ function combinePages(pages: readonly ReadPage[]) {
 }
 
 export class MarketplaceDiscovery {
-  private readonly pages = new Map<string, Continuation>();
+  private active: Search | null = null;
   private readonly cache = new Map<string, CacheEntry>();
   private readonly backoff = new Map<
     string,
     { until: number; state: Failures[number]['state'] }
   >();
 
-  async browse(input: MarketBrowse): Promise<BrowsePage> {
+  browse(input: MarketBrowse): Promise<BrowsePage> {
     const { kind, category, source, query, cursor } = input;
     const scope = JSON.stringify([kind, category, source, query]);
-    const continuation = cursor ? this.pages.get(cursor) : undefined;
-    if (cursor && continuation?.scope !== scope) return failed([]);
+    if (!cursor) {
+      const search: Search = { scope, continuation: null };
+      this.active = search;
+      return this.readSearch(input, search);
+    }
+    const search = this.active;
+    const continuation = search?.continuation;
+    if (search?.scope !== scope || continuation?.token !== cursor)
+      return Promise.resolve(failed([]));
+    continuation.pending ??= this.readSearch(
+      input,
+      search,
+      continuation,
+    ).finally(() => {
+      continuation.pending = null;
+    });
+    return continuation.pending;
+  }
+
+  private async readSearch(
+    input: MarketBrowse,
+    search: Search,
+    continuation?: Continuation,
+  ): Promise<BrowsePage> {
+    const { kind, category, source, query } = input;
     const selected = feedsFor(input);
     const feeds = continuation?.feeds ?? selected;
     const preview = kind === 'all' && source === 'all';
@@ -162,14 +187,19 @@ export class MarketplaceDiscovery {
     let total: number | null = null;
     if (!preview && !failures.length)
       total = continuation ? continuation.total : combined.total;
-    const next = !preview && remaining.length ? randomUUID() : null;
-    if (next)
-      retain(
-        this.pages,
-        next,
-        { scope, feeds: remaining, total, completed: new Map() },
-        128,
-      );
+    const next =
+      search === this.active && !preview && remaining.length
+        ? randomUUID()
+        : null;
+    search.continuation = next
+      ? {
+          token: next,
+          feeds: remaining,
+          total,
+          completed: new Map(),
+          pending: null,
+        }
+      : null;
     return {
       state: failures.length ? 'partial' : 'ready',
       listings: uniqueListings(listings),

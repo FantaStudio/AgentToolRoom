@@ -885,6 +885,20 @@ test('shares catalogue controls and combines marketplace search, categories and 
   await marketSearch(page, 'data');
   await types.getByRole('tab', { name: 'Агенты', exact: true }).click();
   await expect(count).toHaveText('Показано 30 из 31 пакета');
+  await page.evaluate(async () => {
+    const api = (window as Window & { toolroom?: ToolroomApi }).toolroom;
+    await api?.browseMarketplace({
+      kind: 'agent',
+      category: 'data',
+      source: 'all',
+      query: 'data',
+      cursor: null,
+    });
+  });
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(count).toHaveText('Показано 30 из 31 пакета');
+  await results.getByRole('button', { name: 'Обновить результаты' }).click();
+  await expect(count).toHaveText('Показано 30 из 31 пакета');
   await results.getByRole('button', { name: 'Показать ещё' }).click();
   await expect(count).toHaveText('Найдено 31 пакет');
   await expect(

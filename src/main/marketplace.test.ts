@@ -130,8 +130,18 @@ it('keeps plugin pages pinned while fresh searches see manifest changes', async 
   });
   expect(updated.listings[0]?.item.name).toBe('z-01');
   await expect(
-    marketplace.browse({ ...continuation, query: 'changed' }),
+    marketplace.browse({ ...request, cursor: next.cursor }),
   ).resolves.toMatchObject({ state: 'unavailable', listings: [] });
+  await expect(
+    marketplace.browse({
+      ...request,
+      cursor: updated.cursor,
+      query: 'changed',
+    }),
+  ).resolves.toMatchObject({ state: 'unavailable', listings: [] });
+  await expect(
+    marketplace.browse({ ...request, cursor: updated.cursor }),
+  ).resolves.toMatchObject({ state: 'ready', cursor: expect.any(String) });
 });
 
 it('reuses in-flight searches and backs off a rate-limited public origin', async () => {
@@ -236,7 +246,11 @@ it('retains successful registry pages while retrying only the failed feed', asyn
     listings: [],
     failures: [{ source: 'github-mcp', state: 'unavailable' }],
   });
-  const recovered = await marketplace.browse(next);
+  const [recovered, duplicateRequest] = await Promise.all([
+    marketplace.browse(next),
+    marketplace.browse(next),
+  ]);
+  expect(duplicateRequest).toEqual(recovered);
   expect(recovered).toMatchObject({
     state: 'ready',
     failures: [],

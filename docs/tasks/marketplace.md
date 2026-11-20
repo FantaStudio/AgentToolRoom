@@ -89,6 +89,8 @@ the same application. Support discovery by topic as well as type and name.
   scoped to the active query and filters. Cache repeated public metadata
   reads and respect published backoff and rate-limit reset signals. Continue
   finite listings against the response that produced their first page.
+  Keep a snapshot for the current search only and offer a fresh search if
+  its continuation is unavailable.
 - **R15** Reuse the verified GitHub installer for public skills and supported
   standalone agents. Use provider setup or package pages for host-managed
   Claude, Codex, Copilot, Cursor and Gemini plugins and ClawHub skills.
@@ -366,3 +368,39 @@ The release source is `4b857fa`. The final independent feature retest ran on
 Evidence includes the desktop test functions and
 `.local/catalogue-activity-evidence/`, which holds the independent report,
 category geometry and corrective review logs.
+
+### Public sources and link import modal
+
+Product source revision `204f5b8`, macOS arm64, Node 24.22.3 and
+Electron 45.3.4.
+
+- **AC-10 passed.** The signed local app loaded results from all 14 source
+  choices. Live examples included `agent-sdk-dev` from Claude Code,
+  `10x-team` from Claude Community, `enterprise-search` from Knowledge
+  Work, `teaching` from Cursor and `typescript-pro` from VoltAgent.
+  Electron fixtures checked source labels, filtering and reset when the
+  selected package type changes.
+- **AC-11 passed.** Jest and Electron fixtures covered partial failure,
+  continuation, retry, stale response rejection, concurrent GitHub limits,
+  and malformed MCP listing isolation. A retry retained the successful
+  half of a registry page. A plugin total and its remaining items matched
+  the original manifest after the public cache expired and the source
+  contents changed.
+- **AC-12 passed.** Electron verified source and native setup links,
+  compatible and setup-only MCP previews, and pinned Anthropic, SkillsMP
+  and VoltAgent package resolution. Live catalogue requests used public
+  endpoints. Installation and external dispatch were exercised with
+  isolated homes, projects and a recorded shell action.
+- **AC-13 passed.** At 400 and 1040 px, the modal preserved gallery
+  geometry, focused the URL field and closed via Escape, backdrop or the
+  close button. Invalid URLs stayed in the form with an explanation.
+  A multi-package repository was resolved, a project attached inside
+  the modal, a preview cancelled, and the chosen skill installed after
+  confirmation. The result action selected and focused the library tab.
+
+`npm run check` passed with 43 tests and 0.24% duplication.
+The full Electron suite passed 17 tests. React Doctor 0.9.23 returned
+zero diagnostics. Standalone Sonar CLI 6.3.0 analyzed all 20 changed source
+and test files with zero findings. The signed package was run against the
+public catalogues and opened in the ordinary desktop profile after replacing
+both local app copies. Evidence is in `.local/marketplace-feeds-evidence/`.
