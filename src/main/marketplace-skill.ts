@@ -14,7 +14,7 @@ import {
   readLocalConfig,
   writeMarketplaceFile,
 } from './marketplace-config';
-import type { LocalConfig } from './marketplace-config';
+import type { InstalledFiles, LocalConfig } from './marketplace-config';
 import { readMarketSkillDefinition } from './marketplace-packages';
 import type { MarketRecipe } from './marketplace-packages';
 import {
@@ -261,15 +261,15 @@ async function discardNewSkill(
 async function installSharedSkill(
   prepared: PreparedSkill,
   bundle: SkillFile[],
-  written: string[],
+  written: InstalledFiles,
 ) {
   const { root, name, lockFile, before } = prepared;
   const bytes = installedLock(prepared, bundle);
   const definition = await writeSkill(root, sharedCollection, name, bundle);
-  written.push(definition);
+  written.paths.push(definition);
   const revision = await currentRevision(definition);
   try {
-    await writeMarketplaceFile(root, lockFile, bytes, before);
+    written.backup = await writeMarketplaceFile(root, lockFile, bytes, before);
   } catch (error) {
     const journalPublished =
       error instanceof MarketplaceRecovery && error.publishedFile !== null;
@@ -278,15 +278,15 @@ async function installSharedSkill(
       revision &&
       (await discardNewSkill(definition, revision, bundle).catch(() => false))
     )
-      written.pop();
+      written.paths.pop();
     throw error;
   }
-  written.push(path.join(root, lockFile));
+  written.paths.push(path.join(root, lockFile));
 }
 
 export async function installPreparedSkill(
   prepared: PreparedSkill,
-  written: string[],
+  written: InstalledFiles,
 ) {
   const {
     root,
@@ -320,6 +320,6 @@ export async function installPreparedSkill(
   }
   if (!nativeCollection) return null;
   const copy = await writeSkill(root, nativeCollection, name, bundle);
-  written.push(copy);
+  written.paths.push(copy);
   return { canonical, copy, bundle };
 }

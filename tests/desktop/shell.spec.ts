@@ -416,6 +416,9 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await expect(
     panel.getByText('Writes release notes from local metadata.'),
   ).toBeVisible();
+  await expect(
+    panel.getByText(/^Сохраним предыдущую версию файла/u),
+  ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('marketplace-preview.png'),
     animations: 'disabled',
@@ -452,6 +455,9 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await expect(stat(skillPath)).rejects.toMatchObject({ code: 'ENOENT' });
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);
+  await expect(
+    panel.getByText('Сохранённая версия', { exact: true }),
+  ).toBeVisible();
   expect(await readFile(skillPath, 'utf8')).toBe(skill);
   expect(
     await readFile(
@@ -544,6 +550,9 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await panel.getByLabel('Провайдер').selectOption('codex');
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);
+  await expect(
+    panel.getByText(/^~\/\.codex\/\.toolroom-market-/u),
+  ).toBeVisible();
   const config = await readFile(path.join(home, '.codex/config.toml'), 'utf8');
   expect(config).toContain('[mcp_servers.browser.env]');
   expect(config).toContain('[mcp_servers.remote-fixture]');

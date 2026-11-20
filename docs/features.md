@@ -45,7 +45,9 @@ manage skills from their cards.
 - Install a compatible skill, HTTPS Streamable HTTP MCP server or
   provider-native agent into personal settings or an attached project.
   Select a provider and review the exact file paths before confirming.
-  After installation, open the library or choose another destination.
+  When an existing config or installer journal is replaced, the result
+  shows its backup path. Open the library or choose another destination
+  after installation.
 - Browse MCP entries from the Official MCP Registry, agents from Awesome
   Copilot, and plugins from Codex Official and Awesome Copilot. MCPs that
   require settings link to their source. Bundled plugins provide an

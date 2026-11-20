@@ -15,7 +15,7 @@ import {
   readLocalConfig,
   writeMarketplaceFile,
 } from './marketplace-config';
-import type { LocalConfig } from './marketplace-config';
+import type { InstalledFiles, LocalConfig } from './marketplace-config';
 import type { ResolvedPackage } from './marketplace-packages';
 import { installPreparedSkill, prepareSkill } from './marketplace-skill';
 import type { PreparedSkill } from './marketplace-skill';
@@ -48,6 +48,7 @@ export type InstallPlan = {
   view: MarketPackage;
   paths: string[];
   shared: boolean;
+  keepsBackup: boolean;
   change:
     | { kind: 'skill'; data: PreparedSkill }
     | { kind: 'file'; data: PreparedFile };
@@ -69,6 +70,8 @@ export async function prepareInstall(
       view: { ...view, description: data.description },
       paths: data.paths,
       shared: data.sharedRevision === null,
+      keepsBackup:
+        data.sharedRevision === null && data.before.revision !== null,
       change: { kind: 'skill', data },
     };
   }
@@ -93,6 +96,7 @@ export async function prepareInstall(
     view,
     paths: [path.join(root, data.relative)],
     shared: recipe.kind === 'mcp' && data.relative === '.mcp.json',
+    keepsBackup: data.before.revision !== null,
     change: { kind: 'file', data },
   };
 }
@@ -150,7 +154,7 @@ async function guardCopilotWorkspace(
     throw new MarketplaceCopilotCliFormat();
 }
 
-export async function applyInstall(plan: InstallPlan, written: string[]) {
+export async function applyInstall(plan: InstallPlan, written: InstalledFiles) {
   const { change, root, view } = plan;
   if (change.kind === 'skill') {
     const copy = await installPreparedSkill(change.data, written);
@@ -165,9 +169,9 @@ export async function applyInstall(plan: InstallPlan, written: string[]) {
   }
   const { relative, bytes, before, key } = change.data;
   await guardCopilotWorkspace(root, relative, before.revision);
-  await writeMarketplaceFile(root, relative, bytes, before);
+  written.backup = await writeMarketplaceFile(root, relative, bytes, before);
   const file = path.join(root, relative);
-  written.push(file);
+  written.paths.push(file);
   const fingerprint = change.data.fingerprint ?? (await currentRevision(file));
   if (!fingerprint || view.kind === 'plugin' || view.kind === 'skill')
     throw new MarketplaceUnsupported();

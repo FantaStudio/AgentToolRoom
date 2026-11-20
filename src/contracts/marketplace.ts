@@ -76,6 +76,7 @@ export const marketPlanResultSchema = z.strictObject({
   paths: z.array(pathSchema).check(z.maxLength(4)),
   shared: z.boolean(),
   resources: z.array(pathSchema).check(z.maxLength(256)),
+  keepsBackup: z.boolean(),
   description: z.nullable(z.string().check(z.maxLength(2048))),
 });
 export const marketInstallResultSchema = z.strictObject({
@@ -91,6 +92,7 @@ export const marketInstallResultSchema = z.strictObject({
     'partial',
   ]),
   paths: z.array(pathSchema).check(z.maxLength(4)),
+  backupPath: z.nullable(pathSchema),
 });
 
 export const marketplaceChannels = {

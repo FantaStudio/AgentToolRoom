@@ -33,6 +33,8 @@ export type LocalConfig = {
   mode: number;
 };
 
+export type InstalledFiles = { paths: string[]; backup: string | null };
+
 const recordSchema = z.record(z.string(), z.unknown());
 
 export async function readLocalConfig(file: string): Promise<LocalConfig> {
@@ -154,9 +156,15 @@ export async function writeMarketplaceFile(
     await writeFile(staged, bytes, { mode: before.mode, flag: 'wx' });
     if (before.revision === null) {
       await publish(staged, file);
-    } else {
-      await replaceConfig(staged, file, before);
+      return null;
     }
+    await writeFile(path.join(staging, '.gitignore'), '*\n', {
+      flag: 'wx',
+      mode: 0o600,
+    });
+    const backup = await replaceConfig(staged, file, before);
+    retain = true;
+    return backup;
   } catch (error) {
     retain = error instanceof MarketplaceRecovery;
     throw error;
@@ -204,4 +212,5 @@ async function replaceConfig(
     () => false,
   );
   if (!originalUnchanged) throw new MarketplaceRecovery(previous, file);
+  return previous;
 }

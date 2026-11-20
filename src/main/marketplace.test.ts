@@ -153,6 +153,42 @@ it('keeps the editor save if it uses the original file while the new config is p
   }
 });
 
+it('keeps a privately held original when an editor saves after installation returns', async () => {
+  const config = path.join(root, 'config.toml');
+  const original = 'theme = "light"\n';
+  await fs.writeFile(config, original);
+  const before = await readLocalConfig(config);
+  const editor = await fs.open(config, 'a');
+  try {
+    const proposed = Buffer.from(
+      addMcpEndpoint('codex', original, 'docs', address),
+    );
+    const backup = await writeMarketplaceFile(
+      root,
+      'config.toml',
+      proposed,
+      before,
+    );
+    if (!backup) throw new Error('Missing saved original');
+    const update = '[ui]\ncompact = true\n';
+    await editor.appendFile(update);
+    expect(await fs.readFile(backup, 'utf8')).toBe(original + update);
+    expect(await fs.readFile(config)).toEqual(proposed);
+    const folder = path.dirname(backup);
+    expect((await fs.readdir(folder)).sort()).toEqual([
+      '.gitignore',
+      'previous',
+    ]);
+    expect(await fs.readFile(path.join(folder, '.gitignore'), 'utf8')).toBe(
+      '*\n',
+    );
+    if (process.platform !== 'win32')
+      expect((await fs.stat(folder)).mode & 0o077).toBe(0);
+  } finally {
+    await editor.close();
+  }
+});
+
 it('keeps JSONC comments, and retains MCP provenance when only activation changes', () => {
   const original =
     '{\n  // Keep this comment\n  "mcpServers": { "existing": {}, },\n}\n';
@@ -219,11 +255,11 @@ it('does not publish a new skill when the journal cannot fit its installation ro
     { provider: 'codex', project: null },
     recipe,
   );
-  const written: string[] = [];
+  const written = { paths: [], backup: null };
   await expect(installPreparedSkill(plan, written)).rejects.toBeInstanceOf(
     InvalidSkillPackage,
   );
-  expect(written).toEqual([]);
+  expect(written).toEqual({ paths: [], backup: null });
   expect(await fs.readFile(lockFile, 'utf8')).toBe(original);
   await expect(fs.lstat(plan.canonical)).rejects.toMatchObject({
     code: 'ENOENT',
@@ -247,11 +283,11 @@ it('withdraws its new skill if another writer changes the journal during publica
     if (source === lockFile) await fs.writeFile(lockFile, editorSave);
     return move(source, target);
   });
-  const written: string[] = [];
+  const written = { paths: [], backup: null };
   await expect(installPreparedSkill(plan, written)).rejects.toBeInstanceOf(
     MarketplaceStale,
   );
-  expect(written).toEqual([]);
+  expect(written).toEqual({ paths: [], backup: null });
   expect(await fs.readFile(lockFile, 'utf8')).toBe(editorSave);
   await expect(fs.lstat(path.dirname(plan.canonical))).rejects.toMatchObject({
     code: 'ENOENT',

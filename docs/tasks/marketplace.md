@@ -102,10 +102,13 @@ library.
   by its server key, file and projected HTTP URL. Editing unrelated
   settings or disabling the server preserves its recorded source.
   [Copilot CLI project configuration](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers#adding-per-repository-mcp-servers).
-- Preserve the observed previous configuration during publication. If
-  a concurrent save changes the previous file before or during publication,
-  restore that file when the original path is free. If both versions must
-  be kept, report a partial result with the recovery path.
+- When replacing an existing config or installer journal, retain its original
+  file in an adjacent directory accessible to the current user. Show the
+  backup in the confirmation summary and report its exact path after writing.
+  This keeps a recovery path when an editor still has the original file open.
+  If the previous file changes before publication, restore it when the
+  original path is free. If the writer detects an overlapping save after
+  publishing, report both paths in the partial result.
 - Validate the resulting installer journal size and the selected target
   before publishing a skill. Reuse the compact journal format when
   indentation would push a valid journal past the metadata limit.
@@ -127,7 +130,7 @@ library.
   public marketplace manifest and VS Code's deep link for editor-owned
   installation and consent.
   [Codex plugin packaging](https://developers.openai.com/plugins/build/plugins),
-  [OpenAI public plugin manifest](https://github.com/openai/plugins/blob/main/.agents/plugins/marketplace.json)
+  [OpenAI public plugin manifest](https://github.com/openai/plugins/blob/main/.agents/plugins/marketplace.json),
   [Awesome Copilot plugin manifest](https://github.com/github/awesome-copilot/blob/marketplace/.github/plugin/marketplace.json)
   and [VS Code plugin installation](https://code.visualstudio.com/docs/agent-customization/agent-plugins#install-a-specific-plugin).
 
@@ -166,15 +169,45 @@ give the gallery and package list the available width.
 - **AC-05a** covers R6. Preview an install into a Copilot project with a
   CLI-only MCP configuration. Verify the explanation and unchanged
   files. Preview a skill with an oversized installer journal and verify
-  that a journal that cannot fit leaves the skill folder absent.
+  that a journal that cannot fit leaves the skill folder absent. During
+  and after replacement, simulate an editor saving through an already
+  open file. Verify its save remains accessible at the reported path.
 - **AC-06** covers R8. Open a Git-backed Codex plugin listing with bundled
   components. Show the original source and relevant host action, preserving
   the difference between a plugin and a standalone skill, server or agent.
 
 ## Verification
 
-**AC-01 through AC-06 not run** in Toolroom.
-Anonymous HTTP probes returned successful responses for the Skills CLI
-search endpoint, the Official MCP Registry, Awesome Copilot's agents
-directory and the OpenAI public repository marketplace manifest. These
-probes verify the source responses independently of local installation.
+Product source revision `3e8552e`, macOS arm64, Node 24.22.3 and Electron
+45.3.4.
+
+- **AC-01 passed.** Real Electron verified top-level keyboard navigation,
+  retained library search, a reachable inspector at 400 px and refreshed
+  project choices on return. Independent retest on `3e8552e` confirmed one
+  package title, one source link and the exact newly attached target path.
+- **AC-02 passed.** Live Skills CLI lookup and pinned GitHub resolution
+  were exercised. The native fallback imported exactly the selected
+  package after a simulated index failure. The retest checked relative
+  definition paths, visible package resources and distinct accessible
+  button names for 67 same-name entries from different publishers.
+- **AC-03 passed.** Live Official MCP Registry browsing followed a cursor
+  from 20 to 40 results. Native fixture writes covered Codex TOML, Cursor
+  JSONC and Copilot project JSON, preserving existing settings. The
+  library identified the configured entry separately from runtime access.
+- **AC-04 passed.** Awesome Copilot was browsed live. Native fixture
+  installs and scans covered personal and project agent files.
+  The retest confirmed the declared tools and target in the inspector
+  and rejected a malformed tool declaration.
+- **AC-05 and AC-05a passed.** Native fixtures covered cancellation,
+  conflict, another provider and provenance after restart, including
+  the selected Cursor copy. Tests exercised journal size limits,
+  Copilot CLI conflicts and competing saves before and during
+  publication. Independent file-level retest on `3e8552e` confirmed
+  recovery paths and preservation of both concurrent versions.
+- **AC-06 passed.** Live Codex and Awesome Copilot plugin manifests
+  returned entries. A controlled shell captured the appropriate Codex
+  documentation link and VS Code installation URI.
+
+Tests that install packages use synthetic homes, projects and app profiles.
+Editor-managed installation, actual MCP authentication and platforms other
+than macOS arm64 were outside this verification.

@@ -22,6 +22,7 @@ import {
   MarketplaceUnavailable,
   MarketplaceUnsupported,
 } from './marketplace-config';
+import type { InstalledFiles } from './marketplace-config';
 import { applyInstall, prepareInstall } from './marketplace-installer';
 import type { InstallPlan } from './marketplace-installer';
 import {
@@ -46,6 +47,18 @@ function remember<T>(
     const oldest = entries.keys().next().value;
     if (oldest !== undefined) entries.delete(oldest);
   }
+}
+
+function installResult(
+  state: MarketInstallResult['state'],
+  home: string,
+  files: InstalledFiles = { paths: [], backup: null },
+): MarketInstallResult {
+  return {
+    state,
+    paths: files.paths.map((file) => displayPath(file, home)),
+    backupPath: files.backup ? displayPath(files.backup, home) : null,
+  };
 }
 
 function failure(error: unknown) {
@@ -135,6 +148,7 @@ export class MarketplaceService {
         ticket,
         paths: plan.paths.map((file) => displayPath(file, home)),
         shared: plan.shared,
+        keepsBackup: plan.keepsBackup,
         resources:
           plan.change.kind === 'skill' ? plan.change.data.recipe.resources : [],
         description: plan.view.description,
@@ -146,6 +160,7 @@ export class MarketplaceService {
         ticket: null,
         paths: [],
         shared: false,
+        keepsBackup: false,
         resources: [],
         description: null,
       };
@@ -154,11 +169,11 @@ export class MarketplaceService {
 
   install(ticket: string): Promise<MarketInstallResult> {
     if (this.pending || this.stopping)
-      return Promise.resolve({ state: 'busy', paths: [] });
+      return Promise.resolve(installResult('busy', this.home));
     const selected = this.plans.get(ticket);
     this.plans.delete(ticket);
     if (!selected || Date.now() > selected.expires)
-      return Promise.resolve({ state: 'stale', paths: [] });
+      return Promise.resolve(installResult('stale', this.home));
     this.pending = this.apply(selected.plan).finally(() => {
       this.pending = null;
     });
@@ -206,7 +221,7 @@ export class MarketplaceService {
   }
 
   private async apply(plan: InstallPlan): Promise<MarketInstallResult> {
-    const written: string[] = [];
+    const written: InstalledFiles = { paths: [], backup: null };
     const home = await realpath(this.home).catch(() => this.home);
     try {
       return await this.files.change(async () => {
@@ -232,25 +247,19 @@ export class MarketplaceService {
             );
         }
         this.notify();
-        return {
-          state: 'installed',
-          paths: written.map((file) => displayPath(file, home)),
-        };
+        return installResult('installed', home, written);
       });
     } catch (error) {
       if (error instanceof MarketplaceRecovery) {
-        written.push(error.file);
-        if (error.publishedFile) written.push(error.publishedFile);
+        written.backup = error.file;
+        if (error.publishedFile) written.paths.push(error.publishedFile);
       }
-      if (written.length) {
+      if (written.paths.length || written.backup) {
         await this.catalogue.rescanAfterFileChange().catch(() => undefined);
         this.notify();
-        return {
-          state: 'partial',
-          paths: written.map((file) => displayPath(file, home)),
-        };
+        return installResult('partial', home, written);
       }
-      return { state: failure(error), paths: [] };
+      return installResult(failure(error), home);
     }
   }
 }

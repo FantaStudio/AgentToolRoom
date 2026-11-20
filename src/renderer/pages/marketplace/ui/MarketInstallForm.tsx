@@ -75,6 +75,11 @@ function InstallationPreview({
           {plan.shared && (
             <p>Эти файлы доступны и другим совместимым провайдерам.</p>
           )}
+          {plan.keepsBackup && (
+            <p>
+              Сохраним предыдущую версию файла. Путь появится после установки.
+            </p>
+          )}
           {kind === 'mcp' && (
             <p>Подключение проверяется в редакторе после установки.</p>
           )}
@@ -124,6 +129,12 @@ function InstallationOutcome({
         <p role="alert">{installMessages[result.state]}</p>
       )}
       <ChangedPaths paths={result.paths} />
+      {result.backupPath && (
+        <div className={styles.paths}>
+          <span>Сохранённая версия</span>
+          <code>{result.backupPath}</code>
+        </div>
+      )}
       <div className={styles.panelActions}>
         <Button variant="outline" onClick={reset}>
           Другое место
@@ -201,6 +212,7 @@ export function MarketInstallForm({
         ticket: null,
         paths: [],
         shared: false,
+        keepsBackup: false,
         resources: [],
         description: null,
       };
@@ -223,7 +235,10 @@ export function MarketInstallForm({
         result: await installMarketplacePackage(step.plan.ticket),
       });
     } catch {
-      setStep({ stage: 'finished', result: { state: 'failed', paths: [] } });
+      setStep({
+        stage: 'finished',
+        result: { state: 'failed', paths: [], backupPath: null },
+      });
     } finally {
       onWorking(false);
     }

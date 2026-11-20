@@ -234,8 +234,9 @@ Skill installs add a standard shared journal entry and a provider-specific
 copy when needed. The inventory worker records marketplace installation
 evidence in SQLite and projects it for the exact observed file or MCP entry.
 MCP provenance compares the public endpoint and server identity. The config
-writer keeps a previous version during replacement to preserve concurrent
-saves, then removes the staging directory when recovery completes.
+writer retains the original file in an adjacent private directory when
+replacing it. An editor may still be saving through that file. The install
+result reports its backup path and the writer discards intermediate files.
 
 ## Data handling and Electron security
 
