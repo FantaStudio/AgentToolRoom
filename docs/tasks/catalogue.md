@@ -215,6 +215,20 @@ b79fa86 --format json` analyzed all 20 eligible diff files in standalone
   1040 × 720. The repeat also verified focus, action glyphs, contrast and partial
   failure with retry.
 
+## Skill filters, updates and source links
+
+- [ ] Expose origin filters directly above Skills. Compose them with editor,
+      provider and search filters and keep the Skills view on reset.
+- [ ] Open the Updates view directly from the catalogue. Its first visit checks
+      compatible installed skills in one pass. Show confirmed updates in the
+      view and on cards in the general catalogue. Distinguish a pending check,
+      an incomplete check and a completed check with no updates.
+- [ ] Use a compact **Проверить** action with a refresh icon for manual checks.
+      Keep previous results visible during a repeat check.
+- [ ] Click the source path itself to open the local file. Open a validated
+      HTTPS installation source in the default browser by selecting its link.
+      Main resolves the source from the scanned entry ID.
+
 ## Evidence and refresh
 
 - Start a read-only scan when the application opens. Refresh automatically while

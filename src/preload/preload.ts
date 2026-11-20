@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  openSkillSourceResultSchema,
   skillChannels,
   skillUpdateReportSchema,
 } from '../contracts/skill-management';
@@ -76,6 +77,13 @@ const toolroom: ToolroomApi = {
   async checkSkillUpdates() {
     const response: unknown = await ipcRenderer.invoke(skillChannels.check);
     return skillUpdateReportSchema.parse(response);
+  },
+  async openSkillSource(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      skillChannels.openSource,
+      id,
+    );
+    return openSkillSourceResultSchema.parse(response);
   },
   async openCatalogueFile(reference) {
     const response: unknown = await ipcRenderer.invoke(

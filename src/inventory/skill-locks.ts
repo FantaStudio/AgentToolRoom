@@ -4,6 +4,7 @@ import type { CatalogueIssue } from '../contracts/catalogue';
 import {
   repositorySchema,
   skillRevisionSchema,
+  skillWebSourceSchema,
 } from '../contracts/skill-management';
 import type { SkillInstallation } from '../contracts/skill-management';
 import { mapLimited } from './concurrency';
@@ -21,6 +22,7 @@ const lockSchema = z.object({
 const lockEntrySchema = z.object({
   sourceType: z.string().check(z.minLength(1), z.maxLength(64)),
   source: z.optional(z.unknown()),
+  sourceUrl: z.optional(z.unknown()),
   ref: z.optional(z.unknown()),
   skillPath: z.optional(z.unknown()),
   skillFolderHash: z.optional(z.unknown()),
@@ -29,6 +31,27 @@ const lockEntrySchema = z.object({
 });
 const installerDate = z.iso.datetime({ offset: true });
 type Report = (file: string, reason: CatalogueIssue['reason']) => void;
+
+function webSourceFor(
+  { sourceType, source, sourceUrl }: z.infer<typeof lockEntrySchema>,
+  repository: string | null,
+) {
+  if (repository)
+    return `https://github.com/${repository.replace(/\.git$/u, '')}`;
+  if (sourceType === 'local' || sourceType === 'node_modules') return null;
+  const candidate = sourceUrl ?? source;
+  if (typeof candidate !== 'string' || candidate.length > 2048) return null;
+  const url = URL.parse(candidate);
+  if (!url) return null;
+  if (
+    sourceType === 'git' ||
+    sourceType === 'gitlab' ||
+    sourceType === 'github'
+  )
+    url.pathname = url.pathname.replace(/\.git$/u, '');
+  const validated = skillWebSourceSchema.safeParse(url.href);
+  return validated.success ? validated.data : null;
+}
 
 function readEntry(
   input: unknown,
@@ -61,6 +84,7 @@ function readEntry(
     origin: 'installed',
     source,
     repository,
+    webSource: webSourceFor(row, repository),
     lockPath,
     updatedAt: Number.isFinite(timestamp)
       ? new Date(timestamp).toISOString()

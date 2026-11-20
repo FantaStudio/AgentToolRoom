@@ -13,9 +13,11 @@ const placeholders = ['one', 'two', 'three', 'four', 'five', 'six'];
 type Props = Readonly<{
   entries: readonly CatalogueEntry[];
   loading: boolean;
+  checkingUpdates: boolean;
   refreshing: boolean;
   hasSnapshot: boolean;
   filtered: boolean;
+  emptyMessage: string | undefined;
   updates: SkillResults;
   onInspect: InspectEntry;
   onReset: () => void;
@@ -23,15 +25,21 @@ type Props = Readonly<{
 
 function EmptyCatalogue({
   filtered,
+  message,
   onReset,
-}: Readonly<{ filtered: boolean; onReset: () => void }>) {
+}: Readonly<{
+  filtered: boolean;
+  message: string | undefined;
+  onReset: () => void;
+}>) {
   return (
     <div className={styles.empty}>
       <FileSearch aria-hidden="true" />
       <p>
-        {filtered
-          ? 'По этим условиям ничего не найдено.'
-          : 'В известных источниках ничего не найдено.'}
+        {message ??
+          (filtered
+            ? 'По этим условиям ничего не найдено.'
+            : 'В известных источниках ничего не найдено.')}
       </p>
       {filtered && (
         <Button type="button" variant="outline" onClick={onReset}>
@@ -45,30 +53,43 @@ function EmptyCatalogue({
 export function CatalogueResults({
   entries,
   loading,
+  checkingUpdates,
   refreshing,
   hasSnapshot,
   filtered,
+  emptyMessage,
   updates,
   onInspect,
   onReset,
 }: Props) {
+  const pending = loading || checkingUpdates;
+  const pendingMessage = checkingUpdates
+    ? 'Проверяем обновления…'
+    : 'Ищем инструменты…';
   return (
     <>
       <output className={styles.count}>
-        {hasSnapshot && catalogueCount(entries.length)}
-        {loading && 'Ищем инструменты…'}
+        {pending
+          ? pendingMessage
+          : hasSnapshot && catalogueCount(entries.length)}
       </output>
-      <div className={styles.cards} aria-busy={loading || refreshing}>
-        {loading &&
-          placeholders.map((id) => (
-            <Skeleton
-              key={id}
-              className={styles.placeholder}
-              aria-hidden="true"
-            />
-          ))}
-        {hasSnapshot && entries.length === 0 && (
-          <EmptyCatalogue filtered={filtered} onReset={onReset} />
+      <div className={styles.cards} aria-busy={pending || refreshing}>
+        {pending &&
+          (checkingUpdates ? placeholders.slice(0, 2) : placeholders).map(
+            (id) => (
+              <Skeleton
+                key={id}
+                className={styles.placeholder}
+                aria-hidden="true"
+              />
+            ),
+          )}
+        {!pending && hasSnapshot && entries.length === 0 && (
+          <EmptyCatalogue
+            filtered={filtered}
+            message={emptyMessage}
+            onReset={onReset}
+          />
         )}
         {entries.map((entry) => (
           <EntryCard

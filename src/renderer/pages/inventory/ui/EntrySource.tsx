@@ -38,30 +38,30 @@ export function EntrySource({ entry, removeTrigger, onRemove }: Props) {
   return (
     <section className={styles.source}>
       <h3>Файл-источник</h3>
-      <code>{entry.sourcePath}</code>
-      <div className={styles.entryFileActions}>
+      <Button
+        type="button"
+        role="link"
+        variant="link"
+        className={styles.fileLink}
+        aria-disabled={opening}
+        onClick={() => {
+          void openFile();
+        }}
+      >
+        <code>{entry.sourcePath}</code>
+        <ExternalLink aria-hidden="true" />
+      </Button>
+      {entry.kind === 'skill' && (
         <Button
           type="button"
-          variant="outline"
-          aria-disabled={opening}
-          onClick={() => {
-            void openFile();
-          }}
+          variant="ghost"
+          ref={removeTrigger}
+          className={styles.removeSkillTrigger}
+          onClick={onRemove}
         >
-          <ExternalLink aria-hidden="true" /> Открыть файл
+          <Trash2 aria-hidden="true" /> Удалить скилл
         </Button>
-        {entry.kind === 'skill' && (
-          <Button
-            type="button"
-            variant="ghost"
-            ref={removeTrigger}
-            className={styles.removeSkillTrigger}
-            onClick={onRemove}
-          >
-            <Trash2 aria-hidden="true" /> Удалить скилл
-          </Button>
-        )}
-      </div>
+      )}
       {error && (
         <p role="alert" className={styles.sourceError}>
           {error}

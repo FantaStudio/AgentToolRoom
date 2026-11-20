@@ -51,6 +51,10 @@ export async function checkSkillUpdates() {
   return desktop().checkSkillUpdates();
 }
 
+export async function openSkillSource(id: string) {
+  return desktop().openSkillSource(id);
+}
+
 export async function openCatalogueFile(reference: CatalogueFileRef) {
   return desktop().openCatalogueFile(reference);
 }

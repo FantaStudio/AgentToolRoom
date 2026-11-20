@@ -211,6 +211,7 @@ export function EntryDetails({
         )}
         {entry?.skill && (
           <SkillDetails
+            entryId={entry.id}
             evidence={entry.skill}
             update={skillUpdate}
             checkedAt={skillCheckedAt}

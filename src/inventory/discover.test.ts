@@ -391,6 +391,7 @@ it('matches installer provenance by canonical installation path and preserves ex
         skill: expect.objectContaining({
           origin: 'installed',
           repository: 'quality/ux-tools',
+          webSource: 'https://github.com/quality/ux-tools',
           updatedAt: '2024-04-30T13:17:58.000Z',
           revision: expect.objectContaining({
             kind: 'tree',
@@ -446,6 +447,54 @@ it('matches installer provenance by canonical installation path and preserves ex
   expect(
     oldLock.entries.find(({ sourcePath }) => sourcePath === projectFile)?.skill,
   ).toMatchObject({ origin: 'installed', revision: null });
+});
+
+it('projects HTTPS installer sources and omits unsafe URLs from the catalogue', async () => {
+  const sources = [
+    [
+      'gitlab-tools',
+      'https://gitlab.example.test/team/tools.git',
+      'https://gitlab.example.test/team/tools',
+    ],
+    [
+      'authenticated',
+      'https://account:LOCK_CANARY@gitlab.example.test/team/tools.git',
+      null,
+    ],
+    ['signed', 'https://example.test/tools?token=LOCK_CANARY', null],
+    ['unsupported', 'file:///LOCK_CANARY', null],
+  ] as const;
+  await Promise.all(
+    sources.map(([name]) =>
+      file(
+        home,
+        `.agents/skills/${name}/SKILL.md`,
+        `---\nname: ${name}\n---\n`,
+      ),
+    ),
+  );
+  await file(
+    home,
+    '.agents/.skill-lock.json',
+    JSON.stringify({
+      version: 3,
+      skills: Object.fromEntries(
+        sources.map(([name, sourceUrl]) => [
+          name,
+          { sourceType: 'gitlab', sourceUrl },
+        ]),
+      ),
+    }),
+  );
+  const snapshot = catalogueSnapshotSchema.parse(
+    await discoverCatalogue(home, []),
+  );
+  for (const [name, , webSource] of sources) {
+    expect(
+      snapshot.entries.find((entry) => entry.name === name)?.skill,
+    ).toEqual(expect.objectContaining({ origin: 'installed', webSource }));
+  }
+  expect(JSON.stringify(snapshot)).not.toContain('LOCK_CANARY');
 });
 
 it('scans and disconnects a registered provider folder and accepts only known configuration files', async () => {

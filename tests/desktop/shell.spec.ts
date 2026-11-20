@@ -278,6 +278,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'dismissCatalogueGuide',
       'markOwnSkill',
       'checkSkillUpdates',
+      'openSkillSource',
       'openCatalogueFile',
       'trashSkillFiles',
     ],
@@ -289,7 +290,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
   expect(observation.snapshot).not.toContain('DESKTOP_SECRET_CANARY');
   await closeInspection(page, 'schema-review');
 
-  const tabs = page.getByRole('tablist', { name: 'Тип инструмента' });
+  const tabs = page.getByRole('tablist', { name: 'Раздел каталога' });
   await tabs.getByRole('tab', { name: 'Скиллы', exact: true }).click();
   await page.keyboard.press('ArrowRight');
   await expect(
@@ -436,9 +437,15 @@ test('opens the sources of skills, MCP and agents and reports their filesystem d
         path: testInfo.outputPath('entry-source.png'),
         scale: 'css',
       });
+    await expect(
+      sheet.getByRole('button', { name: 'Открыть файл', exact: true }),
+    ).toHaveCount(0);
     await sheet
-      .getByRole('button', { name: 'Открыть файл', exact: true })
-      .click();
+      .getByRole('link', {
+        name: `~${path.sep}${relative.split('/').join(path.sep)}`,
+        exact: true,
+      })
+      .press('Enter');
     expected.push(file);
     await expect
       .poll(async () => readFile(opened, 'utf8'))
@@ -451,9 +458,7 @@ test('opens the sources of skills, MCP and agents and reports their filesystem d
     path.join(homePath, cases[2][1]),
     '---\nname: verify\ndescription: Changed.\n---\n',
   );
-  await sheet
-    .getByRole('button', { name: 'Открыть файл', exact: true })
-    .click();
+  await sheet.getByRole('link', { name: /verify\.md$/u }).click();
   await expect(sheet.getByRole('alert')).toHaveText(
     /Файл изменился или недоступен/u,
   );
@@ -830,12 +835,18 @@ test('opens the optional guide with two working actions and remembers dismissal'
   }
 });
 
-test('filters skill provenance, checks upstream and marks an untracked skill as own', async ({
+test('shows updates and origin filters in the catalogue and opens the installed source', async ({
   desktop,
 }, testInfo) => {
   const page = await desktop.firstWindow();
   await skipGuide(page);
-  await desktop.evaluate(() => {
+  const opened = testInfo.outputPath('opened-source.txt');
+  await desktop.evaluate(({ shell }, log) => {
+    shell.openExternal = async (url) => {
+      await process
+        .getBuiltinModule('node:fs/promises')
+        .appendFile(log, `${url}\n`);
+    };
     globalThis.fetch = (target) => {
       if (
         !(target instanceof URL) ||
@@ -859,34 +870,58 @@ test('filters skill provenance, checks upstream and marks an untracked skill as 
         }),
       );
     };
-  });
-  await page.getByRole('tab', { name: 'Скиллы', exact: true }).click();
-  const chooseFilter = async (label: string) => {
-    await page
-      .getByRole('button', { name: /^Происхождение и обновления:/u })
-      .click();
-    await page.getByRole('menuitemradio', { name: label, exact: true }).click();
-  };
-  await chooseFilter('Установленные');
-  await expect(record(page, 'release-note')).toHaveCount(0);
+  }, opened);
+  await expect(record(page, 'release-note')).toBeVisible();
+  const updates = page.getByRole('tab', { name: 'Обновления', exact: true });
+  await updates.click();
   await expect(record(page, 'schema-review')).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Проверить обновления', exact: true })
-    .click();
+  await expect(record(page, 'release-note')).toHaveCount(0);
+  await expect(record(page, 'browser')).toHaveCount(0);
   await expect(
     page.getByText('Есть обновление', { exact: true }),
   ).toBeVisible();
-  await chooseFilter('С обновлениями');
-  await expect(record(page, 'schema-review')).toBeVisible();
+  const check = page.getByRole('button', {
+    name: 'Проверить обновления',
+    exact: true,
+  });
+  await expect(check).toHaveText('Проверить');
+  await expect(check.locator('svg')).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('skill-manager.png'),
     animations: 'disabled',
     scale: 'css',
   });
+  await page.getByRole('tab', { name: 'Все', exact: true }).click();
+  await expect(record(page, 'release-note')).toBeVisible();
+  await expect(record(page, 'schema-review')).toHaveAccessibleDescription(
+    'Есть обновление',
+  );
+  await page.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  const origins = page.getByRole('group', { name: 'Происхождение скиллов' });
+  const installed = origins.getByRole('button', {
+    name: 'Установленные',
+    exact: true,
+  });
+  const own = origins.getByRole('button', { name: 'Свои', exact: true });
+  await expect(own).toBeVisible();
+  await installed.click();
+  await expect(installed).toHaveAttribute('aria-pressed', 'true');
+  await expect(record(page, 'release-note')).toHaveCount(0);
+  await expect(record(page, 'schema-review')).toBeVisible();
   const details = await inspect(page, 'schema-review');
-  await expect(
-    details.getByText('toolroom-fixture/design', { exact: true }),
-  ).toBeVisible();
+  const repo = details.getByRole('link', {
+    name: 'toolroom-fixture/design',
+    exact: true,
+  });
+  await expect(repo).toHaveAttribute(
+    'href',
+    'https://github.com/toolroom-fixture/design',
+  );
+  await repo.press('Enter');
+  await expect
+    .poll(async () => readFile(opened, 'utf8'))
+    .toBe('https://github.com/toolroom-fixture/design\n');
+  await expect(page).toHaveURL('toolroom://app/');
   await expect(
     details.getByText('~/.agents/.skill-lock.json', { exact: true }),
   ).toBeVisible();
@@ -899,12 +934,15 @@ test('filters skill provenance, checks upstream and marks an untracked skill as 
     scale: 'css',
   });
   await closeInspection(page, 'schema-review');
-  await chooseFilter('Неизвестный источник');
+  await origins
+    .getByRole('button', { name: 'Без источника', exact: true })
+    .click();
   const author = await inspect(page, 'release-note');
   await author.getByRole('button', { name: 'Отметить как свой' }).click();
   await expect(author.getByText('Отмечен как свой')).toBeVisible();
   await page.keyboard.press('Escape');
-  await chooseFilter('Свои');
+  await own.press('Enter');
+  await expect(own).toHaveAttribute('aria-pressed', 'true');
   await expect(record(page, 'release-note')).toBeVisible();
   await expect(record(page, 'schema-review')).toHaveCount(0);
 });

@@ -9,7 +9,7 @@ import type {
   EntryKind,
   ProviderId,
 } from '../../../../contracts/catalogue';
-import { matchesSkill } from './skillUpdates';
+import { skillUpdateFor } from './skillUpdates';
 import type { SkillFilter, SkillResults } from './skillUpdates';
 
 export type EditorScope = 'all' | EditorId;
@@ -28,7 +28,11 @@ export const kindFilters = [
   { id: 'skill', label: 'Скиллы' },
   { id: 'mcp', label: 'MCP' },
   { id: 'agent', label: 'Агенты' },
-] as const satisfies ReadonlyArray<{ id: 'all' | EntryKind; label: string }>;
+  { id: 'updates', label: 'Обновления' },
+] as const satisfies ReadonlyArray<{
+  id: 'all' | EntryKind | 'updates';
+  label: string;
+}>;
 export type KindFilter = (typeof kindFilters)[number]['id'];
 
 export const sortOptions = [
@@ -55,7 +59,36 @@ type CatalogueView = Readonly<{
   updates: SkillResults;
 }>;
 
+export function hasCatalogueFilters({
+  scope,
+  provider,
+  kind,
+  query,
+  skills,
+}: CatalogueView) {
+  return (
+    scope !== 'all' ||
+    provider !== 'all' ||
+    query.trim() !== '' ||
+    (kind === 'skill' && skills !== 'all')
+  );
+}
+
 const names = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
+
+function matchesView(
+  entry: CatalogueEntry,
+  kind: KindFilter,
+  skills: SkillFilter,
+  updates: SkillResults,
+) {
+  if (kind === 'all') return true;
+  if (kind === 'updates') return skillUpdateFor(entry, updates) === 'available';
+  return (
+    entry.kind === kind &&
+    (kind !== 'skill' || skills === 'all' || entry.skill?.origin === skills)
+  );
+}
 
 export function visibleEntries(
   entries: readonly CatalogueEntry[],
@@ -70,8 +103,7 @@ export function visibleEntries(
             (scope === 'all' || origin.editor === scope) &&
             (provider === 'all' || origin.provider === provider),
         ) &&
-        (kind === 'all' || entry.kind === kind) &&
-        (kind !== 'skill' || matchesSkill(entry, skills, updates)) &&
+        matchesView(entry, kind, skills, updates) &&
         (!normalized ||
           [entry.name, entry.description, entry.sourcePath].some((field) =>
             field?.toLocaleLowerCase('ru').includes(normalized),

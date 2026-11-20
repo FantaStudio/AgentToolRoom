@@ -383,7 +383,7 @@
 }
 
 .skillControls,
-.skillCheck {
+.skillOrigins {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -395,9 +395,37 @@
   margin-block: 9px 3px;
 }
 
+.skillOrigins {
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.skillOrigins [data-slot='button'] {
+  padding-inline: 9px;
+  font-size: 12px;
+}
+
+.skillOrigins [aria-pressed='true'] {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 690;
+}
+
+.skillCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .skillCheck output {
+  min-inline-size: 136px;
   color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.skillCheck [aria-disabled='true'] {
+  opacity: 0.65;
 }
 
 .cardSkillStatus {
@@ -409,8 +437,24 @@
 
 .cardSkillStatus[data-status='available'],
 .skillStatus[data-status='available'] {
-  color: #784917;
+  color: #6a3a13;
   font-weight: 740;
+}
+
+.cardSkillStatus[data-status='available'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #ffedcf;
+  font-size: 12px;
+}
+
+.cardSkillStatus svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
 }
 
 .skillDetails {
@@ -423,6 +467,14 @@
 .skillDetails h3 {
   font-size: 14px;
   font-weight: 720;
+}
+
+.skillDetailsHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
 }
 
 .skillDetails h4,
@@ -669,7 +721,8 @@
   font-weight: 640;
 }
 
-.source code {
+.source > code,
+.fileLink[data-slot='button'] {
   padding: 10px 11px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -681,14 +734,46 @@
   user-select: text;
 }
 
-.entryFileActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-block-start: 3px;
+.fileLink[data-slot='button'] {
+  justify-content: space-between;
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 39px;
+  color: var(--ring);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: normal;
+}
+
+.fileLink[data-slot='button']:hover {
+  background: var(--accent);
+}
+
+.installLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: 100%;
+  color: var(--ring);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.installLink:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.installLink svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
 }
 
 .removeSkillTrigger[data-slot='button'] {
+  justify-self: start;
   color: var(--destructive);
 }
 
@@ -817,7 +902,8 @@
   font-size: 12px;
 }
 
-.entryFileActions [aria-disabled='true'],
+.fileLink[aria-disabled='true'],
+.installLink[aria-disabled='true'],
 .removalFooter [aria-disabled='true'] {
   opacity: 0.55;
   cursor: default;
@@ -1030,7 +1116,9 @@
   }
 
   .kindTabs [role='tab'] {
-    padding-inline: 8px;
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 12px;
   }
 
   .selectorGroup {

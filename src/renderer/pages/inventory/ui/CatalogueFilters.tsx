@@ -1,4 +1,4 @@
-import { ArrowDownUp, LayoutGrid, Puzzle } from 'lucide-react';
+import { ArrowDownUp, CircleArrowUp, LayoutGrid, Puzzle } from 'lucide-react';
 import type { RefObject } from 'react';
 import { TabsList, TabsTrigger } from '../../../shared/ui/shadcn';
 import {
@@ -10,6 +10,7 @@ import {
 import type {
   CatalogueSort,
   EditorScope,
+  KindFilter,
   ProviderScope,
 } from '../model/catalogueView';
 import { CatalogueMenu } from './CatalogueMenu';
@@ -26,6 +27,12 @@ const providers = [
   { id: 'all', label: 'Все провайдеры' },
   ...providerOptions,
 ] as const;
+
+function CatalogueTabIcon({ id }: Readonly<{ id: KindFilter }>) {
+  if (id === 'all') return <LayoutGrid aria-hidden="true" />;
+  if (id === 'updates') return <CircleArrowUp aria-hidden="true" />;
+  return <EntryKindIcon kind={id} />;
+}
 
 type Props = Readonly<{
   scope: EditorScope;
@@ -52,14 +59,10 @@ export function CatalogueFilters({
 }: Props) {
   return (
     <div className={styles.filters}>
-      <TabsList className={styles.kindTabs} aria-label="Тип инструмента">
+      <TabsList className={styles.kindTabs} aria-label="Раздел каталога">
         {kindFilters.map(({ id, label }) => (
           <TabsTrigger key={id} value={id}>
-            {id === 'all' ? (
-              <LayoutGrid aria-hidden="true" />
-            ) : (
-              <EntryKindIcon kind={id} />
-            )}
+            <CatalogueTabIcon id={id} />
             {label}
           </TabsTrigger>
         ))}

@@ -24,6 +24,7 @@ function install(id: string, revision: SkillRevision): CatalogueEntry {
       origin: 'installed',
       source: 'github',
       repository: revision.repository,
+      webSource: `https://github.com/${revision.repository}`,
       lockPath: '~/.agents/.skill-lock.json',
       updatedAt: null,
       revision,

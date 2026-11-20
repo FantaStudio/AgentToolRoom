@@ -47,6 +47,18 @@ export class CatalogueFiles {
     }
   }
 
+  async openSkillSource(id: string) {
+    const { entries } = await this.catalogue.read();
+    const skill = entries.find((entry) => entry.id === id)?.skill;
+    if (skill?.origin !== 'installed' || !skill.webSource) return false;
+    try {
+      await shell.openExternal(skill.webSource);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async trashSkills(
     references: readonly CatalogueFileRef[],
   ): Promise<TrashSkillsResult> {

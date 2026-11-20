@@ -1,4 +1,10 @@
-import { ArrowUpRight, Folder, Layers3, Puzzle } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CircleArrowUp,
+  Folder,
+  Layers3,
+  Puzzle,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
@@ -75,7 +81,12 @@ export function EntryCard({
         <div className={styles.cardTop}>
           <EntryKindLabel kind={entry.kind} />
           {skillLabel && (
-            <span className={styles.cardSkillStatus} data-status={update}>
+            <span
+              id={`skill-status-${entry.id}`}
+              className={styles.cardSkillStatus}
+              data-status={update}
+            >
+              {update === 'available' && <CircleArrowUp aria-hidden="true" />}
               {skillLabel}
             </span>
           )}
@@ -86,6 +97,9 @@ export function EntryCard({
             type="button"
             aria-haspopup="dialog"
             aria-label={`${entry.name}, ${kindLabels[entry.kind]}, ${scope}`}
+            aria-describedby={
+              skillLabel ? `skill-status-${entry.id}` : undefined
+            }
             onClick={(event) => {
               onInspect(entry.id, event.currentTarget);
             }}

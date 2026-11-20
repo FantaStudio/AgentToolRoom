@@ -184,6 +184,12 @@ selected `SKILL.md` to the system trash. File actions return safe outcomes
 and skill removal queues a fresh scan. [Electron shell](https://www.electronjs.org/docs/latest/api/shell)
 [Node.js filesystem timestamps](https://nodejs.org/api/fs.html#stat-time-values)
 
+The inventory projects a browser address for installations with a validated
+HTTPS source. GitHub addresses come from the normalized repository. Other
+addresses are validated without credentials, query strings or fragments.
+The browser action takes the catalogue entry ID and opens the projected
+address from main. [Electron navigation and `openExternal` guidance](https://www.electronjs.org/docs/latest/tutorial/security/#15-do-not-use-shellopenexternal-with-untrusted-content)
+
 ## Data handling and Electron security
 
 - Read approved metadata sources, never credential stores, `.env` files, auth

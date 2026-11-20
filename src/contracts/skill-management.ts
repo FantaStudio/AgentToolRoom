@@ -6,6 +6,21 @@ export const repositorySchema = z
   .string()
   .check(z.regex(/^[a-z\d][a-z\d-]{0,38}\/(?!\.{1,2}$)[a-z\d_.-]{1,100}$/iu));
 
+export const skillWebSourceSchema = z.string().check(
+  z.maxLength(2048),
+  z.refine((address) => {
+    const url = URL.parse(address);
+    return (
+      url?.protocol === 'https:' &&
+      url.href === address &&
+      !url.username &&
+      !url.password &&
+      !address.includes('?') &&
+      !address.includes('#')
+    );
+  }),
+);
+
 function safeGitPath(value: string) {
   return value
     .split('/')
@@ -42,6 +57,7 @@ export const skillProvenanceSchema = z.discriminatedUnion('origin', [
     origin: z.literal('installed'),
     source: z.enum(['github', 'local', 'other']),
     repository: z.nullable(repositorySchema),
+    webSource: z.nullable(skillWebSourceSchema),
     lockPath: z.string().check(z.minLength(1), z.maxLength(4096)),
     updatedAt: z.nullable(z.iso.datetime()),
     revision: z.nullable(skillRevisionSchema),
@@ -69,9 +85,12 @@ export const skillUpdateReportSchema = z.strictObject({
 });
 
 export const markSkillArguments = z.tuple([skillIdSchema, z.boolean()]);
+export const openSkillSourceArguments = z.tuple([skillIdSchema]);
+export const openSkillSourceResultSchema = z.boolean();
 export const skillChannels = {
   mark: 'toolroom:skills:mark-own',
   check: 'toolroom:skills:check-updates',
+  openSource: 'toolroom:skills:open-source',
 } as const;
 
 export type SkillProvenance = z.infer<typeof skillProvenanceSchema>;

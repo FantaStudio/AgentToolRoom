@@ -5,6 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain, screen, session } from 'electron';
 import type { IpcMainInvokeEvent, OpenDialogOptions } from 'electron';
 import {
   markSkillArguments,
+  openSkillSourceArguments,
   skillChannels,
 } from '../contracts/skill-management';
 import type { SkillUpdateReport } from '../contracts/skill-management';
@@ -200,6 +201,11 @@ function registerIpc(origin: string) {
     authorize(event);
     const [id, own] = markSkillArguments.parse(args);
     return catalogue.markSkill(id, own);
+  });
+  ipcMain.handle(skillChannels.openSource, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [id] = openSkillSourceArguments.parse(args);
+    return files.openSkillSource(id);
   });
   ipcMain.handle(
     catalogueChannels.attachProject,

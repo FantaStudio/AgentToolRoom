@@ -35,6 +35,7 @@ export interface ToolroomApi {
   dismissCatalogueGuide(): Promise<boolean>;
   markOwnSkill(id: string, own: boolean): Promise<CatalogueSnapshot>;
   checkSkillUpdates(): Promise<SkillUpdateReport>;
+  openSkillSource(id: string): Promise<boolean>;
   openCatalogueFile(reference: CatalogueFileRef): Promise<OpenFileResult>;
   trashSkillFiles(references: CatalogueFileRef[]): Promise<TrashSkillsResult>;
 }

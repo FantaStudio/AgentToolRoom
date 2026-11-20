@@ -1,10 +1,16 @@
+import { ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import type { MouseEvent } from 'react';
+import { openSkillSource } from '../../../shared/api';
 import { Button } from '../../../shared/ui/shadcn';
 import type {
+  SkillInstallation,
   SkillProvenance,
   SkillUpdateState,
 } from '../../../../contracts/skill-management';
 import styles from './InventoryPage.module.css';
 import { formattedDate } from './labels';
+import { CheckUpdatesButton } from './SkillControls';
 
 const updateLabels: Record<SkillUpdateState, string> = {
   available: 'Есть обновление',
@@ -16,6 +22,7 @@ const updateLabels: Record<SkillUpdateState, string> = {
 };
 
 type Props = Readonly<{
+  entryId: string;
   evidence: SkillProvenance;
   update: SkillUpdateState | undefined;
   checkedAt: string | undefined;
@@ -26,6 +33,59 @@ type Props = Readonly<{
   onMark: (own: boolean) => void;
   onCheck: () => void;
 }>;
+
+function InstallationSource({
+  id,
+  evidence,
+}: Readonly<{ id: string; evidence: SkillInstallation }>) {
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { webSource, repository, source } = evidence;
+  if (!webSource)
+    return source === 'local' ? 'Локальная папка' : 'См. журнал установки';
+
+  async function open(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    if (opening) return;
+    setOpening(true);
+    setFailed(false);
+    try {
+      setFailed(!(await openSkillSource(id)));
+    } catch {
+      setFailed(true);
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return (
+    <>
+      <a
+        href={webSource}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={styles.installLink}
+        aria-disabled={opening}
+        onClick={(event) => {
+          void open(event);
+        }}
+        onAuxClick={(event) => {
+          if (event.button === 1) void open(event);
+        }}
+      >
+        <span>
+          {repository ?? webSource.slice('https://'.length).replace(/\/$/u, '')}
+        </span>
+        <ExternalLink aria-hidden="true" />
+      </a>
+      {failed && (
+        <p role="alert" className={styles.sourceError}>
+          Не удалось открыть источник.
+        </p>
+      )}
+    </>
+  );
+}
 
 function UpdateState({
   update,
@@ -53,6 +113,7 @@ function UpdateState({
 }
 
 export function SkillDetails({
+  entryId,
   evidence,
   update,
   checkedAt,
@@ -98,15 +159,17 @@ export function SkillDetails({
       className={styles.skillDetails}
       aria-labelledby="skill-tracking-title"
     >
-      <h3 id="skill-tracking-title">Установлен через skills</h3>
+      <div className={styles.skillDetailsHeading}>
+        <h3 id="skill-tracking-title">Установлен через skills</h3>
+        {evidence.revision && (
+          <CheckUpdatesButton canCheck checking={checking} onCheck={onCheck} />
+        )}
+      </div>
       <dl className={styles.properties}>
         <div>
           <dt>Источник установки</dt>
           <dd>
-            {evidence.repository ??
-              (evidence.source === 'local'
-                ? 'Локальная папка'
-                : 'См. журнал установки')}
+            <InstallationSource id={entryId} evidence={evidence} />
           </dd>
         </div>
         <div>
@@ -136,21 +199,6 @@ export function SkillDetails({
         <h4>Журнал установки</h4>
         <code>{evidence.lockPath}</code>
       </div>
-      {evidence.revision && (
-        <div>
-          <Button
-            type="button"
-            variant="outline"
-            aria-disabled={checking}
-            aria-busy={checking}
-            onClick={() => {
-              if (!checking) onCheck();
-            }}
-          >
-            Проверить обновления скиллов
-          </Button>
-        </div>
-      )}
       {checkFailed && (
         <p className={styles.sourceError} role="alert">
           Проверка не завершилась.

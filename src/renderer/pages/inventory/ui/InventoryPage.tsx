@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
-import { kindFilters, visibleEntries } from '../model/catalogueView';
+import {
+  hasCatalogueFilters,
+  kindFilters,
+  visibleEntries,
+} from '../model/catalogueView';
 import type {
   CatalogueSort,
   EditorScope,
   KindFilter,
   ProviderScope,
 } from '../model/catalogueView';
-import { skillUpdateFor, useSkillUpdates } from '../model/skillUpdates';
+import {
+  skillCheckCoverage,
+  skillUpdateFor,
+  useSkillUpdates,
+} from '../model/skillUpdates';
 import type { SkillFilter } from '../model/skillUpdates';
 import { useCatalogue } from '../model/useCatalogue';
 import { useCatalogueGuide } from '../model/useCatalogueGuide';
@@ -54,7 +62,8 @@ export function InventoryPage() {
   const editorControl = useRef<HTMLButtonElement>(null);
   const sourceControl = useRef<HTMLButtonElement>(null);
 
-  const entries = visibleEntries(snapshot?.entries ?? [], {
+  const catalogue = snapshot?.entries ?? [];
+  const view = {
     scope,
     provider,
     kind,
@@ -62,17 +71,23 @@ export function InventoryPage() {
     sort,
     skills,
     updates: skillUpdates.updates,
-  });
-  const inspected = snapshot?.entries.find(
-    (entry) => entry.id === inspection?.id,
-  );
+  };
+  const entries = visibleEntries(catalogue, view);
+  const inspected = catalogue.find((entry) => entry.id === inspection?.id);
   const inspectorOpen = inspection?.open ?? false;
   const loading = snapshot === null && error === null;
   const refreshing = action === 'refresh';
-  const canCheckSkills =
-    snapshot?.entries.some(
-      ({ skill }) => skill?.origin === 'installed' && skill.revision !== null,
-    ) ?? false;
+  const { canCheck: canCheckSkills, incomplete: incompleteSkillCheck } =
+    skillCheckCoverage(catalogue, skillUpdates.checkedAt, skillUpdates.updates);
+  const filtered = hasCatalogueFilters(view);
+  const updateEmpty =
+    kind === 'updates' && !filtered
+      ? updateEmptyMessage(
+          canCheckSkills,
+          !!skillUpdates.checkedAt,
+          skillUpdates.failed || incompleteSkillCheck,
+        )
+      : undefined;
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -99,7 +114,6 @@ export function InventoryPage() {
 
   function resetResults() {
     changeQuery('');
-    setKind('all');
     setProvider('all');
     setScope('all');
     setSkills('all');
@@ -108,6 +122,18 @@ export function InventoryPage() {
 
   function checkSkills() {
     void skillUpdates.check();
+  }
+
+  function selectKind(value: string) {
+    const filter = kindFilters.find(({ id }) => id === value);
+    if (!filter) return;
+    setKind(filter.id);
+    if (
+      filter.id === 'updates' &&
+      !skillUpdates.checkedAt &&
+      !skillUpdates.failed
+    )
+      checkSkills();
   }
 
   function inspect(id: string, trigger: HTMLButtonElement) {
@@ -166,14 +192,7 @@ export function InventoryPage() {
             />
           }
         />
-        <Tabs
-          value={kind}
-          onValueChange={(value) => {
-            const filter = kindFilters.find(({ id }) => value === id);
-            if (filter) setKind(filter.id);
-          }}
-          className={styles.tabs}
-        >
+        <Tabs value={kind} onValueChange={selectKind} className={styles.tabs}>
           <CatalogueFilters
             scope={scope}
             provider={provider}
@@ -187,13 +206,17 @@ export function InventoryPage() {
           />
           {kindFilters.map(({ id }) => (
             <TabsContent key={id} value={id} className={styles.results}>
-              {id === 'skill' && id === kind && (
+              {(id === 'skill' || id === 'updates') && id === kind && (
                 <SkillControls
                   selected={skills}
+                  showOrigins={id === 'skill'}
                   canCheck={canCheckSkills}
-                  checkedAt={skillUpdates.checkedAt}
+                  checkedAt={
+                    canCheckSkills ? skillUpdates.checkedAt : undefined
+                  }
                   checking={skillUpdates.checking}
                   failed={skillUpdates.failed}
+                  incomplete={incompleteSkillCheck}
                   onSelect={setSkills}
                   onCheck={checkSkills}
                 />
@@ -202,14 +225,15 @@ export function InventoryPage() {
                 <CatalogueResults
                   entries={entries}
                   loading={loading}
+                  checkingUpdates={
+                    kind === 'updates' &&
+                    skillUpdates.checking &&
+                    !skillUpdates.checkedAt
+                  }
                   refreshing={refreshing}
                   hasSnapshot={snapshot !== null}
-                  filtered={
-                    scope !== 'all' ||
-                    provider !== 'all' ||
-                    kind !== 'all' ||
-                    query.trim() !== ''
-                  }
+                  filtered={filtered}
+                  emptyMessage={updateEmpty}
                   onInspect={inspect}
                   onReset={resetResults}
                   updates={skillUpdates.updates}
@@ -221,7 +245,7 @@ export function InventoryPage() {
       </main>
       <EntryDetails
         entry={inspected}
-        catalogue={snapshot?.entries ?? []}
+        catalogue={catalogue}
         open={inspectorOpen}
         onClose={() => {
           setInspection((current) => current && { ...current, open: false });
@@ -259,4 +283,15 @@ export function InventoryPage() {
       />
     </div>
   );
+}
+
+function updateEmptyMessage(
+  canCheck: boolean,
+  wasChecked: boolean,
+  incomplete: boolean,
+) {
+  if (!canCheck) return 'Нет скиллов с версией для сверки.';
+  if (incomplete) return 'Обновления пока не подтверждены.';
+  if (!wasChecked) return 'Запустите проверку обновлений.';
+  return 'Обновлений не найдено.';
 }

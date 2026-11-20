@@ -8,11 +8,10 @@ import type {
 import { checkSkillUpdates } from '../../../shared/api';
 
 export const skillFilters = [
-  { id: 'all', label: 'Все скиллы' },
+  { id: 'all', label: 'Все' },
   { id: 'own', label: 'Свои' },
   { id: 'installed', label: 'Установленные' },
-  { id: 'unknown', label: 'Неизвестный источник' },
-  { id: 'available', label: 'С обновлениями' },
+  { id: 'unknown', label: 'Без источника' },
 ] as const;
 
 export type SkillFilter = (typeof skillFilters)[number]['id'];
@@ -29,15 +28,23 @@ export function skillUpdateFor(entry: CatalogueEntry, updates: SkillResults) {
     : undefined;
 }
 
-export function matchesSkill(
-  entry: CatalogueEntry,
-  filter: SkillFilter,
+export function skillCheckCoverage(
+  entries: readonly CatalogueEntry[],
+  checkedAt: string | undefined,
   updates: SkillResults,
 ) {
-  if (filter === 'all') return true;
-  if (filter === 'available')
-    return skillUpdateFor(entry, updates) === 'available';
-  return entry.skill?.origin === filter;
+  const candidates = entries.filter(
+    ({ skill }) => skill?.origin === 'installed' && skill.revision !== null,
+  );
+  const incomplete =
+    !!checkedAt &&
+    candidates.some((entry) => {
+      const state = skillUpdateFor(entry, updates);
+      return (
+        state !== 'available' && state !== 'current' && state !== 'missing'
+      );
+    });
+  return { canCheck: candidates.length > 0, incomplete };
 }
 
 export function useSkillUpdates() {
