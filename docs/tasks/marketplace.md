@@ -178,7 +178,7 @@ give the gallery and package list the available width.
 
 ## Verification
 
-Product source revision `3e8552e`, macOS arm64, Node 24.22.3 and Electron
+Product source revision `6197f9d`, macOS arm64, Node 24.22.3 and Electron
 45.3.4.
 
 - **AC-01 passed.** Real Electron verified top-level keyboard navigation,
@@ -202,8 +202,9 @@ Product source revision `3e8552e`, macOS arm64, Node 24.22.3 and Electron
   conflict, another provider and provenance after restart, including
   the selected Cursor copy. Tests exercised journal size limits,
   Copilot CLI conflicts and competing saves before and during
-  publication. Independent file-level retest on `3e8552e` confirmed
-  recovery paths and preservation of both concurrent versions.
+  publication. Independent retests on `f0915df` verified exact original
+  config and journal bytes at the displayed backup paths, including a
+  save through an open file handle after publication.
 - **AC-06 passed.** Live Codex and Awesome Copilot plugin manifests
   returned entries. A controlled shell captured the appropriate Codex
   documentation link and VS Code installation URI.

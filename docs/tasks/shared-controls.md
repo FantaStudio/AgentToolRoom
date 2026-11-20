@@ -25,9 +25,9 @@
   in a shared field. Use the existing Radix Popover behavior for the
   floating source diagnostics and attached-project list. Native disclosure
   remains appropriate for resources displayed inline.
-- Let Radix own click-away, focus and keyboard behavior. Render options
-  and floating panels through a portal to fit the Electron viewport.
-  Preserve existing form actions and data.
+- Use Radix click-away, focus and keyboard behavior for the option lists
+  and floating source panels. Render them through a portal to fit the
+  Electron viewport. Preserve existing form actions and data.
 - Handle the copy dialog's own backdrop explicitly. An interaction that
   starts while a selection list is open belongs to the list. Once the list
   is closed, clicking the backing surface of the idle dialog closes it.
@@ -54,4 +54,34 @@
 
 ## Verification
 
-Pending implementation and native Electron acceptance.
+Product source revision `6197f9d`. Native tests ran in Electron 45.3.4
+on macOS arm64 with isolated application profiles and temporary files.
+
+- **AC-01 passed.** Sources and Copy use the same styled field. Verified
+  the inset chevron, pointer and keyboard selection, source registration
+  and provider-dependent destination reset. Long paths fit the field and
+  remain available in the option list.
+- **AC-02 passed.** Independent acceptance selected the second package
+  with the keyboard and confirmed its provider, project and precise
+  installed file. The form retained its selection on a tab switch.
+- **AC-03 passed.** Independent acceptance at 400 and 1,040 px checked
+  the complete labels, floating panel bounds, clicks inside and outside,
+  Escape, and focus returned to the trigger. Clicks on other library
+  controls still activate those controls.
+- **AC-04 passed.** The independent retest clicked the same lower
+  backdrop point that reproduced the original problem at 400 px.
+  It verified dismissal and focus return. With the Select open, the
+  first outside click closed the list and the next dismissed Copy.
+  The order also passed at 1,040 px. A confirmed copy wrote the expected
+  bytes to the selected temporary destination.
+
+See the [desktop regressions](../../tests/desktop/shell.spec.ts) for
+the keyboard, geometry, pointer target and filesystem assertions.
+
+The final `npm run check` passed 39 Jest tests along with strict types,
+lint, formatting and architecture checks. Playwright passed all 13
+Electron scenarios on the production build. React Doctor 0.9.23
+reported zero diagnostics. Standalone Sonar checked 53 source and
+test files against `de7afe2` with zero findings. Markdown is outside
+the supported analysis languages. The local macOS arm64 bundle passed
+`codesign --verify --deep --strict` and started with an isolated profile.

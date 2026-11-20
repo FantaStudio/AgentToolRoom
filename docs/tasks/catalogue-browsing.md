@@ -115,7 +115,9 @@ controlled shell handler.
 - **AC-05 passed** in the desktop periodic-refresh case.
 - **AC-06 and AC-07 not run** on this revision. Use synthetic origin and
   metadata fixtures and a controlled shell error for these assertions.
-- **AC-08 passed** on `3e8552e`. The native desktop regression covered
+- **AC-08 passed** on `6197f9d`. The native desktop regression covered
   the three library buttons, expandable diagnostics and projects, status
   text and keyboard focus at 400 and 1,040 px. Independent acceptance also
   exercised the guide, tooltip and source controls on `b59cc1b`.
+  [Shared-control verification](shared-controls.md) records the later
+  outside-click and narrow-window retests.
