@@ -46,4 +46,26 @@ scheduled skill checks are available after sign-in.
 
 ## Verification
 
-Record the tested revision, native and fixture coverage, and check results.
+Source revision `4b857fa` on macOS arm64 with Node 24.22.3 and Electron
+45.3.4.
+
+- **AC-01 passed.** Electron exercised keyboard and backdrop dismissal,
+  returned focus, and read and saved the setting through the actual IPC
+  with a controlled OS boundary. The setting was reachable at 400 px.
+- **AC-02 passed.** Fixtures exercised missing registration, approval,
+  readback on focus, write failure and the development restriction. The
+  final ad hoc signed bundle read its native initial state as disabled.
+- **AC-03 passed.** A separately packaged copy with a disposable bundle
+  identifier used the real macOS service. Native results were disabled,
+  enabled and disabled again after removing the test registration. The
+  standard signed package opened a visible window from
+  `release/build/mac-arm64/Agent Toolroom.app`. A full macOS sign-in and
+  Windows execution remain outside the tested scope.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 40 Jest tests and 0.26%
+duplicated lines. `npm run test:desktop` passed 15 cases. React Doctor
+0.9.23 reported zero diagnostics. The standalone Sonar CLI 6.3.0 analyzed
+51 supported files against `397c6f7`, all with matching hashes and no
+findings. The local package passed `codesign --verify --deep --strict`.
+Evidence is in the `.local/catalogue-activity-*` check, native registration,
+packaged smoke and launch reports.

@@ -143,3 +143,27 @@ diagnostics. Local evidence uses the `.local/skill-auto-*` reports and
 
 `npm run package:dir` built the macOS arm64 app. The bundle passed
 `codesign --verify --deep --strict` and launched as a new desktop process.
+
+### Counter, progress and schedule
+
+The release source is `4b857fa`. The final independent feature retest ran on
+`501b24e`. The following source delta concerned macOS login registration.
+
+- **AC-07 passed.** Electron verified zero, one saved source covering four
+  folders, a restart with a missing install and disable back to zero. The
+  packaged app repeated the missing-install count and disable with a seeded
+  disposable profile.
+- **AC-08 passed.** Actual Electron showed indeterminate checking, 1 of 2
+  verified files, and the footer across tabs. The independent file-swap
+  probe measured 0 of 4 folders before the first replacement and 1 of 4
+  after it, with the previous files in the backup. Completion, failed fetch,
+  cancellation during a file download and separate manual feedback were
+  exercised. The narrow activity bar fit a 400 px renderer.
+- **AC-09 passed.** The scheduler checks verified overdue startup and the
+  24-hour interval. In Electron, failure scheduled the next check one hour
+  later, and the manager showed the saved outcome within the independent
+  2.5-second deadline after the completion event.
+
+Evidence includes `tests/desktop/shell.spec.ts`, the scheduler Jest case,
+the `update-progress-marketplace.png` desktop capture and
+`.local/catalogue-activity-evidence/independent-acceptance.md`.

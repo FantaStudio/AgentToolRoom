@@ -260,3 +260,28 @@ Product source revision `6197f9d`, macOS arm64, Node 24.22.3 and Electron
 Tests that install packages use synthetic homes, projects and app profiles.
 Editor-managed installation, actual MCP authentication and platforms other
 than macOS arm64 were outside this verification.
+
+### Shared catalogue controls, categories and result counts
+
+The release source is `4b857fa`. The final independent feature retest ran on
+`501b24e`. The following source delta concerned macOS login registration.
+
+- **AC-07 passed.** At 400 and 1040 px, Electron verified matching search row
+  positions, 37 px search and action heights, shared tab styles and reachable
+  controls. The find shortcut, search submit, import, inspector and keyboard
+  focus return worked across tab changes.
+- **AC-08 passed.** The finite fixture reported 30 of 31 and then 31
+  packages. Registry pagination deduplicated entries. The controls
+  distinguished loading, empty, partial and unavailable results. Independent
+  review exercised two plugin feeds with 80 total entries. Recovery started a
+  fresh complete search. Failure during continuation retained the correct
+  rows and recovered by retrying the affected page.
+- **AC-09 passed.** Category, text and package-type filtering worked with
+  stale responses and a first registry page without matching entries. At
+  400 px, independent measurements confirmed all nine card icons fit and
+  category contrast ranged from 6.54:1 to 7.92:1. A packaged native launch
+  loaded a live **Инфографика и дизайн** result from skills.sh.
+
+Evidence includes the desktop test functions and
+`.local/catalogue-activity-evidence/`, which holds the independent report,
+category geometry and corrective review logs.
