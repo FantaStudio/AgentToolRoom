@@ -61,14 +61,14 @@ export function SkillAutoProgress({
           <view.Icon aria-hidden="true" />
         </span>
       )}
-      <div className={styles.message} role="status">
+      <output className={styles.message}>
         {view && (
           <>
             <strong>{activity?.name}</strong>
             <span>{view.label}</span>
           </>
         )}
-      </div>
+      </output>
       {stage && stage.phase !== 'finished' && (
         <div className={styles.meter}>
           {measured && (

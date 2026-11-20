@@ -45,7 +45,7 @@ const skillSearchRow = z.object({
   source: repositorySchema,
   skillId: z.optional(z.string()),
   name: z.string(),
-  description: z.optional(z.string()),
+  description: z.optional(z.nullable(z.string())),
 });
 const registrySchema = z.object({
   servers: z.array(z.unknown()),

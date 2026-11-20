@@ -55,6 +55,7 @@
 }
 
 .results > .notice {
+  display: block;
   margin-block-end: 10px;
 }
 

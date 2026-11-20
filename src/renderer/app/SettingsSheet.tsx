@@ -96,9 +96,7 @@ function LaunchAtLoginOption() {
           }}
         />
       </label>
-      <p id={messageId} role="status">
-        {saving ? 'Сохраняем…' : systemMessage}
-      </p>
+      <output id={messageId}>{saving ? 'Сохраняем…' : systemMessage}</output>
       {failed && (
         <p className={styles.error} role="alert">
           Не удалось изменить автозапуск.
@@ -150,7 +148,9 @@ export function SettingsSheet() {
               </Button>
             </SheetClose>
           </div>
-          <SheetDescription>Параметры приложения</SheetDescription>
+          <SheetDescription>
+            Автообновления скиллов работают, пока Toolroom запущен.
+          </SheetDescription>
         </SheetHeader>
         <LaunchAtLoginOption />
       </SheetContent>

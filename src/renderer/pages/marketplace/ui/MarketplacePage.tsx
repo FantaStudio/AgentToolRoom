@@ -97,7 +97,7 @@ export function MarketplacePage({
         value={draft}
         search={search}
         label="Поиск в маркетплейсе"
-        placeholder="Имя, назначение или репозиторий"
+        placeholder="Название пакета"
         onChange={setDraft}
         onSubmit={searchCatalogue}
         maxLength={128}

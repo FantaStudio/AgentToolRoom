@@ -142,6 +142,7 @@
 
 .cardFoot time {
   flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .placeholder {
@@ -179,10 +180,6 @@
   block-size: 14px;
 }
 
-.cardFoot time {
-  font-variant-numeric: tabular-nums;
-}
-
 .card[data-kind='plugin'],
 .kindLabel[data-kind='plugin'] {
   --kind-surface: #f3ebdc;
@@ -199,5 +196,13 @@
 @media (prefers-reduced-motion: reduce) {
   .card[data-slot='card'] {
     transition: none;
+  }
+}
+
+@media (max-height: 560px) {
+  .empty {
+    min-block-size: 112px;
+    gap: 5px;
+    padding: 8px 12px;
   }
 }

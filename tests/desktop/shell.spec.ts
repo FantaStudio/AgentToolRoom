@@ -1113,7 +1113,7 @@ test('separates library actions from status and keeps disclosures readable', asy
   });
   const controls = [
     { label: 'Источники', dialog: 'Источники' },
-    { label: 'Автообновления', dialog: 'Автообновления' },
+    { label: 'Автообновления, включено 0', dialog: 'Автообновления' },
     { label: 'Гайд', dialog: 'Первые шаги' },
   ];
   const hero = page.getByRole('region', { name: 'Библиотека инструментов' });

@@ -67,6 +67,51 @@ function queryHint(kind: MarketBrowse['kind'], query: string) {
   return null;
 }
 
+function resultFeedback(
+  result: MarketBrowseResult | null,
+  category: MarketBrowse['category'],
+  hint: string | null,
+) {
+  if (!result) return null;
+  if (result.state === 'rate-limited')
+    return { error: true, message: 'Каталог ограничил число запросов.' };
+  if (result.state === 'unavailable')
+    return { error: true, message: 'Каталог временно недоступен.' };
+  if (result.items.length) return null;
+  const empty =
+    result.cursor && category !== 'all'
+      ? 'В загруженных страницах нет пакетов этой категории.'
+      : 'По этим условиям ничего не найдено.';
+  return { error: false, message: hint ?? empty };
+}
+
+function MarketPagination({
+  loading,
+  failed,
+  onMore,
+}: Readonly<{
+  loading: boolean;
+  failed: boolean;
+  onMore: () => void;
+}>) {
+  return (
+    <div className={styles.more}>
+      {failed && (
+        <p role="alert">Следующая страница недоступна. Попробуйте ещё раз.</p>
+      )}
+      <Button
+        variant="outline"
+        type="button"
+        disabled={loading}
+        onClick={onMore}
+      >
+        <ArrowDown aria-hidden="true" />
+        {loading ? 'Загружаем…' : 'Показать ещё'}
+      </Button>
+    </div>
+  );
+}
+
 type Props = Readonly<{
   result: MarketBrowseResult | null;
   kind: MarketBrowse['kind'];
@@ -92,60 +137,30 @@ export function MarketResults({
   onRetry,
   onSelect,
 }: Props) {
-  const failed =
-    result?.state === 'unavailable' || result?.state === 'rate-limited';
   const hint = queryHint(kind, query);
-  const count = result && !failed && !hint ? marketCount(result) : undefined;
-  const empty = result?.items.length === 0 && !failed;
-  const nextPage = !!result?.cursor;
-  const emptyMessage =
-    nextPage && category !== 'all'
-      ? 'В загруженных страницах нет пакетов этой категории.'
-      : 'По этим условиям ничего не найдено.';
-  const pagination = nextPage && (
-    <div className={styles.more}>
-      {moreError && (
-        <p role="alert">Следующая страница недоступна. Попробуйте ещё раз.</p>
-      )}
-      <Button
-        variant="outline"
-        type="button"
-        onClick={onMore}
-        disabled={loadingPage}
-      >
-        <ArrowDown aria-hidden="true" />
-        {loadingPage ? 'Загружаем…' : 'Показать ещё'}
-      </Button>
-    </div>
-  );
+  const feedback = resultFeedback(result, category, hint);
+  const count =
+    result && !feedback?.error && !hint ? marketCount(result) : null;
 
   return (
     <section aria-label="Результаты поиска" className={styles.results}>
       <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
       {result?.state === 'partial' && (
-        <p className={styles.notice} role="status">
-          Часть каталогов недоступна.
-        </p>
+        <output className={styles.notice}>Часть каталогов недоступна.</output>
       )}
       <CatalogueGallery
         busy={!result || loadingPage}
         placeholderCount={result ? 0 : 6}
       >
-        {failed && (
-          <CatalogueEmpty
-            error
-            message={
-              result.state === 'rate-limited'
-                ? 'Каталог ограничил число запросов.'
-                : 'Каталог временно недоступен.'
-            }
-          >
-            <Button variant="outline" type="button" onClick={onRetry}>
-              Повторить поиск
-            </Button>
+        {feedback && (
+          <CatalogueEmpty error={feedback.error} message={feedback.message}>
+            {feedback.error && (
+              <Button variant="outline" type="button" onClick={onRetry}>
+                Повторить поиск
+              </Button>
+            )}
           </CatalogueEmpty>
         )}
-        {empty && <CatalogueEmpty message={hint ?? emptyMessage} />}
         {result?.items.map((item) => (
           <MarketplaceCard
             key={item.id}
@@ -154,7 +169,13 @@ export function MarketResults({
             onSelect={onSelect}
           />
         ))}
-        {pagination}
+        {result?.cursor && (
+          <MarketPagination
+            loading={loadingPage}
+            failed={moreError}
+            onMore={onMore}
+          />
+        )}
       </CatalogueGallery>
     </section>
   );

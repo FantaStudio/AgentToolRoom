@@ -46,6 +46,7 @@
   font-weight: 670;
 }
 
+.option output,
 .option p {
   color: var(--muted-foreground);
   font-size: 12px;
