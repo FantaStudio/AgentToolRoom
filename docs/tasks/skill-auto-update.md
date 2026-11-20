@@ -67,3 +67,43 @@ settings, similar to the Windows startup-app list.
   the same. Enabling from the older view rejects the stale choice. After a
   successful auto-update, the open inspector shows fresh metadata and can
   copy the current version.
+
+## Verification
+
+Application revision `9b94ba1` on macOS arm64 with Node 24.22.3 and
+Electron 45.3.4. Electron scenarios use isolated profiles, synthetic skills
+and GitHub fixtures.
+
+- **AC-01 passed.** The desktop suite updated the personal install, attached
+  project and a matching Claude copy. Independent Electron coverage on
+  `d8b7d19` verified 11 provider paths, a shared alias and backups.
+- **AC-02 passed.** The desktop suite preserved a copy edited during the
+  download and an unrelated same-name skill. Independent Electron coverage on
+  `595e615` preserved earlier personal and project edits. The reviewer
+  verified that a missing baseline skips only its affected folder.
+- **AC-03 passed.** The scheduler test exercised overdue startup and the daily
+  boundary. Independent testing on `d8b7d19` exercised timed retry, restart
+  and turning off a live check. Review probes confirmed the order of an
+  already-started replacement, disable acknowledgement and repeated quit.
+- **AC-04 passed.** The desktop suite searched and filtered the list, changed a
+  subscription and restarted. Independent Electron coverage on `595e615`
+  exercised two sources, disconnection, re-enabling and distinct labels.
+- **AC-05 passed.** Independent measurements on `595e615` showed bounded list
+  scrolling at 400 and 940 px with the controls visible. The final desktop
+  suite also checked the filter change during disable, focus on search when the
+  row disappears, and focus return after Escape.
+- **AC-06 passed.** The scheduler test rejected a stale source ref without a
+  definition change. The desktop suite observed updated text in the open
+  inspector. Independent Electron coverage on `595e615` copied the updated
+  package into Continue immediately after the background update.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 31 Jest tests and 0.28%
+duplicated lines. The final built renderer and main process passed all 11
+scenarios of `npm exec -- playwright test`. React Doctor 0.9.23 checked 82
+files. Standalone Sonar CLI 6.3.0 analyzed all 24 supported files in the task
+diff against `1a0eaba`, with matching hashes. Both analyzers found zero
+diagnostics. Local evidence uses the `.local/skill-auto-*` reports and
+`tests/desktop/shell.spec.ts`.
+
+`npm run package:dir` built the macOS arm64 app. The bundle passed
+`codesign --verify --deep --strict` and launched as a new desktop process.
