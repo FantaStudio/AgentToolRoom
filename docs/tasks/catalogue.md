@@ -416,3 +416,40 @@ Verified application source at `5af7aa1e5292d76d6099a89b85fda0bba9f5a446`.
   sources in an isolated profile and was also launched with the ordinary
   local profile. The live scan reported only counts and diagnostic categories
   for each editor. The screenshot uses synthetic sources.
+
+## Apply updates and copy skills
+
+The inspector offers **Обновить** when a recorded GitHub skill has an update.
+The action confirms the selected install, verifies a full package from the
+resolved commit, preserves the previous folder and updates the existing lock
+entry. Public GitHub installs with a folder revision in the personal lock or a
+commit in the project lock can apply an update.
+
+**Скопировать в провайдер** takes an existing local skill package. The picker
+offers the registered providers and their personal, attached project or
+registered folder locations. Existing definitions and reserved installer
+entries are reported as conflicts. Copies are separate installs on disk.
+
+Verified application revision `30858c9` against `b882cdd`.
+
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed all project gates, including
+  27 Jest tests and 0.17% duplicated lines. The local pre-commit reran the
+  checks on the application revision.
+- React Doctor 0.9.23 checked 75 files with zero diagnostics.
+  `workflow.py sonar check --repo "$PWD" --base b882cdd --format json`
+  analyzed all 30 changed files with supported extensions. The reported
+  hashes matched the revision and the scanner reported zero issues.
+- `npm run test:desktop` passed 10 tests through real Electron, including
+  confirmation and cancel, byte-for-byte backup and resources, both copy
+  scopes, duplicate detection and bounded geometry at 400px.
+- Independent acceptance passed 10 cases on the same revision with real
+  Electron IPC, the inventory process and SQLite. Controlled upstream
+  fixtures exercised damaged blobs, stale references, protected resources,
+  orphan lock entries, a shared alias, a project update and the provider
+  destinations. External editors were outside the test transport.
+- A separate anonymous download through the application loader verified 69
+  files from public Impeccable at `b49177d32788`. This exercised the upstream
+  endpoints and Git blob checks with a synthetic installed revision.
+- `npm run package:dir` built the macOS arm64 app. The package passed
+  `codesign --verify --deep --strict` and launched from
+  `release/build/mac-arm64/Agent Toolroom.app`.
