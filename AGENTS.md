@@ -29,6 +29,7 @@ Use TypeScript for maintained source/tooling. Strict mode and typed linting are
 mandatory. No explicit any, unsafe value flow, double assertions or unexamined
 suppressions. Narrow unknown boundary data through the owning schema. Prefer
 focused pure functions; use services/objects for dependencies, state or lifecycle.
+Follow the TypeScript idioms in [code quality review](docs/quality-review.md).
 
 ## Data and UI
 
@@ -69,6 +70,12 @@ relevant tests/build, React Doctor and independent local Sonar. No fabricated
 passes when a command/tool is missing. Keep duplication below 3% without hiding
 maintained code or weakening gates. Review relevant diagnostics and rerun affected
 checks after changes. Documentation-only work records concrete non-applicability.
+
+For source or quality-tooling changes, delegate a read-only pass to
+`quality-reviewer` after implementation and local checks, before handoff. Pass
+the task, confirmed base, actual checkout and check results. If the client
+cannot name the custom role, delegate using the same [review procedure](docs/quality-review.md).
+Record confirmed findings and retest the affected checks after fixes.
 
 Commit coherent local milestones and unfinished checkpoints at least every 30
 minutes of editing and before a long phase/handoff. No hook bypass. Preserve

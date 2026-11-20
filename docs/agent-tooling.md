@@ -15,9 +15,17 @@ actual principles with project-specific scope and no private corporate paths.
 AGENTS.md routes all agents to the same source. The Cursor rule points to that
 entry point; it does not maintain a divergent copy of the rules.
 
-These are instructions, not proof that an action was tested. Mechanical checks
-will live in the application toolchain. Skill descriptions are deliberately
-specific to avoid loading every workflow for every small task.
+Mechanical checks run in the application toolchain. Skill descriptions route
+the agent to the workflows that apply to the current task.
+
+## Project quality reviewer
+
+`quality-reviewer` reviews code and architecture after implementation and local
+checks. [Codex](../.codex/agents/quality-reviewer.toml) and
+[Cursor](../.cursor/agents/quality-reviewer.md) load project-local definitions
+that share [the review procedure](quality-review.md). The parent supplies the
+specific diff, revision, behavior and check results. The reviewer works in
+read-only mode and returns source locations and verification evidence.
 
 ## Established-project instruction patterns
 

@@ -35,8 +35,8 @@ during iteration and the complete task scope before a verified milestone.
 
 ## Verification and independent acceptance
 
-Run `npm run check` for types, lint, formatting, architecture, duplication and
-unit tests. Run `npm run check:react` and `npm run test:desktop` for the React
+Run `npm run check` for types, lint with SonarJS, formatting, architecture,
+duplication and unit tests. Run `npm run check:react` and `npm run test:desktop` for the React
 analysis and real Electron smoke. When packaging changes, build with
 `npm run package:dir` and launch the resulting app. Record the independent local
 Sonar CLI command, its analysis mode and whole task scope against the confirmed
@@ -51,13 +51,16 @@ Before ready delivery:
 1. Audit the whole task against the original requirements and checklist.
 2. Run the actual mandatory checks on final source, including committed and new
    task files. Inspect findings and fix relevant issues.
-3. Run independent acceptance with `toolroom-qa`. A separate tester receives original
+3. Delegate a quality pass to `quality-reviewer` for changes to source or quality
+   tooling. Give the reviewer the complete task scope and check results. Use
+   [the review procedure](quality-review.md) to resolve findings and verify fixes.
+4. Run independent acceptance with `toolroom-qa`. A separate tester receives original
    requirements and the exact revision, not the implementer's preferred verdict.
    Where delegation is unavailable, disclose the limitation.
-4. Inspect the real Electron composition and package when affected. A browser
+5. Inspect the real Electron composition and package when affected. A browser
    preview with a mock bridge does not prove Electron IPC, filesystem access or
    native packaging. Record that boundary explicitly.
-5. Preserve the evidence and report actual pass/fail/blocked/not-run results.
+6. Preserve the evidence and report actual pass/fail/blocked/not-run results.
 
 Missing tools, partial analysis, unreviewed findings and failed checks block a
 ready claim. Fix causes without excluding maintained code, inventing coverage,

@@ -27,7 +27,7 @@ is macOS arm64.
 
 ## Checks
 
-- `npm run check` runs strict TypeScript, typed ESLint, Prettier, Steiger,
+- `npm run check` runs strict TypeScript, typed ESLint with SonarJS, Prettier, Steiger,
   process dependency checks, duplicate-code analysis and Jest.
 - `npm run check:react` runs the pinned React Doctor locally.
 - `npm run test:desktop` verifies the built renderer in actual Electron with
@@ -40,6 +40,7 @@ evidence. The [foundation task](docs/tasks/foundation.md) records the initial El
 ## Project documentation
 
 - [Architecture](docs/architecture.md)
+- [Code quality and reviewer](docs/quality-review.md)
 - [Upstream source and local adaptation](docs/source-template.md)
 - [Electron reference-project comparison](docs/research/electron-reference-projects-2026-11-18.md)
 - [Agent tooling](docs/agent-tooling.md)
