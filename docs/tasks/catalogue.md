@@ -217,17 +217,45 @@ b79fa86 --format json` analyzed all 20 eligible diff files in standalone
 
 ## Skill filters, updates and source links
 
-- [ ] Expose origin filters directly above Skills. Compose them with editor,
+- [x] Expose origin filters directly above Skills. Compose them with editor,
       provider and search filters and keep the Skills view on reset.
-- [ ] Open the Updates view directly from the catalogue. Its first visit checks
+- [x] Open the Updates view directly from the catalogue. Its first visit checks
       compatible installed skills in one pass. Show confirmed updates in the
       view and on cards in the general catalogue. Distinguish a pending check,
       an incomplete check and a completed check with no updates.
-- [ ] Use a compact **Проверить** action with a refresh icon for manual checks.
+- [x] Use a compact **Проверить** action with a refresh icon for manual checks.
       Keep previous results visible during a repeat check.
-- [ ] Click the source path itself to open the local file. Open a validated
+- [x] Click the source path itself to open the local file. Open a validated
       HTTPS installation source in the default browser by selecting its link.
       Main resolves the source from the scanned entry ID.
+
+### Skill filter and update verification
+
+Application candidate `a6be58daf727012f9440bb47dbd3a9e5b7b626c9`.
+
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed strict TypeScript, ESLint,
+  formatting, Steiger, dependency checks and 24 Jest tests. Code duplication
+  was 0.13%.
+- `npm run check:react -- --json` analyzed 66 files in React Doctor 0.9.23
+  with zero diagnostics. `workflow.py sonar check` in standalone mode against
+  `4386c5f` analyzed all 21 eligible files with zero findings. The hashes
+  matched the checkout. Markdown was outside the supported file types.
+- All eight Electron Playwright scenarios passed on the final build. Assertions
+  covered the short check action in the minimum window, update badges after
+  leaving Updates, keyboard activation of file links and the resolved external
+  address at the shell boundary.
+- The signed macOS arm64 package passed `codesign --verify --deep --strict`.
+  All 13 bundled build files matched the tested output. Opening Updates in
+  the package performed a live GitHub comparison for a synthetic installation
+  of the public Impeccable skill. The update also appeared on its Skills card.
+  The packaged inspector exposed the local path and canonical repository links.
+- Independent acceptance passed 12 cases on `3cf36d8`, covering filter
+  composition, first entry into Updates, full and incomplete checks, card
+  indicators and both kinds of links. Four reset cases passed on `e540c36`.
+  The final narrow-window repeat verified every part of the check button
+  was reachable without scrolling at native 400 × 430. The button and grid
+  held their positions through a repeat check and incomplete result. The
+  independent tests controlled GitHub and shell responses on isolated files.
 
 ## Evidence and refresh
 
