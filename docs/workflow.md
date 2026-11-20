@@ -48,7 +48,10 @@ the same FSD rules in both modes.
 
 Before ready delivery:
 
-1. Audit the whole task against the original requirements and checklist.
+1. Audit the whole task against the original requirements and checklist. When a
+   task adds, changes or removes a user-facing capability, update
+   [product features](features.md) in the same task. Describe how to use each
+   capability and any limits that affect the user.
 2. Run the actual mandatory checks on final source, including committed and new
    task files. Inspect findings and fix relevant issues.
 3. Delegate a quality pass to `quality-reviewer` for changes to source or quality

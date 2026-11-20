@@ -1,15 +1,10 @@
 # Agent Toolroom
 
 Agent Toolroom is a desktop catalogue for local skills, MCP configurations and
-custom agents in Codex, Cursor and VS Code. The shadcn/ui gallery shows purpose,
-scope and file modification dates at a glance. Open a card for its source and
-configuration evidence.
-
-The catalogue scans known user locations on startup and every 30 seconds while
-the window is open. Use **Подключить папку** to include a project's files.
-Attached project paths are saved in the app's local SQLite database. VS Code
-coverage includes editor-managed profiles and Copilot files. See the
-[catalogue task](docs/tasks/catalogue.md) for covered locations and diagnostics.
+custom agents across editors including Codex, Cursor and VS Code. Use the
+[product features](docs/features.md) page to see what the app supports and how
+to use it. The [catalogue task](docs/tasks/catalogue.md) records discovery
+coverage and acceptance evidence.
 
 ## Run locally
 
