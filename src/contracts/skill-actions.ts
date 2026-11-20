@@ -28,6 +28,8 @@ export const skillActionStates = [
   'updated',
   'cancelled',
   'exists',
+  'reserved',
+  'not-collection',
   'stale',
   'busy',
   'changed-source',

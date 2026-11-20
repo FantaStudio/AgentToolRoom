@@ -27,7 +27,11 @@ import {
 } from './catalogue-files';
 import type { CatalogueFiles } from './catalogue-files';
 import type { CatalogueService } from './catalogue-service';
-import { installSkillVersion, readInstalledLock } from './skill-lock-write';
+import {
+  hasInstallerRecord,
+  installSkillVersion,
+  readInstalledLock,
+} from './skill-lock-write';
 import {
   directoryBelow,
   InvalidSkillPackage,
@@ -120,9 +124,14 @@ export class SkillActions {
       if (!isSkillPath(name) || name.includes('/'))
         return outcome('unsupported');
       const source = path.dirname(file);
-      if (await exists(path.join(targetRoot.root, targetRoot.relative, name)))
-        return outcome('exists');
+      const parent = path.join(targetRoot.root, targetRoot.relative);
+      if (await exists(path.join(parent, 'SKILL.md')))
+        return outcome('not-collection');
+      const destination = path.join(parent, name);
+      if (await exists(destination)) return outcome('exists');
       const bundle = await readSkillPackage(source, reference.sourceRevision);
+      if (await hasInstallerRecord(this.home, destination))
+        return outcome('reserved');
       const directory = await createCopy(targetRoot, name, bundle);
       return directory
         ? outcome('copied', await this.rescanCopy(entry, directory))

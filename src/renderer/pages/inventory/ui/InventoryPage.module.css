@@ -473,11 +473,18 @@
 .copySkillForm {
   display: grid;
   gap: 0.75rem;
-  padding-inline: 1.5rem;
 }
 
-.copySkillForm {
-  padding: 0;
+.copySkillForm,
+.copySkillForm .sourceField {
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.copySkillForm select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
 }
 
 .skillOperationButtons {
@@ -830,6 +837,11 @@
   background: var(--card);
   box-shadow: 0 18px 44px #1a1b2333;
   font-size: 13px;
+}
+
+.copySkillDialog {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: auto;
 }
 
 .removalHeading h2 {

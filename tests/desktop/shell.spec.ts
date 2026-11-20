@@ -1035,8 +1035,8 @@ test('updates a checked skill after confirmation and keeps its previous package'
   expect(await readFile(definition, 'utf8')).toBe(previous);
   await update.press('Enter');
   await expect(
-    details.getByText('Скилл обновлён.', { exact: true }),
-  ).toBeVisible();
+    details.getByRole('button', { name: 'Обновлено', exact: true }),
+  ).toBeDisabled();
   await expect(
     details.getByText('Источник без изменений', { exact: true }),
   ).toBeVisible();
@@ -1086,6 +1086,20 @@ test('copies local skill packages to a personal provider and an attached project
   const provider = picker.getByLabel('Провайдер');
   await expect(provider).toBeFocused();
   await provider.selectOption('cursor');
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+  });
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(400);
+  const contained = await picker.evaluate((panel) => {
+    const boundary = panel.getBoundingClientRect();
+    return Array.from(panel.querySelectorAll('select, button')).every(
+      (control) => {
+        const rect = control.getBoundingClientRect();
+        return rect.left >= boundary.left && rect.right <= boundary.right;
+      },
+    );
+  });
+  expect(contained).toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('skill-copy-dialog.png'),
     animations: 'disabled',

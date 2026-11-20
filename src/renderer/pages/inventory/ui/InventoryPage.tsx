@@ -129,7 +129,7 @@ export function InventoryPage() {
   }
 
   function checkSkills() {
-    void skillUpdates.check();
+    if (!action) void skillUpdates.check();
   }
 
   async function updateInspectedSkill(reference: CatalogueFileRef) {
@@ -229,7 +229,7 @@ export function InventoryPage() {
                 <SkillControls
                   selected={skills}
                   showOrigins={id === 'skill'}
-                  canCheck={canCheckSkills}
+                  canCheck={canCheckSkills && !action}
                   checkedAt={
                     canCheckSkills ? skillUpdates.checkedAt : undefined
                   }
@@ -285,6 +285,7 @@ export function InventoryPage() {
               projects={snapshot.projects}
               sources={snapshot.customSources}
               busy={action !== null}
+              checking={skillUpdates.checking}
               copy={copySkill}
               update={updateInspectedSkill}
             />

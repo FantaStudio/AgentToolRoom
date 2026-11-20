@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto';
 import path from 'node:path';
 import * as z from 'zod/mini';
 import type { CatalogueEntry } from '../contracts/catalogue';
@@ -11,6 +12,7 @@ import { mapLimited } from '../local-files/concurrency';
 import {
   InvalidSkillPackage,
   isPortableAsset,
+  isProtectedAsset,
   isSkillPath,
   maxPackageBytes,
   maxPackageFiles,
@@ -194,13 +196,14 @@ function packageFiles(tree: GitTree, file: string) {
     if (!entry.path.startsWith(prefix) || entry.type === 'tree') continue;
     const relative = entry.path.slice(prefix.length);
     if (!isPortableAsset(relative)) continue;
-    const { mode, size } = entry;
+    const { mode, size, sha } = entry;
     if (
       entry.type !== 'blob' ||
       (mode !== '100644' && mode !== '100755') ||
       size === undefined ||
       size < 0 ||
       !isSkillPath(relative) ||
+      isProtectedAsset(relative) ||
       (relative === 'SKILL.md' && size > maxSkillMarkdownBytes)
     ) {
       throw new InvalidSkillPackage();
@@ -208,7 +211,7 @@ function packageFiles(tree: GitTree, file: string) {
     totalBytes += size;
     if (totalBytes > maxPackageBytes || assets.length >= maxPackageFiles)
       throw new InvalidSkillPackage();
-    assets.push({ relative, size, executable: mode === '100755' });
+    assets.push({ relative, size, sha, executable: mode === '100755' });
   }
   return assets;
 }
@@ -216,7 +219,7 @@ function packageFiles(tree: GitTree, file: string) {
 async function downloadAsset(
   repository: string,
   commit: string,
-  { relative, size, executable }: ReturnType<typeof packageFiles>[number],
+  { relative, size, sha, executable }: ReturnType<typeof packageFiles>[number],
   upstreamFile: string,
   signal: AbortSignal,
 ): Promise<SkillFile> {
@@ -229,7 +232,10 @@ async function downloadAsset(
   const response = await githubRequest(remote, size, signal);
   if (!('bytes' in response)) throw new Error('SKILL_ASSET_UNAVAILABLE');
   const { bytes } = response;
-  if (bytes.length !== size) throw new InvalidSkillPackage();
+  // Bind the HTTPS response to the Git blob advertised by the pinned tree.
+  const object = Buffer.concat([Buffer.from(`blob ${String(size)}\0`), bytes]);
+  if (bytes.length !== size || hash('sha1', object) !== sha)
+    throw new InvalidSkillPackage();
   return { relative, bytes, executable };
 }
 

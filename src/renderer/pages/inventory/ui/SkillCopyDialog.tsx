@@ -76,7 +76,7 @@ export function SkillCopyDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={styles.removalOverlay} />
         <Dialog.Content
-          className={styles.removalDialog}
+          className={[styles.removalDialog, styles.copySkillDialog].join(' ')}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             providerField.current?.focus();

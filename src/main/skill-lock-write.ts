@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as z from 'zod/mini';
 import type { SkillInstallation } from '../contracts/skill-management';
+import { errorCode, maxMetadataBytes } from '../local-files/metadata';
 import { cataloguePath } from './catalogue-files';
 import {
   currentRevision,
@@ -28,6 +29,40 @@ const installerRowSchema = z.looseObject({
   skillName: z.optional(z.string()),
 });
 
+function installerRoot(directory: string) {
+  const root = path.resolve(directory, '../../..');
+  return path.dirname(directory) === path.join(root, '.agents', 'skills')
+    ? root
+    : null;
+}
+
+async function readLock(file: string) {
+  const data = await readStableFile(file, maxMetadataBytes);
+  const value: unknown = JSON.parse(data.bytes.toString('utf8'));
+  return { data, lock: installerLockSchema.parse(value) };
+}
+
+export async function hasInstallerRecord(home: string, directory: string) {
+  const root = installerRoot(directory);
+  if (!root) return false;
+  const files = [path.join(root, 'skills-lock.json')];
+  if (root === (await cataloguePath(home, '~')))
+    files.push(path.join(root, '.agents/.skill-lock.json'));
+  const name = path.basename(directory);
+  const records = await Promise.all(
+    files.map(async (file) => {
+      try {
+        const { lock } = await readLock(file);
+        return Object.hasOwn(lock.skills, name);
+      } catch (error) {
+        if (errorCode(error) === 'ENOENT') return false;
+        throw error;
+      }
+    }),
+  );
+  return records.includes(true);
+}
+
 export async function readInstalledLock(
   home: string,
   directory: string,
@@ -35,18 +70,15 @@ export async function readInstalledLock(
 ) {
   const { revision } = installation;
   if (!revision) return null;
-  const root = path.resolve(directory, '../../..');
-  if (path.dirname(directory) !== path.join(root, '.agents', 'skills'))
-    return null;
+  const root = installerRoot(directory);
+  if (!root) return null;
   const personal = revision.kind === 'tree';
   if (personal && root !== (await cataloguePath(home, '~'))) return null;
   const expected = personal ? '.agents/.skill-lock.json' : 'skills-lock.json';
   const file = await cataloguePath(home, installation.lockPath);
   if (file !== path.join(root, expected)) return null;
 
-  const data = await readStableFile(file, 512 * 1024);
-  const value: unknown = JSON.parse(data.bytes.toString('utf8'));
-  const lock = installerLockSchema.parse(value);
+  const { data, lock } = await readLock(file);
   if (lock.version !== (personal ? 3 : 2)) return null;
   const name = path.basename(directory);
   const row = installerRowSchema.safeParse(lock.skills[name]);
@@ -90,6 +122,16 @@ function updatedRow(lock: InstallerLock, latest: NewVersion, time: string) {
   };
 }
 
+function serializeLock(lock: z.infer<typeof installerLockSchema>) {
+  const formatted = `${JSON.stringify(lock, null, 2)}\n`;
+  if (Buffer.byteLength(formatted) <= maxMetadataBytes) return formatted;
+  const compact = `${JSON.stringify(lock)}\n`;
+  if (Buffer.byteLength(compact) > maxMetadataBytes) {
+    throw new InvalidSkillPackage();
+  }
+  return compact;
+}
+
 export async function installSkillVersion(
   definition: string,
   revision: string,
@@ -110,7 +152,7 @@ export async function installSkillVersion(
       path.join(path.dirname(lock.file), '.toolroom-lock-'),
     );
     const stagedLock = path.join(lockStage, 'lock.json');
-    await writeFile(stagedLock, `${JSON.stringify(next, null, 2)}\n`, {
+    await writeFile(stagedLock, serializeLock(next), {
       flag: 'wx',
       mode: lock.mode,
     });

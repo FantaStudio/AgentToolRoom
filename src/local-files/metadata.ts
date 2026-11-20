@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { CatalogueIssue } from '../contracts/catalogue';
 import { fileRevision } from './revision';
 
-const maxBytes = 512 * 1024;
+export const maxMetadataBytes = 512 * 1024;
 const maxDirectoryEntries = 512;
 
 type AccessReason = 'outside' | 'limit' | 'invalid';
@@ -84,7 +84,7 @@ export async function readLocalMetadata(
       : path.extname(canonical) === path.extname(file);
   if (!sameKind) throw new SourceAccessError('outside');
 
-  const definition = await readBoundedFile(canonical, maxBytes);
+  const definition = await readBoundedFile(canonical, maxMetadataBytes);
   const { bytes, sourceRevision, createdAt, modifiedAt } = definition;
   return {
     canonical,

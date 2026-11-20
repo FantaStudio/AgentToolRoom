@@ -46,6 +46,18 @@ export function isPortableAsset(relative: string) {
     );
 }
 
+export function isProtectedAsset(relative: string) {
+  const parts = relative.toLowerCase().split('/');
+  return parts.some(
+    (part) =>
+      /^(?:auth|credentials|secrets|tokens?|service-account)\.json$/u.test(
+        part,
+      ) ||
+      /\.(?:key|pem|p12|pfx)$/u.test(part) ||
+      /^(?:id_ed25519|id_rsa|id_ecdsa)$/u.test(part),
+  );
+}
+
 export async function directoryBelow(root: string, relative: string) {
   if ((await realpath(root)) !== root) throw new InvalidSkillPackage();
   if (relative === '.') return root;
@@ -104,7 +116,11 @@ export async function readSkillPackage(root: string, sourceRevision: string) {
       const name = relative ? `${relative}/${entry.name}` : entry.name;
       if (!isPortableAsset(name)) return;
       visited++;
-      if (visited > maxPackageFiles || !isSkillPath(name)) {
+      if (
+        visited > maxPackageFiles ||
+        !isSkillPath(name) ||
+        isProtectedAsset(name)
+      ) {
         throw new InvalidSkillPackage();
       }
       if (entry.isDirectory()) await collect(name);

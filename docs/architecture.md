@@ -190,6 +190,20 @@ addresses are validated without credentials, query strings or fragments.
 The browser action takes the catalogue entry ID and opens the projected
 address from main. [Electron navigation and `openExternal` guidance](https://www.electronjs.org/docs/latest/tutorial/security/#15-do-not-use-shellopenexternal-with-untrusted-content)
 
+Skill copying accepts the observed entry revision and a provider, attached
+project or registered directory. Main resolves the corresponding skill root
+and creates a new folder exclusively. It checks existing directories and
+installer records before writing. The skill definition appears after its
+assets. Copies in provider folders have their own filesystem lifecycle.
+
+Applying an update requires a confirmed, revisioned public GitHub install.
+Main resolves the ref to a commit, verifies downloaded assets against the Git
+tree and stages the replacement on disk. It checks the observed definition
+and installer lock before publishing either change. The previous folder
+remains available at the reported backup path. A failed lock write restores
+the previous folder when the rollback can complete.
+[GitHub Git object endpoints](https://docs.github.com/en/rest/git)
+
 ## Data handling and Electron security
 
 - Read approved metadata sources, never credential stores, `.env` files, auth

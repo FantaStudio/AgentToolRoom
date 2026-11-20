@@ -18,16 +18,20 @@ import { SkillCopyDialog } from './SkillCopyDialog';
 
 const messages: Record<SkillActionState, string> = {
   copied: 'Скилл скопирован.',
-  updated: 'Скилл обновлён.',
+  updated: '',
   cancelled: '',
   exists: 'В этой папке уже есть скилл с таким именем.',
+  reserved:
+    'Имя уже занято в журнале установки этой папки. Выберите другую папку.',
+  'not-collection':
+    'Эта папка уже содержит отдельный скилл. Выберите другую папку.',
   stale: 'Скилл или папка изменились. Обновите каталог и повторите.',
   busy: 'Дождитесь завершения операции со скиллом.',
   'changed-source': 'Запись в журнале установки изменилась. Обновите каталог.',
-  unsupported: 'Папка скилла содержит неподдерживаемые файлы или ссылки.',
+  unsupported: 'Пакет содержит неподдерживаемые, служебные файлы или ссылки.',
   unavailable: 'Не удалось получить новую версию из источника.',
   'rate-limited': 'GitHub ограничил запросы. Повторите позже.',
-  current: 'Уже установлена текущая версия.',
+  current: '',
   failed: 'Не удалось завершить операцию.',
 };
 
@@ -37,6 +41,7 @@ interface Props {
   projects: readonly string[];
   sources: readonly CustomSource[];
   busy: boolean;
+  checking: boolean;
   copy: (
     reference: CatalogueFileRef,
     target: SkillDestination,
@@ -50,7 +55,9 @@ function SkillOperationStatus({
   const successful = result?.state === 'updated' || result?.state === 'copied';
   return (
     <div className={styles.skillOperationStatus} aria-live="polite">
-      {result && messages[result.state]}
+      {result && messages[result.state] && (
+        <span>{messages[result.state]}</span>
+      )}
       {result?.backupPath && (
         <span>
           Резервная копия <code>{result.backupPath}</code>
@@ -69,6 +76,7 @@ export function SkillOperations({
   projects,
   sources,
   busy,
+  checking,
   copy,
   update,
 }: Readonly<Props>) {
@@ -78,7 +86,9 @@ export function SkillOperations({
   const copyTrigger = useRef<HTMLButtonElement>(null);
   const reference = { id: entry.id, sourceRevision: entry.sourceRevision };
   const allowUpdate = available === 'available';
-  const idleUpdateLabel = allowUpdate ? 'Обновить' : 'Обновлено';
+  const settledLabel = result?.state === 'current' ? 'Актуально' : 'Обновлено';
+  const idleUpdateLabel = allowUpdate ? 'Обновить' : settledLabel;
+  const updateBusy = busy || checking || updating;
   const completedUpdate =
     result?.state === 'updated' || result?.state === 'current';
   const defaultProvider =
@@ -87,7 +97,7 @@ export function SkillOperations({
     ) ?? 'codex';
 
   async function applyUpdate() {
-    if (!allowUpdate || busy || updating) return;
+    if (!allowUpdate || updateBusy) return;
     setUpdating(true);
     try {
       setResult(await update(reference));
@@ -107,10 +117,10 @@ export function SkillOperations({
   return (
     <div className={styles.skillOperations}>
       <div className={styles.skillOperationButtons}>
-        {(allowUpdate || completedUpdate) && (
+        {(allowUpdate || completedUpdate || updating) && (
           <Button
             type="button"
-            aria-disabled={!allowUpdate || busy || updating}
+            aria-disabled={!allowUpdate || updateBusy}
             onClick={() => {
               void applyUpdate();
             }}

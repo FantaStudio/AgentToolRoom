@@ -1,0 +1,65 @@
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, expect, it } from '@jest/globals';
+import { hasInstallerRecord } from './skill-lock-write';
+import {
+  currentRevision,
+  InvalidSkillPackage,
+  readSkillPackage,
+} from './skill-package';
+
+const fixtures: string[] = [];
+
+async function syntheticHome() {
+  const directory = await mkdtemp(
+    path.join(tmpdir(), 'toolroom-skill-package-'),
+  );
+  fixtures.push(directory);
+  return realpath(directory);
+}
+
+afterEach(async () => {
+  await Promise.all(
+    fixtures.splice(0).map((directory) =>
+      rm(directory, {
+        recursive: true,
+        force: true,
+      }),
+    ),
+  );
+});
+
+it('reserves a canonical install name even when the prior skill folder is missing', async () => {
+  const home = await syntheticHome();
+  const shared = path.join(home, '.agents');
+  await mkdir(shared);
+  await writeFile(
+    path.join(shared, '.skill-lock.json'),
+    JSON.stringify({
+      version: 3,
+      skills: { review: { sourceType: 'github', source: 'fixture/other' } },
+    }),
+  );
+  await expect(
+    hasInstallerRecord(home, path.join(shared, 'skills/review')),
+  ).resolves.toBe(true);
+  await expect(
+    hasInstallerRecord(home, path.join(shared, 'skills/new')),
+  ).resolves.toBe(false);
+  await expect(
+    hasInstallerRecord(home, path.join(home, '.cursor/skills/review')),
+  ).resolves.toBe(false);
+});
+
+it('refuses to copy a skill folder containing a credential-shaped file', async () => {
+  const home = await syntheticHome();
+  const definition = path.join(home, 'SKILL.md');
+  await writeFile(definition, '# Synthetic skill\n');
+  await writeFile(path.join(home, 'auth.json'), '{}');
+  const revision = await currentRevision(definition);
+  if (!revision) throw new Error('Missing fixture definition');
+  await expect(readSkillPackage(home, revision)).rejects.toBeInstanceOf(
+    InvalidSkillPackage,
+  );
+});

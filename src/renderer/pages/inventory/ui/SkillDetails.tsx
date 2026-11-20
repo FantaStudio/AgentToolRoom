@@ -162,7 +162,11 @@ export function SkillDetails({
       <div className={styles.skillDetailsHeading}>
         <h3 id="skill-tracking-title">Установлен через skills</h3>
         {evidence.revision && (
-          <CheckUpdatesButton canCheck checking={checking} onCheck={onCheck} />
+          <CheckUpdatesButton
+            canCheck={!busy}
+            checking={checking}
+            onCheck={onCheck}
+          />
         )}
       </div>
       <dl className={styles.properties}>

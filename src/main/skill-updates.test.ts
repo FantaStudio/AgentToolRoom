@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { CatalogueEntry } from '../contracts/catalogue';
 import type { SkillRevision } from '../contracts/skill-management';
-import { checkSkillUpdates } from './skill-updates';
+import { checkSkillUpdates, fetchSkillVersion } from './skill-updates';
 
 const sha = (letter: string) => letter.repeat(40);
 
@@ -45,6 +45,50 @@ function tree(folder: string, content: string, truncated = false) {
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+it('rejects an upstream asset that has the right length and a different Git blob', async () => {
+  const file = 'skills/sample/SKILL.md';
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((target) => {
+      if (!(target instanceof URL)) throw new Error('Expected a URL');
+      if (target.pathname.endsWith('/commits/HEAD')) {
+        return Promise.resolve(
+          Response.json({ sha: sha('c'), commit: { tree: { sha: sha('d') } } }),
+        );
+      }
+      if (target.pathname.includes('/git/trees/')) {
+        return Promise.resolve(
+          Response.json({
+            sha: sha('d'),
+            truncated: false,
+            tree: [
+              { path: 'skills/sample', type: 'tree', sha: sha('b') },
+              {
+                path: file,
+                type: 'blob',
+                mode: '100644',
+                size: 4,
+                sha: sha('e'),
+              },
+            ],
+          }),
+        );
+      }
+      return Promise.resolve(new Response('fake'));
+    });
+
+  await expect(
+    fetchSkillVersion({
+      repository: 'quality/ux-tools',
+      kind: 'tree',
+      hash: sha('a'),
+      path: file,
+      ref: null,
+    }),
+  ).resolves.toEqual({ state: 'unsupported' });
+  expect(fetcher).toHaveBeenCalledTimes(3);
 });
 
 describe('upstream skill checks', () => {
