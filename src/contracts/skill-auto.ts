@@ -29,6 +29,7 @@ export const getSkillAutoUpdateArguments = z.tuple([skillIdSchema]);
 const skillAutoActionSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('enable'),
+    source: skillIdSchema,
     reference: catalogueFileRefSchema,
   }),
   z.strictObject({

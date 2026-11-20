@@ -160,6 +160,19 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
 
     const beforeDisable = await updater.status(id);
     if (!beforeDisable?.enabled) throw new Error('Missing active subscription');
+    entry.skill = {
+      ...installation,
+      revision: { ...installation.revision, ref: 'preview' },
+    };
+    await expect(
+      updater.set({
+        type: 'enable',
+        source: beforeDisable.source,
+        reference: { id, sourceRevision: editedRevision },
+      }),
+    ).rejects.toThrow('SKILL_AUTO_INVALID_REFERENCE');
+    const moved = await updater.status(id);
+    expect(moved?.enabled).toBe(false);
     snapshot.entries.length = 0;
     expect(await updater.list()).toMatchObject([
       { name, repository, enabled: true, locations: 0, reference: null },

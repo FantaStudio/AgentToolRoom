@@ -80,7 +80,7 @@ export function SkillAutoUpdate({
       setStatus(
         await setSkillAutoUpdate(
           enabled
-            ? { type: 'enable', reference }
+            ? { type: 'enable', source: status.source, reference }
             : { type: 'disable', source: status.source, id },
         ),
       );

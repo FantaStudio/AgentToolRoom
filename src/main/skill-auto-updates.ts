@@ -219,7 +219,7 @@ export class SkillAutoUpdates {
       await this.disable(action.source);
       return action.id ? this.status(action.id) : null;
     }
-    await this.files.change(() => this.enable(action.reference));
+    await this.files.change(() => this.enable(action.reference, action.source));
     const status = await this.status(action.reference.id);
     void this.kick();
     return status;
@@ -265,7 +265,7 @@ export class SkillAutoUpdates {
     });
   }
 
-  private async enable(reference: CatalogueFileRef) {
+  private async enable(reference: CatalogueFileRef, source: string) {
     const [snapshot, state] = await Promise.all([
       this.catalogue.read(true),
       this.store.read(),
@@ -279,6 +279,7 @@ export class SkillAutoUpdates {
     )
       throw new Error('SKILL_AUTO_INVALID_REFERENCE');
     const key = sourceKey(revision);
+    if (key !== source) throw new Error('SKILL_AUTO_INVALID_REFERENCE');
     if (state.subscriptions[key]) return;
     const targets = targetsFor(snapshot.entries, state, key);
     const prepared = await this.prepare(targets, state);

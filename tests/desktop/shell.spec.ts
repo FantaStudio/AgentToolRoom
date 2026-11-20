@@ -621,6 +621,13 @@ test('refreshes the gallery and keeps its inspector reachable in a narrow window
   home,
 }, testInfo) => {
   const page = await desktop.firstWindow();
+  await page.waitForURL('toolroom://app/', { waitUntil: 'load' });
+  await page.clock.install();
+  await desktop.evaluate(async ({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows().at(0);
+    if (!window) throw new Error('Missing Electron window');
+    await window.loadURL('toolroom://app/');
+  });
   await skipGuide(page);
   await inspect(page, 'browser');
   await fixture(
@@ -634,11 +641,14 @@ test('refreshes the gallery and keeps its inspector reachable in a narrow window
     '---\nname: schema-review\ndescription: Updated schema description\n---\n',
   );
   await rm(path.join(home, '.codex/config.toml'));
+  await desktop.evaluate(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 30_000;
+  });
+  await page.clock.fastForward(30_000);
   await expect(
     page.getByRole('dialog', { name: 'Запись не найдена' }),
-  ).toBeVisible({
-    timeout: 36_000,
-  });
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   const search = page.getByRole('textbox', {
     name: 'Поиск по имени, описанию или пути',
@@ -1314,10 +1324,24 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   const reopened = await launchDesktop(home, profile);
   try {
     const next = await reopened.firstWindow();
-    await reopened.evaluate(() => {
-      globalThis.fetch = () =>
-        Promise.resolve(new Response(null, { status: 503 }));
-    });
+    const pendingMarker = testInfo.outputPath('auto-disable-pending');
+    await reopened.evaluate((_electron, checkMarker) => {
+      const filesystem = process.getBuiltinModule('node:fs/promises');
+      const release = new Promise<void>((resolve) => {
+        process.once('toolroom-fixture-disable-release', resolve);
+      });
+      globalThis.fetch = async () => {
+        await filesystem.writeFile(checkMarker, 'ready');
+        await Promise.race([
+          release,
+          new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, 8000);
+            timer.unref();
+          }),
+        ]);
+        return new Response(null, { status: 503 });
+      };
+    }, pendingMarker);
     await next.getByRole('button', { name: 'Автообновления' }).click();
     const nextManager = next.getByRole('dialog', { name: 'Автообновления' });
     const nextManagedSkill = nextManager.getByRole('switch', {
@@ -1329,7 +1353,28 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
     await expect(nextManagedSkill).toBeFocused();
     await nextManagedSkill.press('Space');
     await expect(nextManagedSkill).toBeChecked();
-    await nextManagedSkill.press('Escape');
+    await expect
+      .poll(() => readFile(pendingMarker, 'utf8').catch(() => undefined))
+      .toBe('ready');
+    await nextManagedSkill.press('Space');
+    await expect(nextManagedSkill).toHaveAttribute('aria-busy', 'true');
+    const nextEnabledFilter = nextManager.getByRole('button', {
+      name: 'Включены (1)',
+      exact: true,
+    });
+    await nextEnabledFilter.press('Space');
+    await nextEnabledFilter.press('Tab');
+    await expect(nextManagedSkill).toBeFocused();
+    await reopened.evaluate(() => {
+      const events: NodeJS.EventEmitter = process;
+      events.emit('toolroom-fixture-disable-release');
+    });
+    await expect(nextManagedSkill).toHaveCount(0);
+    const nextSearch = nextManager.getByRole('textbox', {
+      name: 'Поиск скиллов с автообновлением',
+    });
+    await expect(nextSearch).toBeFocused();
+    await nextSearch.press('Escape');
     await expect(nextManager).toBeHidden();
     await next
       .getByRole('textbox', { name: 'Поиск по имени, описанию или пути' })
@@ -1339,8 +1384,6 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
       name: 'Автообновление',
       exact: true,
     });
-    await expect(copySetting).toBeChecked();
-    await copySetting.press('Space');
     await expect(copySetting).not.toBeChecked();
   } finally {
     await reopened.close();

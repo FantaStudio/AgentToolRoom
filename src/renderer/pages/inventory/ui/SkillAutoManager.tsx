@@ -98,6 +98,7 @@ export function SkillAutoManager() {
   const [readFailed, setReadFailed] = useState(false);
   const [writeFailed, setWriteFailed] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const enabledFilter = useRef<HTMLButtonElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const saving = useRef(false);
   const generation = useRef(0);
@@ -144,14 +145,19 @@ export function SkillAutoManager() {
           id: null,
         });
       } else if (item.reference) {
-        await setSkillAutoUpdate({ type: 'enable', reference: item.reference });
+        await setSkillAutoUpdate({
+          type: 'enable',
+          source: item.source,
+          reference: item.reference,
+        });
       }
       const next = await listSkillAutoUpdates();
+      const willHide =
+        item.enabled && enabledFilter.current?.ariaPressed === 'true';
       if (
-        item.enabled &&
-        (enabledOnly || !item.reference) &&
         control &&
-        document.activeElement === control
+        document.activeElement === control &&
+        (willHide || !next.some(({ source }) => source === item.source))
       )
         search.current?.focus();
       setItems(next);
@@ -232,6 +238,7 @@ export function SkillAutoManager() {
           />
           <Button
             type="button"
+            ref={enabledFilter}
             size="sm"
             variant={enabledOnly ? 'secondary' : 'outline'}
             aria-pressed={enabledOnly}
