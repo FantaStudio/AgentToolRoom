@@ -171,19 +171,49 @@ Application candidate `6f71c196b3c9726eb7de877fe0e7a7b9b14c9e19`.
 
 ## Source file actions
 
-- [ ] A skill, MCP server or agent opens its discovered source from the
+- [x] A skill, MCP server or agent opens its discovered source from the
       inspector using the operating system's file handler. Display the
       file's recorded creation and modification dates. An MCP card refers to
       the dates of its config file. Show an unavailable date explicitly.
-- [ ] Skill removal presents the exact paths from the full catalogue,
+- [x] Skill removal presents the exact paths from the full catalogue,
       including same-named files outside the active editor filter. A shared
       path appears once with its known editors. The user selects each path
       and confirms moving its `SKILL.md` to the system trash.
-- [ ] Rescan after an attempt and show the result for each selected path. Leave
+- [x] Rescan after an attempt and show the result for each selected path. Leave
       supporting files and installer journals in place. Changed or missing
       files report an unavailable result, with other selected files still
       eligible. Treat only previously discovered skill definitions as
       removal candidates.
+
+### Source file action verification
+
+Application candidate `39640d0796ba0731ae43818a418f7f97cd702582`.
+
+- `CHOKIDAR_USEPOLLING=1 npm run check` passed strict TypeScript, ESLint,
+  formatting, Steiger, dependency rules and 23 Jest tests. Code duplication
+  was 0.14%.
+- `npm run check:react -- --json` analyzed 66 files in React Doctor 0.9.23
+  with zero diagnostics. `workflow.py sonar check --repo <checkout> --base
+b79fa86 --format json` analyzed all 20 eligible diff files in standalone
+  mode with zero findings. The analyzed file hashes matched the checkout.
+  Markdown and the TypeScript JSON configuration were outside the scan scope.
+- Eight Playwright desktop scenarios passed on `831e851`. Both source-action
+  scenarios passed again on the application candidate, including the check
+  that adding statuses preserves the position and size of the dialog.
+- `npm run package:dir` built the signed macOS arm64 app. `codesign --verify
+--deep --strict` passed and the 13 build files matched the archive bytes.
+  Native opening of a synthetic Markdown definition succeeded on `831e851`.
+  The final package showed distinct filesystem dates and refused a file moved
+  after selection. Both action icons fit their SVG viewboxes. The deletion
+  popup and confirmation button fit a 400 × 402 CSS viewport.
+- Independent functional acceptance passed 9 cases from a separate archive
+  of `831e851`. Real Electron, IPC, inventory and SQLite were exercised with
+  controlled shell responses. Test trash moved synthetic files into an isolated
+  directory. Result rows had initially shifted the modal by 18 px. The repeat
+  on the application candidate passed all four affected cases. Modal and footer
+  bounds stayed stable through selection, pending and results at 400 × 430 and
+  1040 × 720. The repeat also verified focus, action glyphs, contrast and partial
+  failure with retry.
 
 ## Evidence and refresh
 
