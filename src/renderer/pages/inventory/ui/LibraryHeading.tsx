@@ -5,7 +5,12 @@ import type {
   CatalogueSnapshot,
   CatalogueSource,
 } from '../../../../contracts/catalogue';
-import { Button } from '../../../shared/ui/shadcn';
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '../../../shared/ui/shadcn';
 import { matchesScope } from '../model/catalogueView';
 import type { EditorScope } from '../model/catalogueView';
 import tray from './assets/toolroom-tray.png';
@@ -23,14 +28,29 @@ function SourceDisclosure({
   children: ReactNode;
 }>) {
   return (
-    <details className={styles.disclosure} name="catalogue-sources">
-      <summary>
-        {icon}
-        {label}
-        <ChevronDown aria-hidden="true" className={styles.disclosureChevron} />
-      </summary>
-      <div className={styles.disclosurePanel}>{children}</div>
-    </details>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className={styles.disclosureTrigger}
+        >
+          {icon}
+          <span>{label}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={styles.disclosureChevron}
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        aria-label={label}
+        align="end"
+        className={styles.disclosurePanel}
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }
 

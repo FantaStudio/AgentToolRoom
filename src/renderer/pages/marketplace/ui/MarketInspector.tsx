@@ -12,7 +12,7 @@ import {
   openMarketplaceSource,
   resolveMarketplacePackage,
 } from '../../../shared/api';
-import { Button, Input } from '../../../shared/ui/shadcn';
+import { Button, Input, SelectField } from '../../../shared/ui/shadcn';
 import {
   marketSourceLabels,
   resolutionMessages,
@@ -218,25 +218,17 @@ function PackageSelection({
   return (
     <>
       {multiple && (
-        <label className={styles.packageChoice}>
-          <span>Пакет в репозитории</span>
-          <select
-            disabled={working}
-            value={packageId}
-            onChange={(event) => {
-              setPackageId(event.currentTarget.value);
-            }}
-          >
-            <option value="" disabled>
-              Выберите пакет
-            </option>
-            {response.packages.map(({ id, name, definitionPath }) => (
-              <option key={id} value={id}>
-                {name} ({definitionPath})
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Пакет в репозитории"
+          placeholder="Выберите пакет"
+          disabled={working}
+          value={packageId}
+          options={response.packages.map(({ id, name, definitionPath }) => ({
+            id,
+            label: definitionPath ? `${name} (${definitionPath})` : name,
+          }))}
+          onValueChange={setPackageId}
+        />
       )}
       {view && (
         <Fragment key={view.id}>

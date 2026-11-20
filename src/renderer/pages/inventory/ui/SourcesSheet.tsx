@@ -8,6 +8,7 @@ import type {
 } from '../../../../contracts/catalogue';
 import {
   Button,
+  SelectField,
   Sheet,
   SheetClose,
   SheetContent,
@@ -40,7 +41,7 @@ export function SourcesSheet({
   onRemove,
 }: Props) {
   const [provider, setProvider] = useState<ProviderId>('codex');
-  const providerControl = useRef<HTMLSelectElement>(null);
+  const providerControl = useRef<HTMLButtonElement>(null);
 
   function choose(kind: SourceSelection['kind']) {
     if (!busy) void onChoose({ provider, kind });
@@ -79,23 +80,15 @@ export function SourcesSheet({
           </SheetDescription>
         </SheetHeader>
         <div className={styles.sourceForm}>
-          <label className={styles.sourceField}>
-            <span>Провайдер</span>
-            <select
-              ref={providerControl}
-              value={provider}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                if (isProvider(value)) setProvider(value);
-              }}
-            >
-              {providerOptions.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Провайдер"
+            triggerRef={providerControl}
+            value={provider}
+            options={providerOptions}
+            onValueChange={(value) => {
+              if (isProvider(value)) setProvider(value);
+            }}
+          />
           <div className={styles.sourceActions}>
             <Button
               type="button"

@@ -1,0 +1,104 @@
+.field {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 9px;
+  inline-size: 100%;
+  min-block-size: 36px;
+  min-inline-size: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 540;
+  text-align: start;
+}
+
+.trigger:hover:not(:disabled) {
+  border-color: var(--muted-foreground);
+}
+
+.trigger:disabled {
+  opacity: 0.55;
+}
+
+.trigger[data-placeholder] {
+  color: var(--muted-foreground);
+}
+
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron,
+.check {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.chevron {
+  color: var(--muted-foreground);
+}
+
+.trigger[data-state='open'] .chevron {
+  rotate: 180deg;
+}
+
+.content {
+  z-index: 80;
+  display: flex;
+  inline-size: var(--radix-select-trigger-width);
+  max-inline-size: calc(100vw - 20px);
+  max-block-size: min(282px, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 8px 20px #1a1b2326;
+}
+
+.viewport {
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 4px;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 32px;
+  padding: 5px 25px 5px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  outline: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option[data-highlighted] {
+  background: var(--accent);
+}
+
+.check {
+  position: absolute;
+  inset-inline-end: 7px;
+  color: var(--ring);
+}

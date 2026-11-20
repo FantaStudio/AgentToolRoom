@@ -1,13 +1,10 @@
 import { Dialog } from 'radix-ui';
 import { useRef, useState } from 'react';
-import {
-  isProvider,
-  providerIds,
-  providers,
-} from '../../../../contracts/catalogue';
+import { isProvider } from '../../../../contracts/catalogue';
 import type { CustomSource, ProviderId } from '../../../../contracts/catalogue';
 import type { SkillDestination } from '../../../../contracts/skill-actions';
-import { Button } from '../../../shared/ui/shadcn';
+import { Button, SelectField } from '../../../shared/ui/shadcn';
+import { providerOptions } from '../model/catalogueView';
 import styles from './InventoryPage.module.css';
 
 interface Props {
@@ -33,7 +30,7 @@ export function SkillCopyDialog({
   const [location, setLocation] = useState('home');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const providerField = useRef<HTMLSelectElement>(null);
+  const providerField = useRef<HTMLButtonElement>(null);
   const options: { id: string; label: string; target: SkillDestination }[] = [
     { id: 'home', label: 'Личная папка', target: { scope: 'home', provider } },
     ...projects.map((project) => ({
@@ -97,44 +94,29 @@ export function SkillCopyDialog({
               void submit();
             }}
           >
-            <label className={styles.sourceField}>
-              <span>Провайдер</span>
-              <select
-                ref={providerField}
-                value={provider}
-                disabled={pending}
-                onChange={(event) => {
-                  const next = event.currentTarget.value;
-                  if (!isProvider(next)) return;
-                  setProvider(next);
-                  setLocation('home');
-                  setError(null);
-                }}
-              >
-                {providerIds.map((id) => (
-                  <option key={id} value={id}>
-                    {providers[id]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.sourceField}>
-              <span>Куда добавить</span>
-              <select
-                value={location}
-                disabled={pending}
-                onChange={(event) => {
-                  setLocation(event.currentTarget.value);
-                  setError(null);
-                }}
-              >
-                {options.map(({ id, label }) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Провайдер"
+              triggerRef={providerField}
+              value={provider}
+              options={providerOptions}
+              disabled={pending}
+              onValueChange={(next) => {
+                if (!isProvider(next)) return;
+                setProvider(next);
+                setLocation('home');
+                setError(null);
+              }}
+            />
+            <SelectField
+              label="Куда добавить"
+              value={location}
+              options={options}
+              disabled={pending}
+              onValueChange={(next) => {
+                setLocation(next);
+                setError(null);
+              }}
+            />
             {error && (
               <p className={styles.sourceError} role="alert">
                 {error}

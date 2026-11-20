@@ -97,7 +97,6 @@
 }
 
 .guidePopup {
-  z-index: 30;
   inline-size: min(298px, calc(100vw - 24px));
   max-block-size: var(--radix-popover-content-available-height);
   padding: 12px;
@@ -248,11 +247,7 @@
   font-weight: 650;
 }
 
-.disclosure {
-  position: relative;
-}
-
-.disclosure summary {
+.disclosureTrigger[data-slot='button'] {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -262,25 +257,20 @@
   border-radius: 8px;
   background: var(--background);
   color: var(--foreground);
-  list-style: none;
   font-size: 12px;
   font-weight: 580;
 }
 
-.disclosure summary::-webkit-details-marker {
-  display: none;
-}
-
-.disclosure summary:hover,
-.disclosure[open] summary {
+.disclosureTrigger[data-slot='button']:hover,
+.disclosureTrigger[data-state='open'] {
   background: var(--muted);
 }
 
-.disclosure[open] .disclosureChevron {
+.disclosureTrigger[data-state='open'] .disclosureChevron {
   transform: rotate(180deg);
 }
 
-.disclosure summary svg,
+.disclosureTrigger svg,
 .cardFoot svg,
 .configState svg {
   flex: none;
@@ -289,11 +279,8 @@
 }
 
 .disclosurePanel {
-  position: absolute;
-  z-index: 5;
-  inset: calc(100% + 6px) 0 auto auto;
   inline-size: min(340px, calc(100vw - 22px));
-  max-block-size: 210px;
+  max-block-size: min(210px, var(--radix-popover-content-available-height));
   overflow: auto;
   padding: 11px 13px;
   border: 1px solid var(--border);
@@ -478,16 +465,9 @@
   gap: 0.75rem;
 }
 
-.copySkillForm,
-.copySkillForm .sourceField {
+.copySkillForm {
   grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
-}
-
-.copySkillForm select {
-  inline-size: 100%;
-  min-inline-size: 0;
-  text-overflow: ellipsis;
 }
 
 .skillOperationButtons {
@@ -1055,26 +1035,9 @@
 }
 
 .sourceForm,
-.sourceField,
 .manualSources ul {
   display: grid;
   gap: 8px;
-}
-
-.sourceField {
-  color: var(--foreground);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.sourceField select {
-  min-block-size: 34px;
-  padding: 4px 8px;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--foreground);
-  font-weight: 520;
 }
 
 .sourceError {
@@ -1234,19 +1197,11 @@
     margin-inline-start: 0;
   }
 
-  .disclosure {
-    position: static;
-    min-inline-size: 0;
-  }
-
-  .disclosure summary {
-    block-size: 100%;
+  .disclosureTrigger[data-slot='button'] {
+    block-size: auto;
     padding-block: 4px;
     line-height: 1.2;
-  }
-
-  .disclosurePanel {
-    inset: calc(100% + 6px) auto auto 0;
+    white-space: normal;
   }
 
   .kindTabs [role='tab'] {

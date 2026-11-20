@@ -29,10 +29,13 @@ manage skills from their cards.
   selection.
 - Find **Источники**, **Автообновления** and **Гайд** in the action row below
   the library title. Source diagnostics and attached folders open from
-  controls with chevrons.
+  controls with chevrons. Click outside a floating panel or press Escape
+  to dismiss it. Provider and destination fields share the same option
+  list across Sources, skill copying and Marketplace.
 
 - [Gallery, filters, inspector and file links](tasks/catalogue-browsing.md)
 - [First-run guide](tasks/first-run-guide.md)
+- [Shared selection fields and dismissible panels](tasks/shared-controls.md)
 
 ## Find and install public packages
 

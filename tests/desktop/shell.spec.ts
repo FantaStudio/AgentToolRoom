@@ -11,7 +11,7 @@ import {
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
-import type { ElectronApplication, Page } from '@playwright/test';
+import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import type { ToolroomApi } from '../../src/contracts/app-info';
 
 async function fixture(home: string, relative: string, text: string) {
@@ -352,6 +352,56 @@ async function marketSearch(page: Page, query: string) {
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
 }
 
+async function chooseFieldOption(field: Locator, label: string) {
+  await field.click();
+  await field.page().getByRole('option', { name: label, exact: true }).click();
+  await expect(field).toHaveText(label);
+}
+
+async function expectFieldOptions(field: Locator, count: number) {
+  const page = field.page();
+  await field.click();
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(
+    count,
+  );
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+}
+
+async function expectAlignedSelect(field: Locator) {
+  await expect(field).toHaveAttribute('data-slot', 'select-trigger');
+  await expect(field).toHaveCSS('min-height', '36px');
+  const icon = await field.evaluate((element) => {
+    const arrow = element.querySelector('svg');
+    if (!(arrow instanceof SVGSVGElement)) return null;
+    const fieldBox = element.getBoundingClientRect();
+    const iconBox = arrow.getBoundingClientRect();
+    const drawn = arrow.getBBox();
+    const view = arrow.viewBox.baseVal;
+    return {
+      inset: fieldBox.right - iconBox.right,
+      artworkFits:
+        drawn.x >= view.x + 1 &&
+        drawn.y >= view.y + 1 &&
+        drawn.x + drawn.width <= view.x + view.width - 1 &&
+        drawn.y + drawn.height <= view.y + view.height - 1,
+    };
+  });
+  expect(icon?.inset).toBeGreaterThanOrEqual(10);
+  expect(icon?.artworkFits).toBe(true);
+}
+
+async function expectInsideWindow(layer: Locator) {
+  expect(
+    await layer.evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return (
+        left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight
+      );
+    }),
+  ).toBe(true);
+}
+
 async function confirmMarketInstall(panel: ReturnType<Page['getByRole']>) {
   await panel.getByRole('button', { name: 'Подтвердить установку' }).click();
   await expect(panel.getByText('Установлено', { exact: true })).toBeVisible();
@@ -404,7 +454,7 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await expect(
     panel.getByRole('link', { name: 'fixture/release-tools' }),
   ).toBeVisible();
-  await panel.getByLabel('Провайдер').selectOption('cursor');
+  await chooseFieldOption(panel.getByLabel('Провайдер'), 'Cursor');
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await expect(
     panel.getByText('~/.cursor/skills/release-helper/SKILL.md'),
@@ -496,28 +546,25 @@ test('installs marketplace packages into confirmed providers and keeps library c
     .fill('https://github.com/fixture/release-tools');
   await panel.getByRole('button', { name: 'Найти пакет' }).click();
   const packageChoice = panel.getByLabel('Пакет в репозитории');
-  await expect(packageChoice.locator('option')).toHaveCount(3);
-  await packageChoice.selectOption({
-    label: 'test-guide (skills/test-guide/SKILL.md)',
-  });
-  await panel.getByLabel('Провайдер').selectOption('codex');
-  await expect(
-    panel.getByLabel('Куда установить').locator('option'),
-  ).toHaveCount(1);
+  await expectFieldOptions(packageChoice, 2);
+  await chooseFieldOption(
+    packageChoice,
+    'test-guide (skills/test-guide/SKILL.md)',
+  );
+  await chooseFieldOption(panel.getByLabel('Провайдер'), 'Codex');
+  await expectFieldOptions(panel.getByLabel('Куда установить'), 1);
   await library.click();
   await page
     .getByRole('button', { name: 'Подключить папку', exact: true })
     .click();
   await expect(record(page, 'project-review')).toBeVisible();
   await market.click();
-  await expect(panel.getByLabel('Провайдер')).toHaveValue('codex');
-  await expect(
-    panel.getByLabel('Куда установить').locator('option'),
-  ).toHaveCount(2);
+  await expect(panel.getByLabel('Провайдер')).toHaveText('Codex');
+  await expectFieldOptions(panel.getByLabel('Куда установить'), 2);
   await expect(
     panel.getByRole('heading', { name: 'test-guide', exact: true }),
   ).toHaveCount(1);
-  await panel.getByLabel('Куда установить').selectOption(project);
+  await chooseFieldOption(panel.getByLabel('Куда установить'), project);
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);
   await expect(
@@ -541,13 +588,13 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await page.getByRole('button', { name: 'Показать ещё' }).click();
   await page.getByRole('button', { name: 'Установить Remote Fixture' }).click();
   await expect(panel.getByText('https://demo.example.test/mcp')).toBeVisible();
-  await panel.getByLabel('Провайдер').selectOption('cursor');
+  await chooseFieldOption(panel.getByLabel('Провайдер'), 'Cursor');
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await expect(panel.getByRole('alert')).toContainText('уже есть запись');
   expect(await readFile(path.join(home, '.cursor/mcp.json'), 'utf8')).toBe(
     sameName,
   );
-  await panel.getByLabel('Провайдер').selectOption('codex');
+  await chooseFieldOption(panel.getByLabel('Провайдер'), 'Codex');
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);
   await expect(
@@ -569,9 +616,9 @@ test('installs marketplace packages into confirmed providers and keeps library c
     panel.getByText('GitHub Copilot', { exact: true }),
   ).toBeVisible();
   await expect(panel.getByText('read, search', { exact: true })).toBeVisible();
-  await expect(panel.getByLabel('Провайдер')).toHaveValue('copilot');
-  await expect(panel.getByLabel('Провайдер').locator('option')).toHaveCount(2);
-  await panel.getByLabel('Куда установить').selectOption(project);
+  await expect(panel.getByLabel('Провайдер')).toHaveText('VS Code / Copilot');
+  await expectFieldOptions(panel.getByLabel('Провайдер'), 1);
+  await chooseFieldOption(panel.getByLabel('Куда установить'), project);
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);
   expect(
@@ -851,8 +898,14 @@ test('separates library actions from status and keeps disclosures readable', asy
       Promise.resolve({ canceled: false, filePaths: [folder] });
   }, project);
   await page.getByRole('button', { name: 'Подключить папку' }).click();
-  const diagnostics = page.locator('summary').filter({
-    hasText: 'Не все источники прочитаны',
+  const diagnostics = page.getByRole('button', {
+    name: 'Не все источники прочитаны',
+  });
+  const panel = page.getByRole('dialog', {
+    name: 'Не все источники прочитаны',
+  });
+  const search = page.getByRole('textbox', {
+    name: 'Поиск по имени, описанию или пути',
   });
   await expect(diagnostics).toBeVisible();
   const management = page.getByRole('group', {
@@ -887,29 +940,37 @@ test('separates library actions from status and keeps disclosures readable', asy
       await expect(trigger).toBeFocused();
     }
     await diagnostics.press('Enter');
-    const panel = diagnostics.locator('xpath=following-sibling::div');
     await expect(panel.getByText('Формат файла не распознан')).toBeVisible();
     await expect(diagnostics.locator('svg').last()).not.toHaveCSS(
       'transform',
       'none',
     );
-    expect(
-      await panel.evaluate((element) => {
-        const bounds = element.getBoundingClientRect();
-        return bounds.left >= 0 && bounds.right <= innerWidth;
-      }),
-    ).toBe(true);
-    await diagnostics.press('Enter');
+    await expectInsideWindow(panel);
+    if (width === 400)
+      await page.screenshot({
+        path: testInfo.outputPath('source-diagnostics-400.png'),
+        scale: 'css',
+      });
+    await panel.getByText('Формат файла не распознан').click();
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-    const folders = page
-      .locator('summary')
-      .filter({ hasText: 'Подключённые папки' });
+    await expect(diagnostics).toBeFocused();
+    await diagnostics.click();
+    await expect(panel).toBeVisible();
+    await page.getByRole('tab', { name: 'Библиотека' }).click();
+    await expect(panel).toBeHidden();
+    const folders = page.getByRole('button', { name: 'Подключённые папки' });
     await folders.press('Enter');
-    const projectPanel = folders.locator('xpath=following-sibling::div');
+    const projectPanel = page.getByRole('dialog', {
+      name: 'Подключённые папки',
+    });
     await expect(
       projectPanel.getByText(project, { exact: true }),
     ).toBeVisible();
-    await folders.press('Enter');
+    await search.click();
+    await expect(projectPanel).toBeHidden();
+    await expect(search).toBeFocused();
     await page.screenshot({
       path: testInfo.outputPath(`library-actions-${String(width)}.png`),
       animations: 'disabled',
@@ -1929,21 +1990,55 @@ test('copies local skill packages to a personal provider and an attached project
   const picker = page.getByRole('dialog', { name: 'Скопировать в провайдер' });
   const provider = picker.getByLabel('Провайдер');
   await expect(provider).toBeFocused();
-  await provider.selectOption('cursor');
+  await expectAlignedSelect(provider);
+  await provider.press('ArrowDown');
+  const providerList = page.getByRole('listbox', { name: 'Провайдер' });
+  await expect(providerList).toBeVisible();
+  await page.mouse.click(8, 8);
+  await expect(providerList).toBeHidden();
+  await expect(picker).toBeVisible();
+  await page.mouse.click(8, 8);
+  await expect(picker).toBeHidden();
+  await expect(details).toBeVisible();
+  await expect(copy).toBeFocused();
+  await copy.press('Enter');
+  await provider.press('ArrowDown');
+  await expect(providerList).toBeVisible();
+  await expect(
+    providerList.getByRole('option', { selected: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(
+    providerList.getByRole('option', { name: 'Codex', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    providerList.getByRole('option', { name: 'Cursor', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(provider).toHaveText('Cursor');
   await desktop.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
   });
   await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(400);
   const contained = await picker.evaluate((panel) => {
     const boundary = panel.getBoundingClientRect();
-    return Array.from(panel.querySelectorAll('select, button')).every(
-      (control) => {
-        const rect = control.getBoundingClientRect();
-        return rect.left >= boundary.left && rect.right <= boundary.right;
-      },
-    );
+    return Array.from(panel.querySelectorAll('button')).every((control) => {
+      const rect = control.getBoundingClientRect();
+      return rect.left >= boundary.left && rect.right <= boundary.right;
+    });
   });
   expect(contained).toBe(true);
+  await expectAlignedSelect(picker.getByLabel('Куда добавить'));
+  await provider.press('Space');
+  await expect(providerList).toBeVisible();
+  await expectInsideWindow(providerList);
+  await page.screenshot({
+    path: testInfo.outputPath('skill-copy-options.png'),
+    scale: 'css',
+  });
+  await page.keyboard.press('Escape');
+  await expect(provider).toBeFocused();
   await page.screenshot({
     path: testInfo.outputPath('skill-copy-dialog.png'),
     animations: 'disabled',
@@ -1964,7 +2059,7 @@ test('copies local skill packages to a personal provider and an attached project
     await readFile(downloaded, 'utf8'),
   );
   await copy.press('Enter');
-  await provider.selectOption('cursor');
+  await chooseFieldOption(provider, 'Cursor');
   await picker
     .getByRole('button', { name: 'Скопировать', exact: true })
     .click();
@@ -1979,10 +2074,11 @@ test('copies local skill packages to a personal provider and an attached project
   await own.getByRole('button', { name: 'Отметить как свой' }).click();
   await expect(own.getByText('Отмечен как свой')).toBeVisible();
   await own.getByRole('button', { name: 'Скопировать в провайдер' }).click();
-  await provider.selectOption('copilot');
-  await picker
-    .getByLabel('Куда добавить')
-    .selectOption({ label: `Проект ${project}` });
+  await chooseFieldOption(provider, 'VS Code / Copilot');
+  await chooseFieldOption(
+    picker.getByLabel('Куда добавить'),
+    `Проект ${project}`,
+  );
   await picker
     .getByRole('button', { name: 'Скопировать', exact: true })
     .click();
@@ -2034,7 +2130,8 @@ test('filters by real provider origins and adds or disconnects a source using th
   const sources = page.getByRole('dialog', { name: 'Источники', exact: true });
   const provider = sources.getByRole('combobox', { name: 'Провайдер' });
   await expect(provider).toBeFocused();
-  await provider.selectOption('kilo');
+  await expectAlignedSelect(provider);
+  await chooseFieldOption(provider, 'Kilo Code');
   const add = sources.getByRole('button', {
     name: 'Добавить файл',
     exact: true,
@@ -2058,7 +2155,8 @@ test('filters by real provider origins and adds or disconnects a source using th
     path: testInfo.outputPath('source-sheet.png'),
     animations: 'disabled',
   });
-  await page.keyboard.press('Escape');
+  await page.mouse.click(8, 8);
+  await expect(sources).toBeHidden();
   await expect(trigger).toBeFocused();
   await expect(record(page, 'external-kilo')).toBeVisible();
   await expect(record(page, 'never-discovered')).toHaveCount(0);

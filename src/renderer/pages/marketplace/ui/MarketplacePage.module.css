@@ -235,8 +235,7 @@
   white-space: normal;
 }
 
-.fields label,
-.packageChoice {
+.fields > label {
   display: grid;
   gap: 4px;
   min-inline-size: 0;
@@ -254,18 +253,6 @@
 .destinationSummary span:first-child {
   color: var(--foreground);
   font-weight: 650;
-}
-
-.inspector select {
-  min-inline-size: 0;
-  inline-size: 100%;
-  min-block-size: 36px;
-  padding: 5px 8px;
-  border: 1px solid var(--input);
-  border-radius: 8px;
-  background: var(--card);
-  font: inherit;
-  font-weight: 500;
 }
 
 .preview,

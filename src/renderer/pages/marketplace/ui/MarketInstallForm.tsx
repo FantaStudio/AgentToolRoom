@@ -12,9 +12,11 @@ import {
   installMarketplacePackage,
   planMarketplaceInstall,
 } from '../../../shared/api';
-import { Button } from '../../../shared/ui/shadcn';
+import { Button, SelectField } from '../../../shared/ui/shadcn';
 import { installMessages } from '../model/marketplaceView';
 import styles from './MarketplacePage.module.css';
+
+const personalLocation = 'home';
 
 type InstallStep =
   | { stage: 'choose' | 'planning' }
@@ -166,7 +168,11 @@ function DestinationSummary({
   return (
     <div className={styles.destinationSummary}>
       <span>{provider && providers[provider]}</span>
-      <span>{project ? 'Подключённый проект' : 'Личные настройки'}</span>
+      <span>
+        {project === personalLocation
+          ? 'Личные настройки'
+          : 'Подключённый проект'}
+      </span>
     </div>
   );
 }
@@ -180,7 +186,7 @@ export function MarketInstallForm({
   const [provider, setProvider] = useState<ProviderId | ''>(
     view.providers.length === 1 ? (view.providers[0] ?? '') : '',
   );
-  const [project, setProject] = useState('');
+  const [project, setProject] = useState(personalLocation);
   const [step, setStep] = useState<InstallStep>({ stage: 'choose' });
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -204,7 +210,7 @@ export function MarketInstallForm({
     try {
       plan = await planMarketplaceInstall(view.id, {
         provider,
-        project: project || null,
+        project: project === personalLocation ? null : project,
       });
     } catch {
       plan = {
@@ -251,45 +257,34 @@ export function MarketInstallForm({
     <div className={styles.installBody}>
       {showDestination ? (
         <div className={styles.fields}>
-          <label>
-            <span>Провайдер</span>
-            <select
-              value={provider}
-              disabled={busy}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                setProvider(isProvider(value) ? value : '');
-                setStep({ stage: 'choose' });
-              }}
-            >
-              <option value="" disabled>
-                Выберите провайдера
-              </option>
-              {view.providers.map((id) => (
-                <option value={id} key={id}>
-                  {providers[id]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Куда установить</span>
-            <select
-              value={project}
-              disabled={busy}
-              onChange={(event) => {
-                setProject(event.currentTarget.value);
-                setStep({ stage: 'choose' });
-              }}
-            >
-              <option value="">Личные настройки</option>
-              {projects.map((directory) => (
-                <option value={directory} key={directory}>
-                  {directory}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Провайдер"
+            value={provider}
+            placeholder="Выберите провайдера"
+            disabled={busy}
+            options={view.providers.map((id) => ({ id, label: providers[id] }))}
+            onValueChange={(value) => {
+              if (!isProvider(value)) return;
+              setProvider(value);
+              setStep({ stage: 'choose' });
+            }}
+          />
+          <SelectField
+            label="Куда установить"
+            value={project}
+            disabled={busy}
+            options={[
+              { id: personalLocation, label: 'Личные настройки' },
+              ...projects.map((directory) => ({
+                id: directory,
+                label: directory,
+              })),
+            ]}
+            onValueChange={(value) => {
+              setProject(value);
+              setStep({ stage: 'choose' });
+            }}
+          />
           {projects.length === 0 && (
             <p>Чтобы выбрать проект, подключите его папку в библиотеке.</p>
           )}

@@ -52,12 +52,12 @@ function remember<T>(
 function installResult(
   state: MarketInstallResult['state'],
   home: string,
-  files: InstalledFiles = { paths: [], backup: null },
+  files?: InstalledFiles,
 ): MarketInstallResult {
   return {
     state,
-    paths: files.paths.map((file) => displayPath(file, home)),
-    backupPath: files.backup ? displayPath(files.backup, home) : null,
+    paths: files?.paths.map((file) => displayPath(file, home)) ?? [],
+    backupPath: files?.backup ? displayPath(files.backup, home) : null,
   };
 }
 
