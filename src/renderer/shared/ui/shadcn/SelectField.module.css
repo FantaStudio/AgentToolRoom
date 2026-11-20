@@ -80,6 +80,11 @@
   padding: 4px;
 }
 
+.viewport[data-radix-select-viewport] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
 .option {
   position: relative;
   display: flex;

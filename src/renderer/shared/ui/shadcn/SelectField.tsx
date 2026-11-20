@@ -38,7 +38,9 @@ export function SelectField({
           className={styles.trigger}
           data-slot="select-trigger"
         >
-          <Select.Value className={styles.value} placeholder={placeholder} />
+          <span className={styles.value} data-slot="select-value">
+            <Select.Value placeholder={placeholder} />
+          </span>
           <Select.Icon asChild>
             <ChevronDown className={styles.chevron} aria-hidden="true" />
           </Select.Icon>

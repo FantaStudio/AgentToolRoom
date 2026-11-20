@@ -961,6 +961,7 @@ test('separates library actions from status and keeps disclosures readable', asy
     await page.getByRole('tab', { name: 'Библиотека' }).click();
     await expect(panel).toBeHidden();
     const folders = page.getByRole('button', { name: 'Подключённые папки' });
+    await expectInsideWindow(folders);
     await folders.press('Enter');
     const projectPanel = page.getByRole('dialog', {
       name: 'Подключённые папки',
@@ -2075,9 +2076,12 @@ test('copies local skill packages to a personal provider and an attached project
   await expect(own.getByText('Отмечен как свой')).toBeVisible();
   await own.getByRole('button', { name: 'Скопировать в провайдер' }).click();
   await chooseFieldOption(provider, 'VS Code / Copilot');
-  await chooseFieldOption(
-    picker.getByLabel('Куда добавить'),
-    `Проект ${project}`,
+  const destination = picker.getByLabel('Куда добавить');
+  await chooseFieldOption(destination, `Проект ${project}`);
+  await expectAlignedSelect(destination);
+  await expect(destination.locator('[data-slot="select-value"]')).toHaveCSS(
+    'text-overflow',
+    'ellipsis',
   );
   await picker
     .getByRole('button', { name: 'Скопировать', exact: true })

@@ -278,6 +278,12 @@
   block-size: 14px;
 }
 
+.disclosureTrigger > span {
+  flex: 1;
+  min-inline-size: 0;
+  text-align: start;
+}
+
 .disclosurePanel {
   inline-size: min(340px, calc(100vw - 22px));
   max-block-size: min(210px, var(--radix-popover-content-available-height));
@@ -1191,14 +1197,17 @@
   }
 
   .libraryDisclosures {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     inline-size: 100%;
-    flex-wrap: nowrap;
     align-items: stretch;
     margin-inline-start: 0;
   }
 
   .disclosureTrigger[data-slot='button'] {
     block-size: auto;
+    min-inline-size: 0;
     padding-block: 4px;
     line-height: 1.2;
     white-space: normal;
