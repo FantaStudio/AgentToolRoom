@@ -1,3 +1,4 @@
+import path from 'node:path';
 import * as z from 'zod/mini';
 import type { CatalogueEntry } from '../contracts/catalogue';
 import { gitShaSchema } from '../contracts/skill-management';
@@ -6,17 +7,37 @@ import type {
   SkillUpdateReport,
   SkillUpdateState,
 } from '../contracts/skill-management';
+import { mapLimited } from '../local-files/concurrency';
+import {
+  InvalidSkillPackage,
+  isPortableAsset,
+  isSkillPath,
+  maxPackageBytes,
+  maxPackageFiles,
+  maxSkillMarkdownBytes,
+} from './skill-package';
+import type { SkillFile } from './skill-package';
 
 const treeSchema = z.object({
   sha: gitShaSchema,
   truncated: z.boolean(),
   tree: z.array(
-    z.object({ path: z.string(), type: z.string(), sha: gitShaSchema }),
+    z.object({
+      path: z.string(),
+      type: z.string(),
+      sha: gitShaSchema,
+      mode: z.optional(z.string()),
+      size: z.optional(z.int()),
+    }),
   ),
 });
+const commitSchema = z.object({
+  sha: gitShaSchema,
+  commit: z.object({ tree: z.object({ sha: gitShaSchema }) }),
+});
 type GitTree = z.infer<typeof treeSchema>;
-type TreeResult =
-  { tree: GitTree } | { state: 'unavailable' | 'rate-limited' | 'limit' };
+type GitHubFailure = { state: 'unavailable' | 'rate-limited' };
+type TreeResult = { tree: GitTree } | GitHubFailure;
 type TreeTarget = { repository: string; ref: string };
 type Candidate = { id: string; revision: SkillRevision };
 
@@ -24,48 +45,51 @@ const maxResponseBytes = 8 * 1024 * 1024;
 const maxTreeRequests = 24;
 const requestsAtOnce = 4;
 
-async function parseTree(response: Response): Promise<GitTree | null> {
-  if (!response.body) return null;
-  const decoder = new TextDecoder();
-  const parts: string[] = [];
+async function responseBytes(response: Response, maximum: number) {
+  if (!response.body) throw new InvalidSkillPackage();
+  const parts: Uint8Array[] = [];
   let bytes = 0;
   for await (const chunk of response.body) {
     bytes += chunk.byteLength;
-    if (bytes > maxResponseBytes) return null;
-    parts.push(decoder.decode(chunk, { stream: true }));
+    if (bytes > maximum) throw new InvalidSkillPackage();
+    parts.push(chunk);
   }
-  parts.push(decoder.decode());
-  const input: unknown = JSON.parse(parts.join(''));
-  const tree = treeSchema.safeParse(input);
-  return tree.success && !tree.data.truncated ? tree.data : null;
+  return Buffer.concat(parts, bytes);
 }
 
-async function readGitHubTree({
-  repository,
-  ref,
-}: TreeTarget): Promise<TreeResult> {
+async function githubRequest(url: URL, maximum: number, signal: AbortSignal) {
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'Agent Toolroom',
+    },
+    redirect: 'error',
+    signal,
+  });
+  if (response.ok) return { bytes: await responseBytes(response, maximum) };
+  const rateLimited =
+    response.status === 429 ||
+    (response.status === 403 &&
+      response.headers.get('x-ratelimit-remaining') === '0');
+  await response.body?.cancel();
+  return { state: rateLimited ? 'rate-limited' : 'unavailable' } as const;
+}
+
+async function readGitHubTree(
+  { repository, ref }: TreeTarget,
+  signal = AbortSignal.timeout(6500),
+): Promise<TreeResult> {
   const url = new URL(
     `https://api.github.com/repos/${repository}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
   );
   try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'Agent Toolroom',
-      },
-      redirect: 'error',
-      signal: AbortSignal.timeout(6500),
-    });
-    if (!response.ok) {
-      const rateLimited =
-        response.status === 429 ||
-        (response.status === 403 &&
-          response.headers.get('x-ratelimit-remaining') === '0');
-      await response.body?.cancel();
-      return { state: rateLimited ? 'rate-limited' : 'unavailable' };
-    }
-    const tree = await parseTree(response);
-    return tree ? { tree } : { state: 'unavailable' };
+    const response = await githubRequest(url, maxResponseBytes, signal);
+    if ('state' in response) return { state: response.state };
+    const input: unknown = JSON.parse(response.bytes.toString('utf8'));
+    const tree = treeSchema.safeParse(input);
+    return tree.success && !tree.data.truncated
+      ? { tree: tree.data }
+      : { state: 'unavailable' };
   } catch {
     return { state: 'unavailable' };
   }
@@ -150,4 +174,114 @@ export async function checkSkillUpdates(
       state: compare(candidate, trees),
     })),
   };
+}
+
+type Version = {
+  state: 'ready';
+  commit: string;
+  folderHash: string;
+  files: SkillFile[];
+};
+type VersionResult =
+  Version | GitHubFailure | { state: 'current' | 'unsupported' };
+
+function packageFiles(tree: GitTree, file: string) {
+  const directory = path.posix.dirname(file);
+  const prefix = directory === '.' ? '' : `${directory}/`;
+  const assets = [];
+  let totalBytes = 0;
+  for (const entry of tree.tree) {
+    if (!entry.path.startsWith(prefix) || entry.type === 'tree') continue;
+    const relative = entry.path.slice(prefix.length);
+    if (!isPortableAsset(relative)) continue;
+    const { mode, size } = entry;
+    if (
+      entry.type !== 'blob' ||
+      (mode !== '100644' && mode !== '100755') ||
+      size === undefined ||
+      size < 0 ||
+      !isSkillPath(relative) ||
+      (relative === 'SKILL.md' && size > maxSkillMarkdownBytes)
+    ) {
+      throw new InvalidSkillPackage();
+    }
+    totalBytes += size;
+    if (totalBytes > maxPackageBytes || assets.length >= maxPackageFiles)
+      throw new InvalidSkillPackage();
+    assets.push({ relative, size, executable: mode === '100755' });
+  }
+  return assets;
+}
+
+async function downloadAsset(
+  repository: string,
+  commit: string,
+  { relative, size, executable }: ReturnType<typeof packageFiles>[number],
+  upstreamFile: string,
+  signal: AbortSignal,
+): Promise<SkillFile> {
+  const directory = path.posix.dirname(upstreamFile);
+  const file = directory === '.' ? relative : `${directory}/${relative}`;
+  const encoded = file.split('/').map(encodeURIComponent).join('/');
+  const remote = new URL(
+    `https://raw.githubusercontent.com/${repository}/${commit}/${encoded}`,
+  );
+  const response = await githubRequest(remote, size, signal);
+  if (!('bytes' in response)) throw new Error('SKILL_ASSET_UNAVAILABLE');
+  const { bytes } = response;
+  if (bytes.length !== size) throw new InvalidSkillPackage();
+  return { relative, bytes, executable };
+}
+
+export async function fetchSkillVersion(
+  revision: SkillRevision,
+): Promise<VersionResult> {
+  const { repository, ref, path: upstreamFile } = revision;
+  const signal = AbortSignal.timeout(30_000);
+  const address = new URL(
+    `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(ref ?? 'HEAD')}`,
+  );
+  try {
+    const response = await githubRequest(address, 2 * 1024 * 1024, signal);
+    if ('state' in response) return { state: response.state };
+    const input: unknown = JSON.parse(response.bytes.toString('utf8'));
+    const commit = commitSchema.parse(input);
+    const tip = await readGitHubTree(
+      { repository, ref: commit.commit.tree.sha },
+      signal,
+    );
+    if ('state' in tip) return tip;
+    const folderHash = folderSha(tip.tree, upstreamFile);
+    if (!folderHash) return { state: 'unavailable' };
+    const before =
+      revision.kind === 'tree'
+        ? revision.hash
+        : await recordedFolderHash(revision, signal);
+    if (!before) return { state: 'unavailable' };
+    if (before === folderHash) return { state: 'current' };
+
+    const files = await mapLimited(
+      packageFiles(tip.tree, upstreamFile),
+      requestsAtOnce,
+      (asset) =>
+        downloadAsset(repository, commit.sha, asset, upstreamFile, signal),
+    );
+    return { state: 'ready', commit: commit.sha, folderHash, files };
+  } catch (error) {
+    return {
+      state:
+        error instanceof InvalidSkillPackage ? 'unsupported' : 'unavailable',
+    };
+  }
+}
+
+async function recordedFolderHash(
+  revision: SkillRevision,
+  signal: AbortSignal,
+) {
+  const baseline = await readGitHubTree(
+    { repository: revision.repository, ref: revision.hash },
+    signal,
+  );
+  return 'tree' in baseline ? folderSha(baseline.tree, revision.path) : null;
 }

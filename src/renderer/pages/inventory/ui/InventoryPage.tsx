@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
+import type { CatalogueFileRef } from '../../../../contracts/catalogue';
 import {
   hasCatalogueFilters,
   kindFilters,
@@ -27,6 +28,7 @@ import { FirstRunGuide } from './FirstRunGuide';
 import styles from './InventoryPage.module.css';
 import { LibraryHeading } from './LibraryHeading';
 import { SkillControls } from './SkillControls';
+import { SkillOperations } from './SkillOperations';
 import { SourcesSheet } from './SourcesSheet';
 
 type Inspection = Readonly<{ id: string; open: boolean }>;
@@ -43,6 +45,8 @@ export function InventoryPage() {
     chooseSource,
     removeSource,
     markSkill,
+    copySkill,
+    updateSkill,
     removeSkills,
   } = useCatalogue();
   const guide = useCatalogueGuide();
@@ -74,6 +78,9 @@ export function InventoryPage() {
   };
   const entries = visibleEntries(catalogue, view);
   const inspected = catalogue.find((entry) => entry.id === inspection?.id);
+  const inspectedUpdate = inspected
+    ? skillUpdateFor(inspected, skillUpdates.updates)
+    : undefined;
   const inspectorOpen = inspection?.open ?? false;
   const loading = snapshot === null && error === null;
   const refreshing = action === 'refresh';
@@ -123,6 +130,17 @@ export function InventoryPage() {
 
   function checkSkills() {
     void skillUpdates.check();
+  }
+
+  async function updateInspectedSkill(reference: CatalogueFileRef) {
+    const result = await updateSkill(reference);
+    if (result.state === 'updated' || result.state === 'current') {
+      const entries = result.snapshot?.entries ?? catalogue;
+      const selected = entries.find(({ id }) => id === reference.id);
+      if (selected && (result.snapshot || result.state === 'current'))
+        skillUpdates.acceptCurrent(selected);
+    }
+    return result;
   }
 
   function selectKind(value: string) {
@@ -252,16 +270,26 @@ export function InventoryPage() {
           setInspection((current) => current && { ...current, open: false });
         }}
         restoreFocus={restoreFocus}
-        skillUpdate={
-          inspected
-            ? skillUpdateFor(inspected, skillUpdates.updates)
-            : undefined
-        }
+        skillUpdate={inspectedUpdate}
         skillCheckedAt={skillUpdates.checkedAt}
         skillChecking={skillUpdates.checking}
         checkFailed={skillUpdates.failed}
         skillBusy={action !== null}
         skillError={skillError}
+        skillOperations={
+          inspected?.kind === 'skill' && snapshot ? (
+            <SkillOperations
+              key={inspected.id}
+              entry={inspected}
+              available={inspectedUpdate}
+              projects={snapshot.projects}
+              sources={snapshot.customSources}
+              busy={action !== null}
+              copy={copySkill}
+              update={updateInspectedSkill}
+            />
+          ) : null
+        }
         onMarkSkill={(id, own) => {
           void markSkill(id, own);
         }}

@@ -1,4 +1,5 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
+import type { SkillDestination } from '../../../contracts/skill-actions';
 import type {
   CatalogueFileRef,
   SourceSelection,
@@ -49,6 +50,17 @@ export async function markOwnSkill(id: string, own: boolean) {
 
 export async function checkSkillUpdates() {
   return desktop().checkSkillUpdates();
+}
+
+export async function updateSkill(reference: CatalogueFileRef) {
+  return desktop().updateSkill(reference);
+}
+
+export async function copySkill(
+  reference: CatalogueFileRef,
+  target: SkillDestination,
+) {
+  return desktop().copySkill(reference, target);
 }
 
 export async function openSkillSource(id: string) {

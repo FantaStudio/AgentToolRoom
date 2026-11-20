@@ -7,13 +7,13 @@ import {
   skillWebSourceSchema,
 } from '../contracts/skill-management';
 import type { SkillInstallation } from '../contracts/skill-management';
-import { mapLimited } from './concurrency';
+import { mapLimited } from '../local-files/concurrency';
 import {
   displayPath,
   errorCode,
   readLocalMetadata,
   reasonFor,
-} from './filesystem';
+} from '../local-files/metadata';
 
 const lockSchema = z.object({
   version: z.int(),
@@ -36,8 +36,12 @@ function webSourceFor(
   { sourceType, source, sourceUrl }: z.infer<typeof lockEntrySchema>,
   repository: string | null,
 ) {
-  if (repository)
-    return `https://github.com/${repository.replace(/\.git$/u, '')}`;
+  if (repository) {
+    const source = skillWebSourceSchema.safeParse(
+      `https://github.com/${repository.replace(/\.git$/u, '')}`,
+    );
+    return source.success ? source.data : null;
+  }
   if (sourceType === 'local' || sourceType === 'node_modules') return null;
   const candidate = sourceUrl ?? source;
   if (typeof candidate !== 'string' || candidate.length > 2048) return null;

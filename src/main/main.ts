@@ -10,6 +10,11 @@ import {
 } from '../contracts/skill-management';
 import type { SkillUpdateReport } from '../contracts/skill-management';
 import {
+  copySkillArguments,
+  skillActionChannels,
+  updateSkillArguments,
+} from '../contracts/skill-actions';
+import {
   appInfoArguments,
   appInfoChannel,
   appInfoSchema,
@@ -26,6 +31,7 @@ import {
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
+import { SkillActions } from './skill-actions';
 import { checkSkillUpdates } from './skill-updates';
 import { getRendererLocation } from './renderer-location';
 
@@ -104,6 +110,19 @@ function registerIpc(origin: string) {
     path.join(userData, 'toolroom-catalogue.sqlite'),
   );
   const files = new CatalogueFiles(catalogue, home);
+  const skills = new SkillActions(catalogue, files, home, async (entry) => {
+    const window = mainWindow;
+    if (!window) return false;
+    const { response } = await dialog.showMessageBox(window, {
+      type: 'question',
+      message: `Обновить ${entry.name}?`,
+      detail: `${entry.sourcePath}\n\nПредыдущая версия папки сохранится в резервной копии. Редакторы, которые используют этот файл, получат обновление.`,
+      buttons: ['Отмена', 'Обновить'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    return response === 1;
+  });
   const guideDismissal = path.join(userData, 'catalogue-guide-dismissed-v2');
   let choosingPath = false;
   let checkingSkills: Promise<SkillUpdateReport> | null = null;
@@ -196,6 +215,16 @@ function registerIpc(origin: string) {
         checkingSkills = null;
       });
     return checkingSkills;
+  });
+  ipcMain.handle(skillActionChannels.copy, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [reference, target] = copySkillArguments.parse(args);
+    return skills.copy(reference, target);
+  });
+  ipcMain.handle(skillActionChannels.update, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [reference] = updateSkillArguments.parse(args);
+    return skills.update(reference);
   });
   ipcMain.handle(skillChannels.mark, (event, ...args: unknown[]) => {
     authorize(event);

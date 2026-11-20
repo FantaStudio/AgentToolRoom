@@ -27,7 +27,7 @@ export const providers = {
 } as const;
 
 const editorSchema = z.enum(editors);
-const providerSchema = z.custom<ProviderId>(isProvider);
+export const providerSchema = z.custom<ProviderId>(isProvider);
 
 export function isProvider(value: unknown): value is ProviderId {
   return typeof value === 'string' && Object.hasOwn(providers, value);
@@ -45,10 +45,10 @@ const mcpFormatSchema = z.enum([
   'context_servers',
   'continue-yaml',
 ]);
-const pathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
+export const pathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 const labelSchema = z.string().check(z.minLength(1), z.maxLength(256));
 const fileRevisionSchema = z.string().check(z.regex(/^[a-f0-9]{64}$/u));
-const customSourceIdSchema = z.int().check(z.positive());
+export const customSourceIdSchema = z.int().check(z.positive());
 const sourceSelectionSchema = z.strictObject({
   provider: providerSchema,
   kind: z.enum(['directory', 'file']),
@@ -105,7 +105,7 @@ export const chooseProjectResultSchema = z.nullable(catalogueSnapshotSchema);
 export const catalogueArguments = z.tuple([]);
 export const chooseSourceArguments = z.tuple([sourceSelectionSchema]);
 export const removeSourceArguments = z.tuple([customSourceIdSchema]);
-const catalogueFileRefSchema = z.strictObject({
+export const catalogueFileRefSchema = z.strictObject({
   id: skillIdSchema,
   sourceRevision: fileRevisionSchema,
 });

@@ -278,6 +278,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'dismissCatalogueGuide',
       'markOwnSkill',
       'checkSkillUpdates',
+      'updateSkill',
+      'copySkill',
       'openSkillSource',
       'openCatalogueFile',
       'trashSkillFiles',
@@ -954,6 +956,187 @@ test('shows updates and origin filters in the catalogue and opens the installed 
   await expect(own).toHaveAttribute('aria-pressed', 'true');
   await expect(record(page, 'release-note')).toBeVisible();
   await expect(record(page, 'schema-review')).toHaveCount(0);
+});
+
+test('updates a checked skill after confirmation and keeps its previous package', async ({
+  desktop,
+  home,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const root = path.join(home, '.agents/skills/schema-review');
+  const definition = path.join(root, 'SKILL.md');
+  const previous = await readFile(definition, 'utf8');
+  await fixture(root, 'references/local.md', 'Local notes');
+  const version =
+    '---\nname: schema-review\ndescription: Новая версия схемы.\n---\n';
+  await desktop.evaluate(({ dialog, BrowserWindow }, markdown) => {
+    let confirmations = 0;
+    dialog.showMessageBox = () =>
+      Promise.resolve({ response: confirmations++, checkboxChecked: false });
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+    const parent = 'skills/schema-review';
+    const commit = 'c'.repeat(40);
+    const digest = 'e'.repeat(40);
+    const assets: Record<string, string> = {
+      [`${parent}/SKILL.md`]: markdown,
+      [`${parent}/references/upstream.md`]: 'Upstream reference',
+    };
+    const crypto = process.getBuiltinModule('node:crypto');
+    globalThis.fetch = (target) => {
+      if (!(target instanceof URL)) throw new Error('Expected a URL');
+      if (target.pathname.endsWith('/commits/HEAD'))
+        return Promise.resolve(
+          Response.json({ sha: commit, commit: { tree: { sha: digest } } }),
+        );
+      if (target.pathname.includes('/git/trees/'))
+        return Promise.resolve(
+          Response.json({
+            sha: digest,
+            truncated: false,
+            tree: [
+              { path: parent, type: 'tree', sha: 'b'.repeat(40) },
+              ...Object.entries(assets).map(([file, content]) => {
+                const size = Buffer.byteLength(content);
+                const sha = crypto
+                  .createHash('sha1')
+                  .update(`blob ${String(size)}\0`)
+                  .update(content)
+                  .digest('hex');
+                return { path: file, sha, size, type: 'blob', mode: '100644' };
+              }),
+            ],
+          }),
+        );
+      const prefix = `/toolroom-fixture/design/${commit}/`;
+      const content =
+        target.hostname === 'raw.githubusercontent.com'
+          ? assets[target.pathname.slice(prefix.length)]
+          : undefined;
+      return Promise.resolve(
+        content === undefined
+          ? new Response('', { status: 404 })
+          : new Response(content),
+      );
+    };
+  }, version);
+
+  await page.getByRole('tab', { name: 'Обновления', exact: true }).click();
+  const details = await inspect(page, 'schema-review');
+  const update = details.getByRole('button', { name: 'Обновить', exact: true });
+  await expect(update).toBeInViewport({ ratio: 1 });
+  await page.screenshot({
+    path: testInfo.outputPath('skill-update-action.png'),
+    animations: 'disabled',
+    scale: 'css',
+  });
+  await update.press('Enter');
+  await expect(update).toBeEnabled();
+  expect(await readFile(definition, 'utf8')).toBe(previous);
+  await update.press('Enter');
+  await expect(
+    details.getByText('Скилл обновлён.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    details.getByText('Источник без изменений', { exact: true }),
+  ).toBeVisible();
+  expect(await readFile(definition, 'utf8')).toBe(version);
+  expect(
+    await readFile(path.join(root, 'references/upstream.md'), 'utf8'),
+  ).toBe('Upstream reference');
+  const backup = await details
+    .getByText(/Резервная копия/u)
+    .locator('code')
+    .innerText();
+  expect(await readFile(path.join(backup, 'SKILL.md'), 'utf8')).toBe(previous);
+  expect(await readFile(path.join(backup, 'references/local.md'), 'utf8')).toBe(
+    'Local notes',
+  );
+  const updatedLock = await readFile(
+    path.join(home, '.agents/.skill-lock.json'),
+    'utf8',
+  );
+  expect(updatedLock).toContain('b'.repeat(40));
+});
+
+test('copies local skill packages to a personal provider and an attached project', async ({
+  desktop,
+  home,
+  project,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const downloaded = await fixture(
+    home,
+    '.agents/skills/schema-review/references/api.md',
+    'Packaged reference',
+  );
+  await desktop.evaluate(({ dialog }, directory) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [directory] });
+  }, project);
+  await page
+    .getByRole('button', { name: 'Подключить папку', exact: true })
+    .click();
+  await expect(record(page, 'project-review')).toBeVisible();
+  const details = await inspect(page, 'schema-review');
+  const copy = details.getByRole('button', { name: 'Скопировать в провайдер' });
+  await copy.press('Enter');
+  const picker = page.getByRole('dialog', { name: 'Скопировать в провайдер' });
+  const provider = picker.getByLabel('Провайдер');
+  await expect(provider).toBeFocused();
+  await provider.selectOption('cursor');
+  await page.screenshot({
+    path: testInfo.outputPath('skill-copy-dialog.png'),
+    animations: 'disabled',
+    scale: 'css',
+  });
+  await picker
+    .getByRole('button', { name: 'Скопировать', exact: true })
+    .click();
+  await expect(
+    details.getByText('Скилл скопирован.', { exact: true }),
+  ).toBeVisible();
+  await expect(copy).toBeFocused();
+  const installed = path.join(
+    home,
+    '.cursor/skills/schema-review/references/api.md',
+  );
+  expect(await readFile(installed, 'utf8')).toBe(
+    await readFile(downloaded, 'utf8'),
+  );
+  await copy.press('Enter');
+  await provider.selectOption('cursor');
+  await picker
+    .getByRole('button', { name: 'Скопировать', exact: true })
+    .click();
+  await expect(picker.getByRole('alert')).toHaveText(
+    'В этой папке уже есть скилл с таким именем.',
+  );
+  await page.keyboard.press('Escape');
+  await expect(copy).toBeFocused();
+  await details.getByRole('button', { name: 'Закрыть', exact: true }).click();
+
+  const own = await inspect(page, 'release-note');
+  await own.getByRole('button', { name: 'Отметить как свой' }).click();
+  await expect(own.getByText('Отмечен как свой')).toBeVisible();
+  await own.getByRole('button', { name: 'Скопировать в провайдер' }).click();
+  await provider.selectOption('copilot');
+  await picker
+    .getByLabel('Куда добавить')
+    .selectOption({ label: `Проект ${project}` });
+  await picker
+    .getByRole('button', { name: 'Скопировать', exact: true })
+    .click();
+  await expect(
+    own.getByText('Скилл скопирован.', { exact: true }),
+  ).toBeVisible();
+  expect(
+    await readFile(
+      path.join(project, '.github/skills/release-note/SKILL.md'),
+      'utf8',
+    ),
+  ).toContain('name: release-note');
 });
 
 test('filters by real provider origins and adds or disconnects a source using the desktop bridge', async ({

@@ -11,12 +11,17 @@ import type {
 import { fileRevision } from '../local-files/revision';
 import type { CatalogueService } from './catalogue-service';
 
-async function currentFile(entry: CatalogueEntry, home: string) {
+export async function cataloguePath(home: string, displayPath: string) {
+  if (displayPath === '~') return realpath(home);
+  return displayPath.startsWith(`~${path.sep}`)
+    ? path.join(await realpath(home), displayPath.slice(2))
+    : displayPath;
+}
+
+export async function currentFile(entry: CatalogueEntry, home: string) {
   try {
     const { sourcePath, sourceRevision } = entry;
-    const file = sourcePath.startsWith(`~${path.sep}`)
-      ? path.join(await realpath(home), sourcePath.slice(2))
-      : sourcePath;
+    const file = await cataloguePath(home, sourcePath);
     if (!path.isAbsolute(file) || (await realpath(file)) !== file) return null;
     const stat = await lstat(file, { bigint: true });
     return stat.isFile() && fileRevision(stat) === sourceRevision ? file : null;
@@ -25,8 +30,10 @@ async function currentFile(entry: CatalogueEntry, home: string) {
   }
 }
 
+export class CatalogueFilesBusy extends Error {}
+
 export class CatalogueFiles {
-  private trashing = false;
+  private changing = false;
 
   constructor(
     private readonly catalogue: CatalogueService,
@@ -62,9 +69,7 @@ export class CatalogueFiles {
   async trashSkills(
     references: readonly CatalogueFileRef[],
   ): Promise<TrashSkillsResult> {
-    if (this.trashing) throw new Error('CATALOGUE_FILE_OPERATION_IN_PROGRESS');
-    this.trashing = true;
-    try {
+    return this.change(async () => {
       const { entries } = await this.catalogue.read();
       const skills = new Map(
         entries
@@ -73,7 +78,7 @@ export class CatalogueFiles {
       );
       const attempts = new Map<string, Promise<TrashFileState>>();
       let queue: Promise<unknown> = Promise.resolve();
-      const outcomes = await Promise.all(
+      return Promise.all(
         references.map(async ({ id, sourceRevision }) => {
           const entry = skills.get(id);
           if (entry?.sourceRevision !== sourceRevision)
@@ -86,13 +91,22 @@ export class CatalogueFiles {
           }
           return { id, state: await attempt };
         }),
-      );
-      const snapshot = await this.catalogue
-        .rescanAfterFileChange()
-        .catch(() => null);
-      return { outcomes, snapshot };
+      ).then(async (outcomes) => ({
+        outcomes,
+        snapshot: await this.catalogue
+          .rescanAfterFileChange()
+          .catch(() => null),
+      }));
+    });
+  }
+
+  async change<T>(operation: () => Promise<T>): Promise<T> {
+    if (this.changing) throw new CatalogueFilesBusy();
+    this.changing = true;
+    try {
+      return await operation();
     } finally {
-      this.trashing = false;
+      this.changing = false;
     }
   }
 

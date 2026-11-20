@@ -10,14 +10,14 @@ import type {
   CustomSource,
   EditorId,
 } from '../contracts/catalogue';
-import { mapLimited } from './concurrency';
+import { mapLimited } from '../local-files/concurrency';
 import {
   directoryEntries,
   displayPath,
   errorCode,
   readLocalMetadata,
   reasonFor,
-} from './filesystem';
+} from '../local-files/metadata';
 import {
   distinctOrigins,
   getSources,

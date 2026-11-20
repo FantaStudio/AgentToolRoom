@@ -3,7 +3,7 @@ import { open, opendir, realpath } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import type { CatalogueIssue } from '../contracts/catalogue';
-import { fileRevision } from '../local-files/revision';
+import { fileRevision } from './revision';
 
 const maxBytes = 512 * 1024;
 const maxDirectoryEntries = 512;
@@ -84,6 +84,18 @@ export async function readLocalMetadata(
       : path.extname(canonical) === path.extname(file);
   if (!sameKind) throw new SourceAccessError('outside');
 
+  const definition = await readBoundedFile(canonical, maxBytes);
+  const { bytes, sourceRevision, createdAt, modifiedAt } = definition;
+  return {
+    canonical,
+    text: bytes.toString('utf8'),
+    sourceRevision,
+    createdAt,
+    modifiedAt,
+  };
+}
+
+export async function readBoundedFile(canonical: string, limit: number) {
   const handle = await open(
     canonical,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -91,7 +103,7 @@ export async function readLocalMetadata(
   try {
     const stat = await handle.stat({ bigint: true });
     if (!stat.isFile()) throw new SourceAccessError('invalid');
-    if (stat.size > maxBytes) throw new SourceAccessError('limit');
+    if (stat.size > limit) throw new SourceAccessError('limit');
 
     const size = Number(stat.size);
     const buffer = Buffer.alloc(size);
@@ -112,9 +124,9 @@ export async function readLocalMetadata(
       throw new SourceAccessError('invalid');
     }
     return {
-      canonical,
-      text: buffer.toString('utf8'),
+      bytes: buffer,
       sourceRevision,
+      mode: Number(stat.mode) & 0o777,
       createdAt: stat.birthtimeMs > 0n ? stat.birthtime.toISOString() : null,
       modifiedAt: stat.mtime.toISOString(),
     };

@@ -4,14 +4,20 @@ import type {
   CatalogueSnapshot,
   SourceSelection,
 } from '../../../../contracts/catalogue';
+import type {
+  SkillActionResult,
+  SkillDestination,
+} from '../../../../contracts/skill-actions';
 import {
   attachCatalogueProject,
   chooseCatalogueSource,
+  copySkill,
   getCatalogue,
   markOwnSkill,
   refreshCatalogue,
   removeCatalogueSource,
   trashSkillFiles,
+  updateSkill,
 } from '../../../shared/api';
 
 export type CatalogueAction = 'refresh' | 'attach' | 'source' | 'skill';
@@ -102,6 +108,21 @@ export function useCatalogue() {
     return report;
   }
 
+  async function changeSkill(
+    perform: () => Promise<SkillActionResult>,
+  ): Promise<SkillActionResult> {
+    setAction('skill');
+    try {
+      const result = await perform();
+      if (result.snapshot) accept(result.snapshot);
+      return result;
+    } catch {
+      return { state: 'failed', snapshot: null, backupPath: null };
+    } finally {
+      setAction(null);
+    }
+  }
+
   return {
     snapshot,
     error,
@@ -116,6 +137,10 @@ export function useCatalogue() {
       update('source', () => removeCatalogueSource(id)),
     markSkill: (id: string, own: boolean) =>
       update('skill', () => markOwnSkill(id, own)),
+    copySkill: (reference: CatalogueFileRef, target: SkillDestination) =>
+      changeSkill(() => copySkill(reference, target)),
+    updateSkill: (reference: CatalogueFileRef) =>
+      changeSkill(() => updateSkill(reference)),
     removeSkills,
   };
 }

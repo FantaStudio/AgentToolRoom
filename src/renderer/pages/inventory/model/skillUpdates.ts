@@ -69,5 +69,25 @@ export function useSkillUpdates() {
     }
   }
 
-  return { updates, checkedAt: report?.checkedAt, checking, failed, check };
+  function acceptCurrent(entry: CatalogueEntry) {
+    const revision =
+      entry.skill?.origin === 'installed' ? entry.skill.revision : null;
+    if (!revision) return;
+    setReport((current) => ({
+      checkedAt: current?.checkedAt ?? new Date().toISOString(),
+      results: [
+        ...(current?.results.filter(({ id }) => id !== entry.id) ?? []),
+        { id: entry.id, revision, state: 'current' },
+      ],
+    }));
+  }
+
+  return {
+    updates,
+    checkedAt: report?.checkedAt,
+    checking,
+    failed,
+    check,
+    acceptCurrent,
+  };
 }

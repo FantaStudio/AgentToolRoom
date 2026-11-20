@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  skillActionChannels,
+  skillActionResultSchema,
+} from '../contracts/skill-actions';
+import {
   openSkillSourceResultSchema,
   skillChannels,
   skillUpdateReportSchema,
@@ -77,6 +81,21 @@ const toolroom: ToolroomApi = {
   async checkSkillUpdates() {
     const response: unknown = await ipcRenderer.invoke(skillChannels.check);
     return skillUpdateReportSchema.parse(response);
+  },
+  async updateSkill(reference) {
+    const response: unknown = await ipcRenderer.invoke(
+      skillActionChannels.update,
+      reference,
+    );
+    return skillActionResultSchema.parse(response);
+  },
+  async copySkill(reference, target) {
+    const response: unknown = await ipcRenderer.invoke(
+      skillActionChannels.copy,
+      reference,
+      target,
+    );
+    return skillActionResultSchema.parse(response);
   },
   async openSkillSource(id) {
     const response: unknown = await ipcRenderer.invoke(

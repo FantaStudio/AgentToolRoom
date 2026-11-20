@@ -1,5 +1,6 @@
 import { CheckCircle2, MinusCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type {
   CatalogueEntry,
   CatalogueFileRef,
@@ -131,6 +132,7 @@ type Props = Readonly<{
   checkFailed: boolean;
   skillBusy: boolean;
   skillError: string | null;
+  skillOperations: ReactNode;
   onMarkSkill: (id: string, own: boolean) => void;
   onCheckSkills: () => void;
   onTrashSkills: (references: CatalogueFileRef[]) => Promise<TrashSkillsResult>;
@@ -148,6 +150,7 @@ export function EntryDetails({
   checkFailed,
   skillBusy,
   skillError,
+  skillOperations,
   onMarkSkill,
   onCheckSkills,
   onTrashSkills,
@@ -196,6 +199,7 @@ export function EntryDetails({
             </Button>
           </SheetClose>
         </SheetHeader>
+        {skillOperations}
         {entry && (
           <>
             <EntrySource

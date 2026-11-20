@@ -1,0 +1,175 @@
+import { createHash } from 'node:crypto';
+import { lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { mapLimited } from '../local-files/concurrency';
+import {
+  directoryEntries,
+  errorCode,
+  readBoundedFile,
+} from '../local-files/metadata';
+import { fileRevision } from '../local-files/revision';
+
+export const maxPackageFiles = 256;
+export const maxPackageBytes = 24 * 1024 * 1024;
+export const maxSkillMarkdownBytes = 512 * 1024;
+
+export interface SkillFile {
+  relative: string;
+  bytes: Buffer;
+  executable: boolean;
+}
+
+export class InvalidSkillPackage extends Error {}
+
+export function isSkillPath(relative: string) {
+  const parts = relative.split('/');
+  return (
+    relative.length <= 512 &&
+    parts.length <= 16 &&
+    parts.every(
+      (part) =>
+        part.length > 0 &&
+        !/(?:^\.|[. ]$|[<>:"\\|?*])/u.test(part) &&
+        Buffer.from(part).every((byte) => byte >= 32) &&
+        !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(part),
+    )
+  );
+}
+
+export function isPortableAsset(relative: string) {
+  return !relative
+    .split('/')
+    .some(
+      (part) =>
+        part.startsWith('.') ||
+        ['node_modules', '__pycache__', '__pypackages__'].includes(part),
+    );
+}
+
+export async function directoryBelow(root: string, relative: string) {
+  if ((await realpath(root)) !== root) throw new InvalidSkillPackage();
+  if (relative === '.') return root;
+  async function create(parent: string, part: string) {
+    const directory = path.join(parent, part);
+    try {
+      await mkdir(directory);
+    } catch (error) {
+      if (errorCode(error) !== 'EEXIST') throw error;
+    }
+    if ((await realpath(directory)) !== directory) {
+      throw new InvalidSkillPackage();
+    }
+    return directory;
+  }
+  return relative
+    .split('/')
+    .reduce(
+      (next, part) => next.then((parent) => create(parent, part)),
+      Promise.resolve(root),
+    );
+}
+
+export async function readStableFile(file: string, maxBytes: number) {
+  if ((await realpath(file)) !== file) throw new InvalidSkillPackage();
+  return readBoundedFile(file, maxBytes);
+}
+
+export async function readSkillPackage(root: string, sourceRevision: string) {
+  const files: SkillFile[] = [];
+  let remaining = maxPackageBytes;
+  let visited = 0;
+  async function append(relative: string) {
+    const maximum = relative === 'SKILL.md' ? maxSkillMarkdownBytes : remaining;
+    const {
+      bytes,
+      mode,
+      sourceRevision: revision,
+    } = await readStableFile(
+      path.join(root, relative),
+      Math.min(maximum, remaining),
+    );
+    if (relative === 'SKILL.md' && revision !== sourceRevision) {
+      throw new InvalidSkillPackage();
+    }
+    remaining -= bytes.length;
+    files.push({ relative, bytes, executable: (mode & 0o111) !== 0 });
+  }
+  async function collect(relative: string): Promise<void> {
+    const { entries, truncated } = await directoryEntries(
+      path.join(root, relative),
+      [root],
+    );
+    if (truncated) throw new InvalidSkillPackage();
+    async function visit(entry: (typeof entries)[number]) {
+      const name = relative ? `${relative}/${entry.name}` : entry.name;
+      if (!isPortableAsset(name)) return;
+      visited++;
+      if (visited > maxPackageFiles || !isSkillPath(name)) {
+        throw new InvalidSkillPackage();
+      }
+      if (entry.isDirectory()) await collect(name);
+      else if (entry.isFile()) await append(name);
+      else throw new InvalidSkillPackage();
+    }
+    await entries.reduce(
+      (next, entry) => next.then(() => visit(entry)),
+      Promise.resolve(),
+    );
+  }
+  await collect('');
+  if (!files.some(({ relative }) => relative === 'SKILL.md'))
+    throw new InvalidSkillPackage();
+  return files;
+}
+
+export async function writeSkillPackage(root: string, files: SkillFile[]) {
+  // Publish the definition last so a concurrent inventory scan sees a full skill.
+  const definition = files.find(({ relative }) => relative === 'SKILL.md');
+  if (!definition) throw new InvalidSkillPackage();
+  async function write({ relative, bytes, executable }: SkillFile) {
+    const parent = path.posix.dirname(relative);
+    const directory = await directoryBelow(root, parent);
+    await writeFile(
+      path.join(directory, path.posix.basename(relative)),
+      bytes,
+      {
+        flag: 'wx',
+        mode: executable ? 0o755 : 0o644,
+      },
+    );
+  }
+  const assets = files.filter((file) => file !== definition);
+  const written = await mapLimited(assets, 4, (file) =>
+    write(file).then(
+      () => true,
+      () => false,
+    ),
+  );
+  if (written.includes(false)) throw new InvalidSkillPackage();
+  await write(definition);
+}
+
+export function installedContentHash(files: readonly SkillFile[]) {
+  const hash = createHash('sha256');
+  const ordered = files
+    .filter(({ relative }) => path.posix.basename(relative) !== 'metadata.json')
+    .sort((a, b) =>
+      Buffer.compare(Buffer.from(a.relative), Buffer.from(b.relative)),
+    );
+  for (const { relative, bytes } of ordered) {
+    const content = bytes.includes(0)
+      ? bytes
+      : Buffer.from(
+          bytes.toString('latin1').replaceAll('\r\n', '\n'),
+          'latin1',
+        );
+    hash.update(`${relative}\0${String(content.length)}\0`).update(content);
+  }
+  return hash.digest('hex');
+}
+
+export async function currentRevision(file: string) {
+  if ((await realpath(file)) !== file) return null;
+  const stat = await lstat(file, { bigint: true });
+  return stat.isFile() ? fileRevision(stat) : null;
+}

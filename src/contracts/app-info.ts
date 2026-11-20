@@ -7,6 +7,7 @@ import type {
   TrashSkillsResult,
 } from './catalogue';
 import type { SkillUpdateReport } from './skill-management';
+import type { SkillActionResult, SkillDestination } from './skill-actions';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -35,6 +36,11 @@ export interface ToolroomApi {
   dismissCatalogueGuide(): Promise<boolean>;
   markOwnSkill(id: string, own: boolean): Promise<CatalogueSnapshot>;
   checkSkillUpdates(): Promise<SkillUpdateReport>;
+  updateSkill(reference: CatalogueFileRef): Promise<SkillActionResult>;
+  copySkill(
+    reference: CatalogueFileRef,
+    target: SkillDestination,
+  ): Promise<SkillActionResult>;
   openSkillSource(id: string): Promise<boolean>;
   openCatalogueFile(reference: CatalogueFileRef): Promise<OpenFileResult>;
   trashSkillFiles(references: CatalogueFileRef[]): Promise<TrashSkillsResult>;

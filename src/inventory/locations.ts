@@ -1,4 +1,5 @@
 import type { Dirent } from 'node:fs';
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { providerIds } from '../contracts/catalogue';
 import type {
@@ -7,6 +8,10 @@ import type {
   EditorId,
   ProviderId,
 } from '../contracts/catalogue';
+import {
+  customSkillSubdirectory,
+  skillTargets,
+} from '../local-files/skill-targets';
 import { providerRegistry } from './providers';
 import type { Rule, SourceFormat } from './providers';
 
@@ -146,7 +151,11 @@ function customRules(source: CustomSource) {
   const registration = providerRegistry[source.provider];
   const origin = { provider: source.provider, editor: registration.editor };
   if (source.kind === 'directory') {
-    const rules = [...registration.extra, ...registration.project];
+    const rules: Rule[] = [
+      ...registration.extra,
+      ...registration.project,
+      [customSkillSubdirectory(source.path, source.provider), 'skill'],
+    ];
     const selectedName = path.basename(source.path);
     const direct = rules.find(
       ([relative, format]) =>
@@ -200,7 +209,17 @@ export async function getSources(
   custom: readonly CustomSource[],
   list: (directory: string, editor: EditorId) => Promise<Dirent[]>,
 ) {
-  const installs = await extensionHosts(home, list);
+  const [installs, hasZed] = await Promise.all([
+    extensionHosts(home, list),
+    Promise.any(
+      ['.config/zed', 'AppData/Roaming/Zed'].map((directory) =>
+        access(path.join(home, directory)),
+      ),
+    ).then(
+      () => true,
+      () => false,
+    ),
+  ]);
   const automatic = providerIds.flatMap((provider) => {
     const registration = providerRegistry[provider];
     const { editor, extension } = registration;
@@ -216,6 +235,11 @@ export async function getSources(
       ? [...new Set(inEditors.map((host) => host.editor))]
       : [editor];
     const compatible = inEditors.length ? (extension?.compatible ?? []) : [];
+    const targetPaths = skillTargets[provider];
+    const homeSkill: Rule[] =
+      provider !== 'zed' || hasZed ? [[targetPaths.home, 'skill']] : [];
+    const projectSkill: Rule[] =
+      provider !== 'zed' || hasZed ? [[targetPaths.project, 'skill']] : [];
     const optional =
       provider !== 'codex' && provider !== 'cursor' && provider !== 'copilot';
     const personalAndProject = editors.flatMap((target) => {
@@ -223,7 +247,7 @@ export async function getSources(
       return [
         ...resolveRules(
           home,
-          [...registration.home, ...compatible],
+          [...registration.home, ...compatible, ...homeSkill],
           origin,
           null,
           optional,
@@ -231,7 +255,7 @@ export async function getSources(
         ...projects.flatMap((root) =>
           resolveRules(
             root,
-            [...registration.project, ...compatible],
+            [...registration.project, ...compatible, ...projectSkill],
             origin,
             root,
             optional,
