@@ -1,4 +1,4 @@
-import { CircleAlert, Folder, FolderCog } from 'lucide-react';
+import { ChevronDown, CircleAlert, Folder, FolderCog } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import type {
   CatalogueIssue,
@@ -27,6 +27,7 @@ function SourceDisclosure({
       <summary>
         {icon}
         {label}
+        <ChevronDown aria-hidden="true" className={styles.disclosureChevron} />
       </summary>
       <div className={styles.disclosurePanel}>{children}</div>
     </details>
@@ -103,11 +104,11 @@ export function LibraryHeading({
   const scannedAt = snapshot?.scannedAt;
 
   return (
-    <section className={styles.hero} aria-labelledby="catalogue-title">
-      <div className={styles.heroText}>
-        <h1 id="catalogue-title">Библиотека инструментов</h1>
-        <div className={styles.scanBar}>
-          <output>
+    <>
+      <section className={styles.hero} aria-labelledby="catalogue-title">
+        <div className={styles.heroText}>
+          <h1 id="catalogue-title">Библиотека инструментов</h1>
+          <output className={styles.scanStatus}>
             {refreshing && 'Обновляем каталог…'}
             {!refreshing && scannedAt && (
               <>
@@ -121,11 +122,26 @@ export function LibraryHeading({
               </>
             )}
           </output>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <img
+          className={styles.tray}
+          src={tray}
+          alt=""
+          width={180}
+          height={180}
+        />
+      </section>
+      <div className={styles.libraryTools}>
+        <fieldset className={styles.libraryActions}>
+          <legend className="sr-only">Управление библиотекой</legend>
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
-            className={styles.sourcesButton}
+            variant="outline"
             ref={sourceControl}
             aria-haspopup="dialog"
             onClick={onSources}
@@ -134,29 +150,27 @@ export function LibraryHeading({
           </Button>
           <SkillAutoManager />
           {guide}
-          <SourceProblems issues={issues} missing={missing} />
-          {projects.length > 0 && (
-            <SourceDisclosure
-              label="Подключённые папки"
-              icon={<Folder aria-hidden="true" />}
-            >
-              <ul>
-                {projects.map((project) => (
-                  <li key={project}>
-                    <code>{project}</code>
-                  </li>
-                ))}
-              </ul>
-            </SourceDisclosure>
-          )}
-        </div>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
+        </fieldset>
+        {(issues.length > 0 || missing.length > 0 || projects.length > 0) && (
+          <div className={styles.libraryDisclosures}>
+            <SourceProblems issues={issues} missing={missing} />
+            {projects.length > 0 && (
+              <SourceDisclosure
+                label="Подключённые папки"
+                icon={<Folder aria-hidden="true" />}
+              >
+                <ul>
+                  {projects.map((project) => (
+                    <li key={project}>
+                      <code>{project}</code>
+                    </li>
+                  ))}
+                </ul>
+              </SourceDisclosure>
+            )}
+          </div>
         )}
       </div>
-      <img className={styles.tray} src={tray} alt="" width={180} height={180} />
-    </section>
+    </>
   );
 }

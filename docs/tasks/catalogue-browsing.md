@@ -41,6 +41,11 @@ MCP configurations and agents.
   tooltip on hover and keyboard focus and hide it with Escape.
 - **R7** When a refresh removes the inspected record, show **Запись не
   найдена** in the open sheet. After closing, focus search.
+- **R8** Place **Источники**, **Автообновления** and **Гайд** in a visible
+  action group with persistent button surfaces. Keep the scan timestamp
+  with the library title. Use outlined controls and explicit chevrons for
+  the source diagnostics and attached-project disclosures. The action
+  strip wraps at narrow widths and its panels remain within the viewport.
 
 ## Decisions and reasons
 
@@ -55,6 +60,9 @@ MCP configurations and agents.
   origin and availability from their evidence, and editor association from
   the origin pairs.
   [Discovery](catalogue-discovery.md) and [skill origins](skill-provenance.md)
+- Move library actions below the title block. This gives actions a
+  consistent clickable surface and keeps informational scan text separate.
+  A visible chevron identifies each expandable diagnostic control.
 
 ## Acceptance scenarios
 
@@ -86,6 +94,11 @@ MCP configurations and agents.
 - **AC-07** covers R4 and R5. Use an entry with no birth time and verify the
   unavailable-date label. Make the system file handler fail for a current
   reference and verify the open-file error.
+- **AC-08** covers R8. At 400 and 1,040 px, locate the three management buttons
+  without hover. Use Tab and Enter to open their existing surfaces. Verify
+  focus returns to their triggers on dismissal. Expand the source diagnostics
+  and attached folders, check the open indicators and read the lists without
+  horizontal clipping. Confirm the scan time has no action styling.
 
 ## Verification
 
@@ -102,3 +115,4 @@ controlled shell handler.
 - **AC-05 passed** in the desktop periodic-refresh case.
 - **AC-06 and AC-07 not run** on this revision. Use synthetic origin and
   metadata fixtures and a controlled shell error for these assertions.
+- **AC-08** is tracked in the library controls verification below.

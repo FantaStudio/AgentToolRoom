@@ -403,6 +403,85 @@ test('shows the gallery and preserves the restricted application bridge', async 
   expect(errors).toEqual([]);
 });
 
+test('separates library actions from status and keeps disclosures readable', async ({
+  desktop,
+  home,
+  project,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await fixture(home, '.codex/config.toml', '[mcp_servers.broken\n');
+  await desktop.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [folder] });
+  }, project);
+  await page.getByRole('button', { name: 'Подключить папку' }).click();
+  const diagnostics = page.locator('summary').filter({
+    hasText: 'Не все источники прочитаны',
+  });
+  await expect(diagnostics).toBeVisible();
+  const management = page.getByRole('group', {
+    name: 'Управление библиотекой',
+  });
+  const controls = [
+    { label: 'Источники', dialog: 'Источники' },
+    { label: 'Автообновления', dialog: 'Автообновления' },
+    { label: 'Гайд', dialog: 'Первые шаги' },
+  ];
+  const hero = page.getByRole('region', { name: 'Библиотека инструментов' });
+  await expect(hero.getByRole('status')).toContainText('Проверено в');
+  await expect(hero.getByRole('button')).toHaveCount(0);
+  for (const width of [1040, 400]) {
+    await desktop.evaluate(({ BrowserWindow }, size) => {
+      BrowserWindow.getAllWindows().at(0)?.setContentSize(size, 430);
+    }, width);
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+    for (const { label, dialog } of controls) {
+      const trigger = management.getByRole('button', {
+        name: label,
+        exact: true,
+      });
+      const popup = page.getByRole('dialog', { name: dialog, exact: true });
+      await expect(trigger).toBeInViewport({ ratio: 1 });
+      await expect(trigger).toHaveCSS('border-top-width', '1px');
+      await expect(trigger).toHaveAttribute('data-variant', 'outline');
+      await trigger.press('Enter');
+      await expect(popup).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(popup).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+    await diagnostics.press('Enter');
+    const panel = diagnostics.locator('xpath=following-sibling::div');
+    await expect(panel.getByText('Формат файла не распознан')).toBeVisible();
+    await expect(diagnostics.locator('svg').last()).not.toHaveCSS(
+      'transform',
+      'none',
+    );
+    expect(
+      await panel.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return bounds.left >= 0 && bounds.right <= innerWidth;
+      }),
+    ).toBe(true);
+    await diagnostics.press('Enter');
+    await expect(panel).toBeHidden();
+    const folders = page
+      .locator('summary')
+      .filter({ hasText: 'Подключённые папки' });
+    await folders.press('Enter');
+    const projectPanel = folders.locator('xpath=following-sibling::div');
+    await expect(
+      projectPanel.getByText(project, { exact: true }),
+    ).toBeVisible();
+    await folders.press('Enter');
+    await page.screenshot({
+      path: testInfo.outputPath(`library-actions-${String(width)}.png`),
+      animations: 'disabled',
+    });
+  }
+});
+
 test('opens the sources of skills, MCP and agents and reports their filesystem dates', async ({
   desktop,
   home,

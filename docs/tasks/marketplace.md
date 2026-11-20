@@ -1,0 +1,146 @@
+# Marketplace for skills, MCP and agents
+
+## Goal and scope
+
+Find publicly distributed tools in Agent Toolroom and install compatible
+ones into an explicit provider and location. Keep day-to-day management of
+the user's own tools, installed tools, sources and auto-updates in the
+library.
+
+## Requirements
+
+- **R1** Provide a clear entry point for **Библиотека** and **Маркетплейс**.
+  The library shows local observations and management actions. The
+  marketplace uses its own search and filters by **Скиллы**, **MCP** and
+  **Агенты**. Keep the library context when the user returns. Give every
+  installable result a direct path to its provider and destination selector.
+- **R2** Search public Agent Skills from the index used by `skills find`.
+  Also accept a direct public GitHub repository or skill-directory URL. A
+  repository can contain several skills. Resolve the chosen package to a
+  commit and a specific `SKILL.md` path before showing an install preview.
+  Describe an unavailable search source and retain the direct URL flow.
+- **R3** Browse and search the Official MCP Registry with version and source
+  information. Follow its cursor for more matching results. Identify HTTPS
+  Streamable HTTP entries with enough configuration to install in the
+  selected provider. Show setup details for entries with additional
+  authentication, runtime or configuration requirements.
+- **R4** Browse published `.agent.md` definitions from GitHub's Awesome
+  Copilot collection. Support importing a public GitHub agent definition
+  after checking its provider format and destination. A Copilot agent can
+  be installed in a supported personal or project Copilot folder. Preserve
+  differences in format and tool declarations when showing compatibility.
+- **R5** Identify the original registry or repository, package name, version
+  or pinned revision and compatible destinations on the install preview.
+  Installation follows an explicit confirmation. Show the target files,
+  existing conflicts and any shared destinations that will observe changes.
+  Report results per destination when more than one is selected.
+- **R6** Use a provider-specific writer for each supported combination of
+  package and destination. Reuse skill-package validation, target
+  resolution and atomic staging. MCP installation adds a named entry to a
+  supported config and preserves unrelated entries and comments. Agent
+  installation writes the validated provider definition. Name conflicts
+  surface before replacement. A failed operation preserves existing data.
+- **R7** Record the external source and precise destination of a successful
+  install. Rescan and show it in the library. Keep untracked same-name items
+  distinct from marketplace installs. A declared remote MCP configuration
+  has its own local-install status and still requires setup or runtime
+  verification in the editor.
+- **R8** Surface known Codex and Copilot plugin sources with their original
+  format and compatibility. A plugin may bundle skills, MCP, agents,
+  lifecycle code and host-managed authorization. Show a link to the
+  appropriate host for native plugin installation when a Toolroom adapter
+  cannot safely reproduce the plugin's lifecycle.
+
+## Decisions and reasons
+
+- Build a federated catalogue with source adapters. The public sources cover
+  different package types, and each has its own search, identity and
+  availability rules. Direct public GitHub import expands coverage for
+  packages outside the indexes. Read and validate from a source before
+  treating an item as installable.
+- Use the search endpoint used by the published Skills CLI as a best-effort
+  adapter. The documented skills.sh v1 API requires a Vercel project OIDC
+  token, so the anonymous desktop flow needs its direct GitHub fallback.
+  [Skills CLI search implementation](https://github.com/vercel-labs/skills/blob/main/src/find.ts)
+  and [Vercel API announcement](https://vercel.com/changelog/the-skills-sh-api-is-now-available).
+- Start MCP installs with documented HTTPS Streamable HTTP configurations
+  for Codex, Cursor and Copilot. Use Codex `mcp_servers` TOML, Cursor
+  `mcpServers` JSON and native Copilot `mcpServers` configuration. Show
+  package runtime and authentication requirements distinctly before
+  supporting additional writers.
+  [MCP Registry API](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/api/official-registry-api.md),
+  [Codex examples](https://developers.openai.com/learn/docs-mcp),
+  [Cursor MCP](https://docs.cursor.com/context/model-context-protocol)
+  and [Copilot configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+- Use the Awesome Copilot definitions as the initial agent collection.
+  Copilot's native locations are `~/.copilot/agents` and
+  `.github/agents`. Other destinations require a matching format adapter.
+  [Public agent collection](https://github.com/github/awesome-copilot/tree/main/agents)
+  and [agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference).
+- Separate the source adapter, package resolution and install destination
+  writer. Main owns network and filesystem operations through narrow
+  validated preload methods. The renderer receives projected metadata and
+  requests an install with an opaque resolved identity. Keep external
+  files and instructions inert inside Toolroom. Host execution and
+  authorization stay with the selected provider.
+- Store a skills-compatible journal for an installed skill in its personal
+  or project scope. Use the canonical shared skill folder, with a copy in
+  the selected provider's native folder when applicable. Preview every
+  affected path before applying. This keeps provenance and the existing
+  update controls available to newly installed skills.
+- Write a confirmed MCP endpoint as a provider configuration entry. Use
+  targeted JSONC edits where the format supports comments, and preserve
+  original TOML content when adding a Codex table. The first release
+  configures public endpoints that can be represented without additional
+  headers or template variables.
+- Treat repository marketplaces as explicit manifests, with source links
+  and native actions. Codex's public universal directory and Git-backed
+  plugin catalogues are separate distribution surfaces. The Copilot
+  experimental GitHub Feed depends on the harness and organization policy.
+  [Codex plugin packaging](https://developers.openai.com/plugins/build/plugins),
+  [OpenAI public plugin manifest](https://github.com/openai/plugins/blob/main/.agents/plugins/marketplace.json)
+  and [VS Code customization sources](https://code.visualstudio.com/docs/agent-customization/overview).
+
+## Navigation decision
+
+The user selected top-level **Библиотека** and **Маркетплейс** tabs after
+comparing them with a persistent sidebar and a focus view on the same
+packages. Both destinations stay visible at the minimum window size and
+give the gallery and package list the available width.
+
+## Acceptance scenarios
+
+- **AC-01** covers R1. Start in the library, apply a local provider filter
+  and inspect a skill. Switch to the marketplace, search for a public
+  package, then return. The original library filter remains. At 400 px,
+  both entry points and the selected section are visible and keyboard
+  reachable.
+- **AC-02** covers R2. Search a public indexed skill, preview its publisher
+  and pinned version, then choose a compatible provider. Disable the index
+  fixture and repeat using the direct public repository URL. For a
+  multi-skill repository, preview and install only the chosen skill.
+- **AC-03** covers R3. Search the registry, load another page and open a
+  remote server. Preview the server version, endpoint and target config.
+  Install to a synthetic Codex, Cursor or Copilot location. Check the
+  provider-specific entry, preserved neighboring settings and library
+  scan. Offer setup information for an entry requiring additional fields.
+- **AC-04** covers R4. Open an Awesome Copilot agent and choose a personal
+  or attached-project Copilot destination. Confirm the new agent appears
+  in the library. For an incompatible target, show the required format and
+  leave the target unchanged.
+- **AC-05** covers R5, R6 and R7. Cancel from the install preview, then
+  try again with an existing same-name package and an independent free
+  destination. Verify cancellation, conflict results, and preserved
+  existing bytes. After a successful install and restart, verify the source,
+  selected destination and independent same-name package are distinct.
+- **AC-06** covers R8. Open a Git-backed Codex plugin listing with bundled
+  components. Show the original source and relevant host action, preserving
+  the difference between a plugin and a standalone skill, server or agent.
+
+## Verification
+
+**AC-01 through AC-06 not run** in Toolroom.
+Anonymous HTTP probes returned successful responses for the Skills CLI
+search endpoint, the Official MCP Registry, Awesome Copilot's agents
+directory and the OpenAI public repository marketplace manifest. These
+probes verify the source responses independently of local installation.

@@ -190,9 +190,7 @@ export function SkillAutoManager() {
     <Sheet open={open} onOpenChange={setOpen}>
       <Button
         type="button"
-        variant="ghost"
-        size="xs"
-        className={styles.sourcesButton}
+        variant="outline"
         ref={launcher}
         aria-haspopup="dialog"
         onClick={() => {

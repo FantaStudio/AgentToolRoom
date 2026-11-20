@@ -26,12 +26,7 @@ export function FirstRunGuide({
   return (
     <Popover.Root open={open} modal={false} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className={styles.sourcesButton}
-        >
+        <Button type="button" variant="outline">
           <ListChecks aria-hidden="true" /> Гайд
         </Button>
       </Popover.Trigger>

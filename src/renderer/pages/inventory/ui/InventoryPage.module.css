@@ -223,29 +223,35 @@
   user-select: none;
 }
 
-.scanBar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px 16px;
+.scanStatus {
+  display: block;
   min-block-size: 20px;
   font-size: 12px;
   font-weight: 560;
 }
 
-.scanBar time,
+.scanStatus time,
 .cardFoot time {
   font-variant-numeric: tabular-nums;
 }
 
-.sourcesButton[data-slot='button'] {
-  padding-inline: 4px;
-  color: #fff1bd;
+.libraryTools,
+.libraryActions,
+.libraryDisclosures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
-.sourcesButton[data-slot='button']:is(:hover, [aria-expanded='true']) {
-  background: #42404c;
-  color: #fff6e2;
+.libraryTools {
+  position: relative;
+  gap: 8px 16px;
+  margin-block-start: 12px;
+}
+
+.libraryDisclosures {
+  margin-inline-start: auto;
 }
 
 .error {
@@ -262,19 +268,29 @@
 .disclosure summary {
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: #ffe89a;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
   list-style: none;
-  font-weight: 640;
+  font-size: 12px;
+  font-weight: 580;
 }
 
 .disclosure summary::-webkit-details-marker {
   display: none;
 }
 
-.disclosure summary:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.disclosure summary:hover,
+.disclosure[open] summary {
+  background: var(--muted);
+}
+
+.disclosure[open] .disclosureChevron {
+  transform: rotate(180deg);
 }
 
 .disclosure summary svg,
@@ -288,8 +304,8 @@
 .disclosurePanel {
   position: absolute;
   z-index: 5;
-  inset: calc(100% + 8px) auto auto 0;
-  inline-size: min(340px, calc(100vw - 44px));
+  inset: calc(100% + 6px) 0 auto auto;
+  inline-size: min(340px, calc(100vw - 22px));
   max-block-size: 210px;
   overflow: auto;
   padding: 11px 13px;
@@ -1226,17 +1242,30 @@
     margin: 0;
   }
 
-  .scanBar {
-    gap: 4px 9px;
+  .scanStatus {
     font-size: 11px;
+  }
+
+  .libraryDisclosures {
+    inline-size: 100%;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    margin-inline-start: 0;
   }
 
   .disclosure {
     position: static;
+    min-inline-size: 0;
+  }
+
+  .disclosure summary {
+    block-size: 100%;
+    padding-block: 4px;
+    line-height: 1.2;
   }
 
   .disclosurePanel {
-    inset: calc(100% - 1px) auto auto 0;
+    inset: calc(100% + 6px) auto auto 0;
   }
 
   .kindTabs [role='tab'] {

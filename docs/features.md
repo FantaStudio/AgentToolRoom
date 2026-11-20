@@ -27,6 +27,9 @@ manage skills from their cards.
   configuration format and the enabled state recorded in the file.
 - Use **Гайд** to open **Первые шаги** for project attachment and editor
   selection.
+- Find **Источники**, **Автообновления** and **Гайд** in the action row below
+  the library title. Source diagnostics and attached folders open from
+  controls with chevrons.
 
 - [Gallery, filters, inspector and file links](tasks/catalogue-browsing.md)
 - [First-run guide](tasks/first-run-guide.md)
