@@ -114,6 +114,7 @@ export function InventoryPage() {
 
   function resetResults() {
     changeQuery('');
+    if (kind === 'mcp' || kind === 'agent') setKind('all');
     setProvider('all');
     setScope('all');
     setSkills('all');

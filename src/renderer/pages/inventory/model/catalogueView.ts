@@ -70,6 +70,8 @@ export function hasCatalogueFilters({
     scope !== 'all' ||
     provider !== 'all' ||
     query.trim() !== '' ||
+    kind === 'mcp' ||
+    kind === 'agent' ||
     (kind === 'skill' && skills !== 'all')
   );
 }
