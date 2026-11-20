@@ -55,6 +55,10 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
     marketBlob('skills/release-helper/example.md', 'Release checklist'),
     marketBlob('skills/test-guide/SKILL.md', other),
     marketBlob('agents/qa-companion.agent.md', agent),
+    marketBlob(
+      'categories/01-core-development/typescript-reviewer.md',
+      '---\nname: typescript-reviewer\ndescription: Reviews TypeScript changes.\ntools: Read, Grep\n---\nReview changes.',
+    ),
   ];
   await desktop.evaluate(
     ({ shell }, { blobs: files, log: opened }) => {
@@ -116,26 +120,54 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
             }),
           );
         }
-        return pathname.endsWith('/marketplace.json')
-          ? pluginManifest(pathname)
-          : null;
+        return supplementaryFeed(hostname, pathname);
       }
-      function pluginManifest(pathname: string) {
-        const plugins = pathname.startsWith('/openai/')
-          ? [
-              {
-                name: 'codex-fixture',
-                source: { source: 'local', path: './plugins/codex-fixture' },
-              },
-            ]
-          : [
-              {
-                name: 'copilot-fixture',
-                description: 'A plugin bundle.',
-                source: 'plugins/copilot-fixture',
-              },
-            ];
-        return Promise.resolve(Response.json({ plugins }));
+      function supplementaryFeed(hostname: string, pathname: string) {
+        let payload: unknown;
+        switch (hostname) {
+          case 'api.mcp.github.com':
+            payload = { servers: [], metadata: {} };
+            break;
+          case 'geminicli.com':
+            payload = [];
+            break;
+          case 'skillsmp.com':
+            payload = {
+              success: true,
+              data: { skills: [], pagination: { page: 1, hasNext: false } },
+            };
+            break;
+          case 'clawhub.ai':
+            payload = pathname.endsWith('/search')
+              ? { results: [] }
+              : { items: [], nextCursor: null };
+            break;
+          case 'raw.githubusercontent.com':
+            if (!pathname.endsWith('/marketplace.json')) return null;
+            payload = { plugins: manifestPlugins(pathname) };
+            break;
+          default:
+            return null;
+        }
+        return Promise.resolve(Response.json(payload));
+      }
+      function manifestPlugins(pathname: string) {
+        if (pathname.startsWith('/openai/'))
+          return [
+            {
+              name: 'codex-fixture',
+              source: { source: 'local', path: './plugins/codex-fixture' },
+            },
+          ];
+        if (pathname.startsWith('/github/awesome-copilot/'))
+          return [
+            {
+              name: 'copilot-fixture',
+              description: 'A plugin bundle.',
+              source: 'plugins/copilot-fixture',
+            },
+          ];
+        return [];
       }
       globalThis.fetch = (target) => {
         if (!(target instanceof URL))
@@ -360,6 +392,14 @@ async function marketSearch(page: Page, query: string) {
   await search.press('Enter');
 }
 
+async function chooseMarketSource(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Источник:/u }).click();
+  await page.getByRole('menuitemradio', { name, exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: `Источник: ${name}` }),
+  ).toBeVisible();
+}
+
 async function chooseFieldOption(field: Locator, label: string) {
   await field.click();
   await field.page().getByRole('option', { name: label, exact: true }).click();
@@ -544,47 +584,50 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await market.click();
   await panel.getByRole('button', { name: 'Закрыть' }).click();
   await expect(skillTrigger).toBeFocused();
+  await chooseMarketSource(page, 'skills.sh');
   await marketSearch(page, 'offline');
   await expect(page.getByRole('alert')).toContainText(
     'Каталог временно недоступен',
   );
   await page.getByRole('button', { name: 'Добавить по ссылке' }).click();
-  await panel
-    .getByLabel('Публичная ссылка GitHub')
-    .fill('https://github.com/fixture/release-tools');
-  await panel.getByRole('button', { name: 'Найти пакет' }).click();
-  const packageChoice = panel.getByLabel('Пакет в репозитории');
+  const importer = page.getByRole('dialog', { name: 'Добавить по ссылке' });
+  const input = importer.getByLabel('Публичная ссылка GitHub');
+  await expect(input).toBeFocused();
+  await input.fill('https://github.com/fixture/release-tools');
+  await importer.getByRole('button', { name: 'Найти пакет' }).click();
+  const packageChoice = importer.getByLabel('Пакет в репозитории');
   await expectFieldOptions(packageChoice, 2);
   await chooseFieldOption(
     packageChoice,
     'test-guide (skills/test-guide/SKILL.md)',
   );
-  await chooseFieldOption(panel.getByLabel('Провайдер'), 'Codex');
-  await expectFieldOptions(panel.getByLabel('Куда установить'), 1);
-  await library.click();
-  await page
-    .getByRole('button', { name: 'Подключить папку', exact: true })
+  await chooseFieldOption(importer.getByLabel('Провайдер'), 'Codex');
+  await expectFieldOptions(importer.getByLabel('Куда установить'), 1);
+  await importer
+    .getByRole('button', { name: 'Подключить папку проекта' })
     .click();
-  await expect(record(page, 'project-review')).toBeVisible();
-  await market.click();
-  await expect(panel.getByLabel('Провайдер')).toHaveText('Codex');
-  await expectFieldOptions(panel.getByLabel('Куда установить'), 2);
+  await expect(importer.getByLabel('Провайдер')).toHaveText('Codex');
+  await expectFieldOptions(importer.getByLabel('Куда установить'), 2);
   await expect(
-    panel.getByRole('heading', { name: 'test-guide', exact: true }),
+    importer.getByRole('heading', { name: 'test-guide', exact: true }),
   ).toHaveCount(1);
-  await chooseFieldOption(panel.getByLabel('Куда установить'), project);
-  await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
-  await confirmMarketInstall(panel);
+  await chooseFieldOption(importer.getByLabel('Куда установить'), project);
+  await importer
+    .getByRole('button', { name: 'Предпросмотр установки' })
+    .click();
+  await expect(importer.getByRole('button', { name: 'Отмена' })).toBeVisible();
+  const imported = path.join(project, '.agents/skills/test-guide/SKILL.md');
+  await importer.getByRole('button', { name: 'Отмена' }).click();
+  await expect(stat(imported)).rejects.toMatchObject({ code: 'ENOENT' });
+  await importer
+    .getByRole('button', { name: 'Предпросмотр установки' })
+    .click();
+  await confirmMarketInstall(importer);
   await expect(
     readFile(path.join(project, '.agents/skills/release-helper/SKILL.md')),
   ).rejects.toMatchObject({ code: 'ENOENT' });
-  expect(
-    await readFile(
-      path.join(project, '.agents/skills/test-guide/SKILL.md'),
-      'utf8',
-    ),
-  ).toContain('test-guide');
-  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  expect(await readFile(imported, 'utf8')).toContain('test-guide');
+  await importer.getByRole('button', { name: 'Закрыть' }).click();
 
   await page.getByRole('tab', { name: 'MCP', exact: true }).click();
   await marketSearch(page, 'remote');
@@ -856,6 +899,244 @@ test('shares catalogue controls and combines marketplace search, categories and 
     path: testInfo.outputPath('marketplace-shared-controls.png'),
     animations: 'disabled',
   });
+});
+
+test('filters public marketplace sources and opens source-specific install options', async ({
+  desktop,
+}, testInfo) => {
+  const opened = testInfo.outputPath('marketplace-source-links.txt');
+  await mockMarketplace(desktop, opened);
+  await desktop.evaluate(() => {
+    const previous = globalThis.fetch;
+    const feeds = [
+      ['/anthropics/claude-plugins-official/', 'claude-fixture'],
+      ['/anthropics/claude-plugins-community/', 'community-fixture'],
+      ['/anthropics/knowledge-work-plugins/', 'knowledge-fixture'],
+      ['/cursor/plugins/', 'cursor-fixture'],
+    ] as const;
+    globalThis.fetch = async (input, init) => {
+      if (!(input instanceof URL)) return previous(input, init);
+      const { hostname, pathname } = input;
+      const manifest = feeds.find(([prefix]) => pathname.startsWith(prefix));
+      if (hostname === 'raw.githubusercontent.com' && manifest)
+        return Response.json({
+          plugins: [{ name: manifest[1], source: './fixtures' }],
+        });
+      if (
+        hostname === 'raw.githubusercontent.com' &&
+        pathname.startsWith('/anthropics/skills/') &&
+        pathname.endsWith('marketplace.json')
+      )
+        return Response.json({
+          plugins: [{ skills: ['./skills/test-guide'] }],
+        });
+      if (hostname === 'geminicli.com')
+        return Response.json([
+          {
+            fullName: 'fixture/gemini-extension',
+            extensionName: 'Gemini fixture',
+            url: 'https://github.com/fixture/gemini-extension',
+          },
+        ]);
+      if (hostname === 'skillsmp.com')
+        return Response.json({
+          success: true,
+          data: {
+            skills: [
+              {
+                id: 'release-helper',
+                name: 'release-helper',
+                author: 'fixture',
+                githubUrl:
+                  'https://github.com/fixture/release-tools/tree/main/skills/release-helper',
+              },
+            ],
+            pagination: { page: 1, hasNext: false },
+          },
+        });
+      if (hostname === 'clawhub.ai')
+        return Response.json({
+          items: [
+            {
+              ownerHandle: 'fixture',
+              slug: 'toolkit',
+              displayName: 'Claw fixture',
+            },
+          ],
+          nextCursor: null,
+        });
+      if (hostname === 'api.mcp.github.com')
+        return Response.json({
+          servers: [
+            {
+              server: {
+                name: 'com.fixture/remote',
+                title: 'GitHub remote',
+                description: 'SQL query tools',
+                version: '1.0',
+                remotes: [
+                  {
+                    type: 'streamable-http',
+                    url: 'https://demo.example.test/mcp',
+                  },
+                ],
+              },
+            },
+            {
+              server: {
+                name: 'com.fixture/manual',
+                title: 'GitHub manual',
+                description: 'SQL query tools requiring authentication',
+                version: '1.0',
+              },
+            },
+          ],
+          metadata: {},
+        });
+      return previous(input, init);
+    };
+  });
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await page.getByRole('tab', { name: 'Маркетплейс' }).click();
+  const types = page.getByRole('tablist', { name: 'Тип пакета' });
+  const results = page.getByRole('region', { name: 'Результаты поиска' });
+  const panel = page.getByRole('complementary');
+  const plugin = types.getByRole('tab', { name: 'Плагины', exact: true });
+  await plugin.click();
+  await chooseMarketSource(page, 'Claude Code');
+  await expect(results.getByText('Claude Code', { exact: true })).toBeVisible();
+  await results
+    .getByRole('button', { name: 'Подробнее о claude-fixture' })
+    .click();
+  await panel.getByRole('button', { name: 'Инструкция Claude Code' }).click();
+  await expect
+    .poll(() => readFile(opened, 'utf8'))
+    .toContain(
+      'https://code.claude.com/docs/en/plugins/anthropic-marketplaces',
+    );
+  await panel.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  for (const [source, name] of [
+    ['Claude Community', 'community-fixture'],
+    ['Claude Knowledge Work', 'knowledge-fixture'],
+    ['Cursor Plugins', 'cursor-fixture'],
+    ['Gemini CLI', 'Gemini fixture'],
+  ]) {
+    if (!source || !name) throw new Error('Source fixture is incomplete');
+    await chooseMarketSource(page, source);
+    await expect(
+      results.getByRole('heading', { name, exact: true }),
+    ).toBeVisible();
+    await expect(
+      results.getByRole('heading', { name: 'claude-fixture' }),
+    ).toHaveCount(0);
+  }
+
+  await types.getByRole('tab', { name: 'Агенты', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Источник: Все источники' }),
+  ).toBeVisible();
+  await chooseMarketSource(page, 'VoltAgent');
+  await results
+    .getByRole('button', { name: 'Установить typescript-reviewer' })
+    .click();
+  await expect(panel.getByLabel('Провайдер')).toHaveText('Claude Code');
+  await expect(panel.getByText('Read, Grep', { exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: 'Закрыть', exact: true }).click();
+
+  await types.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  await chooseMarketSource(page, 'Anthropic Skills');
+  await results.getByRole('button', { name: 'Установить test-guide' }).click();
+  await expect(
+    panel.getByRole('link', { name: 'anthropics/skills', exact: true }),
+  ).toBeVisible();
+  await panel.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await chooseMarketSource(page, 'SkillsMP');
+  await results
+    .getByRole('button', { name: 'Установить release-helper' })
+    .click();
+  await expect(
+    panel.getByRole('link', { name: 'fixture/release-tools', exact: true }),
+  ).toBeVisible();
+  await panel.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await chooseMarketSource(page, 'ClawHub');
+  await results
+    .getByRole('button', { name: 'Подробнее о Claw fixture' })
+    .click();
+  await panel
+    .getByRole('link', { name: 'fixture в ClawHub', exact: true })
+    .click();
+  await expect
+    .poll(() => readFile(opened, 'utf8'))
+    .toContain('https://clawhub.ai/fixture/skills/toolkit');
+  await panel.getByRole('button', { name: 'Закрыть', exact: true }).click();
+
+  await types.getByRole('tab', { name: 'MCP', exact: true }).click();
+  await chooseMarketSource(page, 'GitHub MCP Registry');
+  await results
+    .getByRole('button', { name: 'Установить GitHub remote' })
+    .click();
+  await expect(panel.getByText('https://demo.example.test/mcp')).toBeVisible();
+  await results
+    .getByRole('button', { name: 'Подробнее о GitHub manual' })
+    .click();
+  await expect(panel.getByText(/нужна ручная настройка/u)).toBeVisible();
+});
+
+test('opens link import without reflow and restores focus on dismissal', async ({
+  desktop,
+}, testInfo) => {
+  await mockMarketplace(
+    desktop,
+    testInfo.outputPath('market-import-source.txt'),
+  );
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await page.getByRole('tab', { name: 'Маркетплейс' }).click();
+  const gallery = page.locator('section[aria-label="Результаты поиска"]');
+  await expect(
+    gallery.getByRole('heading', { name: 'codex-fixture' }),
+  ).toBeVisible();
+  const link = page.getByRole('button', { name: 'Добавить по ссылке' });
+  const dialog = page.getByRole('dialog', { name: 'Добавить по ссылке' });
+  const url = dialog.getByLabel('Публичная ссылка GitHub');
+  for (const width of [1040, 400]) {
+    await desktop.evaluate(({ BrowserWindow }, width) => {
+      BrowserWindow.getAllWindows().at(0)?.setSize(width, 600);
+    }, width);
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+    const before = await gallery.boundingBox();
+    await link.press('Enter');
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(dialog).toHaveCSS('background-color', 'rgb(255, 254, 250)');
+    await expect(url).toBeFocused();
+    const after = await gallery.boundingBox();
+    if (!before || !after) throw new Error('Missing marketplace layout');
+    for (const axis of ['x', 'y', 'width', 'height'] as const) {
+      expect(after[axis]).toBeCloseTo(before[axis], 0);
+    }
+    await page.screenshot({
+      path: testInfo.outputPath(`market-import-${String(width)}.png`),
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(link).toBeFocused();
+    await link.click();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.elementFromPoint(6, 64)?.getAttribute('data-slot'),
+        ),
+      )
+      .toBe('market-import-backdrop');
+    await page.mouse.click(6, 64);
+    await expect(dialog).toBeHidden();
+    await expect(link).toBeFocused();
+  }
+  await link.click();
+  await dialog.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(link).toBeFocused();
 });
 
 test('reads and changes login startup with system approval and save feedback', async ({

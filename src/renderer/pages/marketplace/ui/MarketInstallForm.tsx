@@ -1,4 +1,10 @@
-import { ArrowRight, Check, ChevronDown, Download } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Download,
+  FolderPlus,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { isProvider, providers } from '../../../../contracts/catalogue';
@@ -154,9 +160,58 @@ function InstallationOutcome({
 type Props = Readonly<{
   view: MarketPackage;
   projects: readonly string[];
+  working: boolean;
   onWorking: (working: boolean) => void;
   onLibrary: () => void;
+  onAttachProject: (() => Promise<void>) | undefined;
 }>;
+
+function ProjectPicker({
+  disabled,
+  onAttach,
+  onWorking,
+}: Readonly<{
+  disabled: boolean;
+  onAttach: () => Promise<void>;
+  onWorking: (working: boolean) => void;
+}>) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function attach() {
+    if (disabled || pending) return;
+    setPending(true);
+    setError(false);
+    onWorking(true);
+    try {
+      await onAttach();
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+      onWorking(false);
+    }
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className={styles.attachProject}
+        aria-disabled={disabled}
+        onClick={() => {
+          void attach();
+        }}
+      >
+        <FolderPlus aria-hidden="true" />
+        {pending ? 'Подключаем…' : 'Подключить папку проекта'}
+      </Button>
+      {error && <p role="alert">Не удалось подключить папку проекта.</p>}
+    </>
+  );
+}
 
 function DestinationSummary({
   provider,
@@ -177,11 +232,70 @@ function DestinationSummary({
   );
 }
 
+function DestinationFields({
+  provider,
+  providerOptions,
+  project,
+  projects,
+  disabled,
+  onProvider,
+  onProject,
+  onAttachProject,
+  onWorking,
+}: Readonly<{
+  provider: ProviderId | '';
+  providerOptions: readonly ProviderId[];
+  project: string;
+  projects: readonly string[];
+  disabled: boolean;
+  onProvider: (value: ProviderId) => void;
+  onProject: (value: string) => void;
+}> &
+  Pick<Props, 'onAttachProject' | 'onWorking'>) {
+  return (
+    <div className={styles.fields}>
+      <SelectField
+        label="Провайдер"
+        value={provider}
+        placeholder="Выберите провайдера"
+        disabled={disabled}
+        options={providerOptions.map((id) => ({ id, label: providers[id] }))}
+        onValueChange={(value) => {
+          if (isProvider(value)) onProvider(value);
+        }}
+      />
+      <SelectField
+        label="Куда установить"
+        value={project}
+        disabled={disabled}
+        options={[
+          { id: personalLocation, label: 'Личные настройки' },
+          ...projects.map((directory) => ({ id: directory, label: directory })),
+        ]}
+        onValueChange={onProject}
+      />
+      {onAttachProject ? (
+        <ProjectPicker
+          disabled={disabled}
+          onAttach={onAttachProject}
+          onWorking={onWorking}
+        />
+      ) : (
+        projects.length === 0 && (
+          <p>Чтобы выбрать проект, подключите его папку в библиотеке.</p>
+        )
+      )}
+    </div>
+  );
+}
+
 export function MarketInstallForm({
   view,
   projects,
+  working,
   onWorking,
   onLibrary,
+  onAttachProject,
 }: Props) {
   const [provider, setProvider] = useState<ProviderId | ''>(
     view.providers.length === 1 ? (view.providers[0] ?? '') : '',
@@ -192,7 +306,8 @@ export function MarketInstallForm({
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
   const returning = useRef(false);
-  const busy = step.stage === 'planning' || step.stage === 'installing';
+  const busy =
+    working || step.stage === 'planning' || step.stage === 'installing';
 
   useEffect(() => {
     if (step.stage === 'review') previewHeading.current?.focus();
@@ -256,39 +371,23 @@ export function MarketInstallForm({
   return (
     <div className={styles.installBody}>
       {showDestination ? (
-        <div className={styles.fields}>
-          <SelectField
-            label="Провайдер"
-            value={provider}
-            placeholder="Выберите провайдера"
-            disabled={busy}
-            options={view.providers.map((id) => ({ id, label: providers[id] }))}
-            onValueChange={(value) => {
-              if (!isProvider(value)) return;
-              setProvider(value);
-              setStep({ stage: 'choose' });
-            }}
-          />
-          <SelectField
-            label="Куда установить"
-            value={project}
-            disabled={busy}
-            options={[
-              { id: personalLocation, label: 'Личные настройки' },
-              ...projects.map((directory) => ({
-                id: directory,
-                label: directory,
-              })),
-            ]}
-            onValueChange={(value) => {
-              setProject(value);
-              setStep({ stage: 'choose' });
-            }}
-          />
-          {projects.length === 0 && (
-            <p>Чтобы выбрать проект, подключите его папку в библиотеке.</p>
-          )}
-        </div>
+        <DestinationFields
+          provider={provider}
+          providerOptions={view.providers}
+          project={project}
+          projects={projects}
+          disabled={busy}
+          onProvider={(value) => {
+            setProvider(value);
+            setStep({ stage: 'choose' });
+          }}
+          onProject={(value) => {
+            setProject(value);
+            setStep({ stage: 'choose' });
+          }}
+          onAttachProject={onAttachProject}
+          onWorking={onWorking}
+        />
       ) : (
         <DestinationSummary provider={provider} project={project} />
       )}

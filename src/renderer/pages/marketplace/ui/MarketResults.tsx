@@ -11,7 +11,11 @@ import {
   CatalogueGallery,
 } from '../../../shared/ui/catalogue';
 import { Button } from '../../../shared/ui/shadcn';
-import { marketCount } from '../model/marketplaceView';
+import {
+  describeSourceFailures,
+  marketCount,
+  marketSourceLabels,
+} from '../model/marketplaceView';
 import { MarketCategoryLabel } from './MarketCategoryLabel';
 import styles from './MarketplacePage.module.css';
 
@@ -37,7 +41,10 @@ function MarketplaceCard({
       description={item.description ?? 'Описание не указано'}
       footer={
         <>
-          <span className={styles.publisher}>{item.origin}</span>
+          <div className={styles.publisher}>
+            <span>{marketSourceLabels[item.source]}</span>
+            <small>{item.origin}</small>
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -56,8 +63,11 @@ function MarketplaceCard({
   );
 }
 
-function queryHint(kind: MarketBrowse['kind'], query: string) {
-  if (kind === 'skill' && query.length === 1)
+function queryHint({ kind, query, source }: MarketBrowse) {
+  if (
+    query.length === 1 &&
+    (source === 'skills' || source === 'skillsmp' || source === 'clawhub')
+  )
     return 'Введите хотя бы два символа, чтобы найти скилл.';
   if (kind === 'mcp' && query && query.length < 3)
     return 'Введите хотя бы три символа, чтобы найти MCP-сервер.';
@@ -88,13 +98,15 @@ function MarketPagination({
   onMore,
 }: Readonly<{
   loading: boolean;
-  failed: boolean;
+  failed: MarketBrowseResult['failures'] | null;
   onMore: () => void;
 }>) {
   return (
     <div className={styles.more}>
       {failed && (
-        <p role="alert">Следующая страница недоступна. Попробуйте ещё раз.</p>
+        <p role="alert">
+          Следующая страница недоступна. {describeSourceFailures(failed)}
+        </p>
       )}
       <Button
         variant="outline"
@@ -111,11 +123,9 @@ function MarketPagination({
 
 type Props = Readonly<{
   result: MarketBrowseResult | null;
-  kind: MarketBrowse['kind'];
-  category: MarketBrowse['category'];
-  query: string;
+  request: MarketBrowse;
   loadingPage: boolean;
-  moreError: boolean;
+  moreError: MarketBrowseResult['failures'] | null;
   disabled: boolean;
   onMore: () => void;
   onRetry: () => void;
@@ -124,9 +134,7 @@ type Props = Readonly<{
 
 export function MarketResults({
   result,
-  kind,
-  category,
-  query,
+  request,
   loadingPage,
   moreError,
   disabled,
@@ -134,8 +142,8 @@ export function MarketResults({
   onRetry,
   onSelect,
 }: Props) {
-  const hint = queryHint(kind, query);
-  const feedback = resultFeedback(result, category, hint);
+  const hint = queryHint(request);
+  const feedback = resultFeedback(result, request.category, hint);
   const count =
     result && !feedback?.error && !hint ? marketCount(result) : null;
 
@@ -144,7 +152,10 @@ export function MarketResults({
       <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
       {result?.state === 'partial' && (
         <div className={[styles.notice, styles.partial].join(' ')}>
-          <output>Часть каталогов недоступна.</output>
+          <output>
+            <span>Часть каталогов недоступна.</span>
+            <small>{describeSourceFailures(result.failures)}</small>
+          </output>
           <Button variant="outline" type="button" size="sm" onClick={onRetry}>
             Повторить поиск
           </Button>
@@ -157,9 +168,14 @@ export function MarketResults({
         {feedback && (
           <CatalogueEmpty error={feedback.error} message={feedback.message}>
             {feedback.error && (
-              <Button variant="outline" type="button" onClick={onRetry}>
-                Повторить поиск
-              </Button>
+              <>
+                {!!result?.failures.length && (
+                  <p>{describeSourceFailures(result.failures)}</p>
+                )}
+                <Button variant="outline" type="button" onClick={onRetry}>
+                  Повторить поиск
+                </Button>
+              </>
             )}
           </CatalogueEmpty>
         )}

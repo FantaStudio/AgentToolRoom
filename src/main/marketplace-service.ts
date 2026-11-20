@@ -6,6 +6,7 @@ import type {
   MarketBrowseResult,
   MarketDestination,
   MarketInstallResult,
+  MarketItem,
   MarketPlanResult,
   MarketReference,
   MarketResolveResult,
@@ -30,8 +31,8 @@ import {
   resolvePublicImport,
 } from './marketplace-packages';
 import type { ResolvedPackage } from './marketplace-packages';
-import { browseMarketplace } from './marketplace-sources';
-import type { MarketListing } from './marketplace-sources';
+import type { MarketListing } from './marketplace-feed';
+import { MarketplaceDiscovery } from './marketplace-sources';
 import type { SkillAutoUpdates } from './skill-auto-updates';
 import { InvalidSkillPackage } from './skill-package';
 
@@ -85,7 +86,20 @@ async function openExternal(url: string) {
   }
 }
 
+const hostGuides: Partial<Record<MarketItem['source'], string>> = {
+  codex: 'https://developers.openai.com/plugins/build/plugins',
+  'claude-official':
+    'https://code.claude.com/docs/en/plugins/anthropic-marketplaces',
+  'claude-community':
+    'https://code.claude.com/docs/en/plugins/anthropic-marketplaces',
+  'claude-work':
+    'https://github.com/anthropics/knowledge-work-plugins#installation',
+  cursor: 'https://cursor.com/docs/plugins',
+  gemini: 'https://geminicli.com/docs/extensions/',
+};
+
 export class MarketplaceService {
+  private readonly discovery = new MarketplaceDiscovery();
   private readonly listings = new Map<string, MarketListing>();
   private readonly packages = new Map<string, ResolvedPackage>();
   private readonly plans = new Map<
@@ -104,10 +118,10 @@ export class MarketplaceService {
   ) {}
 
   async browse(input: MarketBrowse): Promise<MarketBrowseResult> {
-    const { listings, state, cursor, total } = await browseMarketplace(input);
+    const { listings, ...result } = await this.discovery.browse(input);
     for (const listing of listings)
-      remember(this.listings, listing.item.id, listing, 450);
-    return { state, cursor, total, items: listings.map(({ item }) => item) };
+      remember(this.listings, listing.item.id, listing, 12_000);
+    return { ...result, items: listings.map(({ item }) => item) };
   }
 
   async resolve(reference: MarketReference): Promise<MarketResolveResult> {
@@ -202,7 +216,8 @@ export class MarketplaceService {
       url.searchParams.set('plugin', view.name);
       return openExternal(url.href);
     }
-    return openExternal('https://developers.openai.com/plugins/build/plugins');
+    const guide = hostGuides[view.source];
+    return guide ? openExternal(guide) : Promise.resolve(false);
   }
 
   private async resolveKnown(id: string) {

@@ -1,8 +1,9 @@
-import { LayoutGrid, Link2 } from 'lucide-react';
+import { Database, LayoutGrid } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type {
   MarketBrowse,
   MarketItem,
+  MarketReference,
 } from '../../../../contracts/marketplace';
 import {
   CatalogueFilterBar,
@@ -10,12 +11,16 @@ import {
   CatalogueKindIcon,
   CatalogueToolbar,
 } from '../../../shared/ui/catalogue';
-import { Button, Tabs, TabsContent } from '../../../shared/ui/shadcn';
-import { marketCategories, marketFilters } from '../model/marketplaceView';
+import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
+import {
+  marketCategories,
+  marketFilters,
+  sourceOptions,
+} from '../model/marketplaceView';
 import { useMarketplaceBrowse } from '../model/useMarketplaceBrowse';
 import { MarketCategoryIcon } from './MarketCategoryLabel';
+import { MarketImportDialog } from './MarketImportDialog';
 import { MarketInspector } from './MarketInspector';
-import type { MarketSelection } from './MarketInspector';
 import { MarketResults } from './MarketResults';
 import styles from './MarketplacePage.module.css';
 
@@ -43,23 +48,25 @@ export function MarketplacePage({
   const [request, setRequest] = useState<MarketBrowse>({
     kind: 'all',
     category: 'all',
+    source: 'all',
     query: '',
     cursor: null,
   });
-  const { kind, category, query } = request;
-  const [selection, setSelection] = useState<MarketSelection | null>(null);
-  const [byLink, setByLink] = useState(false);
+  const { kind, category, source } = request;
+  const [selection, setSelection] = useState<Extract<
+    MarketReference,
+    { type: 'id' }
+  > | null>(null);
   const [installing, setInstalling] = useState(false);
   const inspectorHeading = useRef<HTMLHeadingElement>(null);
   const returnTrigger = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const inspectorOpen = byLink || selection !== null;
   const { result, loadingPage, moreError, more } =
     useMarketplaceBrowse(request);
 
   useEffect(() => {
-    if (inspectorOpen) inspectorHeading.current?.focus();
-  }, [inspectorOpen, selection, byLink]);
+    if (selection) inspectorHeading.current?.focus();
+  }, [selection]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -79,22 +86,24 @@ export function MarketplacePage({
 
   function selectKind(value: string) {
     const filter = marketFilters.find(({ id }) => id === value);
-    if (filter)
-      setRequest((current) => ({
-        ...current,
-        kind: filter.id,
-        query: draft.trim(),
-      }));
+    if (!filter) return;
+    const options = sourceOptions(filter.id);
+    setRequest((current) => ({
+      ...current,
+      kind: filter.id,
+      source: options.some(({ id }) => id === current.source)
+        ? current.source
+        : 'all',
+      query: draft.trim(),
+    }));
   }
 
   function selectItem(item: MarketItem, trigger: HTMLButtonElement) {
     returnTrigger.current = trigger;
-    setByLink(false);
-    setSelection({ reference: { type: 'id', id: item.id } });
+    setSelection({ type: 'id', id: item.id });
   }
 
   function closeInspector() {
-    setByLink(false);
     setSelection(null);
     if (returnTrigger.current?.isConnected) returnTrigger.current.focus();
     else search.current?.focus();
@@ -112,19 +121,7 @@ export function MarketplacePage({
         onSubmit={searchCatalogue}
         maxLength={128}
         actions={
-          <Button
-            type="button"
-            size="lg"
-            disabled={installing}
-            onClick={(event) => {
-              returnTrigger.current = event.currentTarget;
-              setSelection(null);
-              setByLink(true);
-            }}
-          >
-            <Link2 aria-hidden="true" />
-            Добавить по ссылке
-          </Button>
+          <MarketImportDialog disabled={installing} onLibrary={onLibrary} />
         }
       />
       <main className={styles.body} aria-labelledby="marketplace-title">
@@ -146,17 +143,28 @@ export function MarketplacePage({
                 }));
               }}
             />
+            <CatalogueFilterMenu
+              name="Источник"
+              selected={source}
+              options={sourceOptions(kind)}
+              icon={<Database aria-hidden="true" />}
+              onSelect={(next) => {
+                setRequest((current) => ({
+                  ...current,
+                  source: next,
+                  query: draft.trim(),
+                }));
+              }}
+            />
           </CatalogueFilterBar>
           <TabsContent
             className={styles.layout}
             value={kind}
-            data-inspecting={inspectorOpen}
+            data-inspecting={selection !== null}
           >
             <MarketResults
               result={result}
-              kind={kind}
-              query={query}
-              category={category}
+              request={request}
               loadingPage={loadingPage}
               moreError={moreError}
               disabled={installing}
@@ -168,15 +176,13 @@ export function MarketplacePage({
               }}
               onSelect={selectItem}
             />
-            {inspectorOpen && (
+            {selection && (
               <MarketInspector
                 active={active}
                 selection={selection}
-                byLink={byLink}
                 working={installing}
                 heading={inspectorHeading}
                 onClose={closeInspector}
-                onResolve={setSelection}
                 onWorking={setInstalling}
                 onLibrary={onLibrary}
               />

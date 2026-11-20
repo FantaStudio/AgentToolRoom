@@ -71,6 +71,33 @@ the same application. Support discovery by topic as well as type and name.
   work with text search, type tabs and successive pages.
   Pair each localized category name with the same semantic icon and readable
   tone on cards and in the category menu.
+- **R12** Discover current packages from the public sources of Claude Code
+  (official, community and Knowledge Work plugins), Anthropic Skills,
+  Cursor Plugins, Gemini CLI Extensions, the VoltAgent Claude Code agent
+  collection, SkillsMP, ClawHub and GitHub MCP Registry. Keep the existing
+  skills.sh, Official MCP Registry, Awesome GitHub Copilot and Codex sources.
+  Source records retain their published kind, origin and link.
+- **R13** Provide a reusable **Источник** filter next to the category filter.
+  Its options follow the selected package type. Switching to an incompatible
+  type resets the source to **Все источники**. Show the source on each card.
+  Text, type, category and source can be combined. Each source can be
+  browsed using its supported pagination and search.
+- **R14** Show which sources failed to respond or hit a request limit.
+  Keep successful results and their continuation. Retrying a continuation
+  must preserve the current cards and cursor until all sources in that
+  page respond. Keep retries scoped to the active query and filters. Cache
+  repeated public metadata reads and respect published backoff signals.
+- **R15** Reuse the verified GitHub installer for public skills and supported
+  standalone agents. Use provider setup or package pages for host-managed
+  Claude, Codex, Copilot, Cursor and Gemini plugins and ClawHub skills.
+  Retain the HTTPS MCP configuration preview rules for both registries.
+- **R16** Open **Добавить по ссылке** in a centered modal that contains URL
+  input, package choice, destination, preview and install result. Keep the
+  catalogue at its current layout and position. Focus the URL input on open.
+  Before a confirmed write, **Закрыть**, Escape and the backdrop dismiss the
+  modal and restore focus to its trigger. During a write the result remains
+  in the modal. Use the existing project folder picker from the destination
+  step so a user can attach a project without leaving the import.
 
 ## Decisions and reasons
 
@@ -144,6 +171,10 @@ the same application. Support discovery by topic as well as type and name.
   when present. When the user returns from attaching a project in the
   library, update the available destinations without discarding the
   package selection.
+- Run link import in the installed Radix modal primitive. The user requested
+  a modal over the marketplace grid. Card details continue to use the
+  inspector. Reuse package and install views for both entry points and
+  reuse the existing project attachment API within the modal.
 - Treat repository marketplaces as explicit manifests, with source links
   and native actions. Codex's public universal directory and Git-backed
   plugin catalogues are separate distribution surfaces. Use Awesome Copilot's
@@ -155,7 +186,7 @@ the same application. Support discovery by topic as well as type and name.
   and [VS Code plugin installation](https://code.visualstudio.com/docs/agent-customization/agent-plugins#install-a-specific-plugin).
 - Use the browse-by-subject pattern in [SkillsMP](https://skillsmp.com/categories)
   and [MCP.so](https://mcp.so/categories), and the search-first discovery in
-  [skills.sh](https://skills.sh/). Keep the existing source adapters. Toolroom
+  [skills.sh](https://skills.sh/). Toolroom
   assigns one category using the package name and public metadata. Unclear
   items stay uncategorized. With no search text, the skills adapter uses a
   discovery query for the chosen subject when available. A broader result is
@@ -166,6 +197,30 @@ the same application. Support discovery by topic as well as type and name.
   its metadata count covers one page. The **Все** tab is a selection from all
   sources. Those scopes and skills search use the count of loaded matches.
   [Official MCP Registry API](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/api/official-registry-api.md)
+- Use the documented API or published manifest for each source. Claude Code
+  plugins use the published [Anthropic marketplaces](https://code.claude.com/docs/en/plugins/anthropic-marketplaces)
+  and [Knowledge Work manifest](https://github.com/anthropics/knowledge-work-plugins).
+  Anthropic's [public skill directories](https://github.com/anthropics/skills)
+  become individual skill listings when the manifest identifies their paths.
+  Cursor reads the [public plugin manifest](https://github.com/cursor/plugins/blob/main/.cursor-plugin/marketplace.json).
+  Gemini CLI reads the [extension gallery feed](https://geminicli.com/extensions.json).
+  The [VoltAgent collection](https://github.com/VoltAgent/awesome-claude-code-subagents)
+  contains standalone Markdown agents for Claude Code.
+- [SkillsMP](https://skillsmp.com/developers) uses anonymous keyword search.
+  A supported GitHub skill location resolves through the existing verified
+  installer. [ClawHub](https://github.com/openclaw/clawhub/blob/main/docs/http-api.md)
+  uses the documented filtered skill index and shows the original package
+  page for host installation. The [GitHub MCP Registry](https://github.com/mcp)
+  uses the registry's public versioned API. Catalogue queries only send
+  the active search text and public pagination/filter parameters. Package
+  code runs in the external host.
+- The all-types view is a preview across selected feeds. Type views page
+  across the initial successful feeds and can be narrowed to one source.
+  A loaded count is used when any contributing set is partial or
+  approximate. Exact counts describe catalogue listings and can include
+  the same project as published in different catalogues. Retrying a search
+  rechecks unavailable feeds. The separately hosted Claude web directory,
+  Glama and PulseMCP are outside the configured feeds for this increment.
 
 ## Navigation decision
 
@@ -223,6 +278,30 @@ give the gallery and package list the available width.
   matches but the next page does. While that page is loading, select another
   category and return. The old page request leaves the new results and paging
   control intact. Verify unknown subjects are discoverable.
+- **AC-10** covers R12 and R13. On **Маркетплейс**, browse **Плагины** with
+  **Claude Code** selected, check the source label and open a plugin's native
+  setup link. Switch to **Агенты** and verify the source resets. Select
+  **VoltAgent**, **GitHub MCP Registry**, **Cursor Plugins**, **Gemini CLI**,
+  **Anthropic Skills**, **SkillsMP** and **ClawHub** in their matching tabs.
+  Verify the original source link and that keyboard selection and dismissal
+  work at the minimum width.
+- **AC-11** covers R14. Simulate an unavailable source and a rate-limited
+  source while another returns results. Verify source-specific feedback,
+  existing cards and retry. Page several sources, interrupt one source
+  during continuation, then recover it and check both successful pages
+  appear once. Change the source during an in-flight page. Verify bounded
+  repeated searches and backoff with synthetic public responses.
+- **AC-12** covers R15. Preview a SkillsMP GitHub result and an Anthropic skill
+  at a pinned revision and a VoltAgent definition for Claude Code. Check
+  that ClawHub and host-managed plugin actions open the expected public pages.
+  Verify compatible and setup-only results from GitHub MCP Registry.
+- **AC-13** covers R16. Open link import at wide and minimum window sizes.
+  Verify unchanged gallery bounds, initial URL focus, readable dialog and
+  dismissals via Escape, outside click and the close button. Paste a
+  multi-skill GitHub repository, choose a skill, attach a project in the
+  modal, preview and confirm installation. Verify the result in the modal
+  and the outcome in the selected project. Cancel a preview and verify no
+  package files were written.
 
 ## Verification
 

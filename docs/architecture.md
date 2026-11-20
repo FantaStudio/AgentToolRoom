@@ -223,7 +223,12 @@ process to run the scheduler.
 
 ## Marketplace
 
-Main reads the public catalogue adapters on demand. GitHub imports resolve to
+Main reads the public catalogue adapters on demand. Each feed projects
+validated listings and owns its own query and cursor format. The marketplace
+discovery service gives the renderer a single, filter-scoped continuation
+token, caches public manifests and repeated searches in memory, and tracks
+rate-limit backoff by origin. Failed feeds are reported alongside available
+results. GitHub imports resolve to
 a repository path and commit, with Git blob verification before installation.
 Provider writers accept a confirmed, expiring preview through a one-use IPC
 ticket. The preview binds the selected path and configuration revision.

@@ -4,6 +4,38 @@ import { skillIdSchema, skillWebSourceSchema } from './skill-management';
 
 const text = z.string().check(z.minLength(1), z.maxLength(256));
 export const marketKindSchema = z.enum(['skill', 'mcp', 'agent', 'plugin']);
+const marketFeedSchema = z.enum([
+  'skills',
+  'registry',
+  'copilot',
+  'codex',
+  'claude-official',
+  'claude-community',
+  'claude-work',
+  'anthropic-skills',
+  'cursor',
+  'gemini',
+  'voltagent',
+  'skillsmp',
+  'clawhub',
+  'github-mcp',
+]);
+export type MarketFeed = z.infer<typeof marketFeedSchema>;
+
+export const marketplaceFeeds: Record<MarketKind, readonly MarketFeed[]> = {
+  skill: ['skills', 'anthropic-skills', 'skillsmp', 'clawhub'],
+  mcp: ['registry', 'github-mcp'],
+  agent: ['copilot', 'voltagent'],
+  plugin: [
+    'codex',
+    'claude-official',
+    'cursor',
+    'copilot',
+    'claude-community',
+    'claude-work',
+    'gemini',
+  ],
+};
 const marketCategorySchema = z.enum([
   'development',
   'data',
@@ -23,7 +55,7 @@ const marketItemSchema = z.strictObject({
   category: marketCategorySchema,
   name: text,
   description: z.nullable(z.string().check(z.maxLength(2048))),
-  source: z.enum(['skills', 'registry', 'copilot', 'codex', 'github']),
+  source: z.enum([...marketFeedSchema.options, 'github']),
   origin: text,
   url: skillWebSourceSchema,
   version: z.nullable(text),
@@ -46,6 +78,7 @@ const marketPackageSchema = z.extend(marketItemSchema, {
 const marketBrowseSchema = z.strictObject({
   kind: z.enum(['all', ...marketKindSchema.options]),
   category: z.enum(['all', ...marketCategorySchema.options]),
+  source: z.enum(['all', ...marketFeedSchema.options]),
   query: z.string().check(z.trim(), z.maxLength(128)),
   cursor: z.nullable(cursorSchema),
 });
@@ -66,6 +99,14 @@ export const marketBrowseResultSchema = z.strictObject({
   items: z.array(marketItemSchema).check(z.maxLength(120)),
   cursor: z.nullable(cursorSchema),
   total: z.nullable(z.int().check(z.nonnegative())),
+  failures: z
+    .array(
+      z.strictObject({
+        source: marketFeedSchema,
+        state: z.enum(['unavailable', 'rate-limited']),
+      }),
+    )
+    .check(z.maxLength(marketFeedSchema.options.length)),
 });
 export const marketResolveResultSchema = z.strictObject({
   state: z.enum([

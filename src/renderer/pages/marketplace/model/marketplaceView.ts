@@ -1,3 +1,4 @@
+import { marketplaceFeeds } from '../../../../contracts/marketplace';
 import type {
   MarketBrowse,
   MarketBrowseResult,
@@ -64,10 +65,43 @@ export function marketCount({ items, total }: MarketBrowseResult) {
 export const marketSourceLabels: Record<MarketItem['source'], string> = {
   skills: 'skills.sh',
   registry: 'Official MCP Registry',
-  copilot: 'Awesome Copilot',
+  copilot: 'Awesome GitHub Copilot',
   codex: 'Codex Official',
+  'claude-official': 'Claude Code',
+  'claude-community': 'Claude Community',
+  'claude-work': 'Claude Knowledge Work',
+  'anthropic-skills': 'Anthropic Skills',
+  cursor: 'Cursor Plugins',
+  gemini: 'Gemini CLI',
+  voltagent: 'VoltAgent',
+  skillsmp: 'SkillsMP',
+  clawhub: 'ClawHub',
+  'github-mcp': 'GitHub MCP Registry',
   github: 'GitHub',
 };
+
+export function sourceOptions(kind: MarketBrowse['kind']) {
+  const sources =
+    kind === 'all'
+      ? [...new Set(Object.values(marketplaceFeeds).flat())]
+      : marketplaceFeeds[kind];
+  return [
+    { id: 'all' as const, label: 'Все источники' },
+    ...sources.map((id) => ({ id, label: marketSourceLabels[id] })),
+  ];
+}
+
+export function describeSourceFailures(
+  failures: MarketBrowseResult['failures'],
+) {
+  return failures
+    .map(({ source, state }) =>
+      state === 'rate-limited'
+        ? `${marketSourceLabels[source]} (лимит запросов)`
+        : marketSourceLabels[source],
+    )
+    .join(', ');
+}
 
 export const resolutionMessages: Record<
   Exclude<MarketResolveResult['state'], 'ready'>,

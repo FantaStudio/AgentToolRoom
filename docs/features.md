@@ -40,23 +40,27 @@ manage skills from their cards.
 ## Find and install public packages
 
 - Open **Маркетплейс** from the top tabs. Search across packages or narrow
-  the results by type and category. The search row, type tabs and cards
+  the results by type, category and source. The search row, type tabs and cards
   use the library's controls. The result count shows how many packages are
   loaded, or the complete total from sources that expose one. Return to
   **Библиотека** to manage local tools with its active filters intact.
-- Find skills through the Skills CLI index. Use **Добавить по ссылке** to
-  import a skill or supported agent definition from public GitHub, including
-  a choice of packages when a repository contains several.
+- Find skills in skills.sh, SkillsMP, Anthropic Skills and ClawHub. Use
+  **Добавить по ссылке** to open a modal for importing a skill or supported
+  agent from public GitHub. It includes package selection, project
+  attachment and installation preview. ClawHub listings link to the package
+  page for OpenClaw installation.
 - Install a compatible skill, HTTPS Streamable HTTP MCP server or
   provider-native agent into personal settings or an attached project.
   Select a provider and review the exact file paths before confirming.
   When an existing config or installer journal is replaced, the result
   shows its backup path. Open the library or choose another destination
   after installation.
-- Browse MCP entries from the Official MCP Registry, agents from Awesome
-  Copilot, and plugins from Codex Official and Awesome Copilot. MCPs that
-  require settings link to their source. Bundled plugins provide an
-  editor-owned installation action or instructions.
+- Browse MCP entries from the Official MCP Registry and GitHub MCP Registry,
+  and agents from Awesome GitHub Copilot and VoltAgent. Plugin sources
+  include Codex, Awesome GitHub Copilot, Claude Code, Claude Community,
+  Claude Knowledge Work, Cursor and Gemini CLI. Bundled plugins provide
+  native installation links or instructions. Cards identify the catalogue
+  and publisher. A source failure is visible alongside the available results.
 - New skills retain the evidence needed for update checks and auto-update.
   New MCP and agent entries show their recorded installation source in
   the library, with a clickable source and the selected provider.

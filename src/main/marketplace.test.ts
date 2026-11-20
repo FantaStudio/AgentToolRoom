@@ -15,7 +15,7 @@ import {
 import { prepareInstall } from './marketplace-installer';
 import { resolvePublicImport } from './marketplace-packages';
 import { installPreparedSkill, prepareSkill } from './marketplace-skill';
-import { browseMarketplace } from './marketplace-sources';
+import { MarketplaceDiscovery } from './marketplace-sources';
 import { gitBlobHash, InvalidSkillPackage } from './skill-package';
 
 let root: string;
@@ -52,10 +52,17 @@ afterEach(async () => {
 });
 
 it('keeps plugin pages consistent when a manifest becomes unavailable or recovers', async () => {
+  const marketplace = new MarketplaceDiscovery();
+  const start = Date.now();
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
   let copilotAvailable = false;
   jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     if (!(input instanceof URL)) throw new Error('Expected absolute URL');
     const copilot = input.pathname.includes('/github/awesome-copilot/');
+    if (input.hostname === 'geminicli.com')
+      return Promise.resolve(Response.json([]));
+    if (!copilot && !input.pathname.includes('/openai/plugins/'))
+      return Promise.resolve(Response.json({ plugins: [] }));
     if (copilot && !copilotAvailable)
       return Promise.resolve(new Response(null, { status: 503 }));
     const plugins = Array.from({ length: 40 }, (_, i) => ({
@@ -68,33 +75,111 @@ it('keeps plugin pages consistent when a manifest becomes unavailable or recover
   const request = {
     kind: 'plugin',
     category: 'all',
+    source: 'all',
     query: '',
     cursor: null,
   } as const;
-  const partial = await browseMarketplace(request);
+  const partial = await marketplace.browse(request);
   expect(partial).toMatchObject({
     state: 'partial',
-    cursor: null,
+    cursor: expect.any(String),
+    total: null,
+    failures: [{ source: 'copilot', state: 'unavailable' }],
+  });
+  expect(partial.listings).toHaveLength(17);
+  await expect(
+    marketplace.browse({ ...request, cursor: partial.cursor }),
+  ).resolves.toMatchObject({
+    state: 'ready',
+    listings: expect.arrayContaining([
+      expect.objectContaining({
+        item: expect.objectContaining({ name: 'z-17' }),
+      }),
+    ]),
     total: null,
   });
-  expect(partial.listings).toHaveLength(30);
 
   copilotAvailable = true;
-  const complete = await browseMarketplace(request);
-  expect(complete).toMatchObject({ state: 'ready', cursor: '30', total: 80 });
-  expect(complete.listings[0]?.item.name).toBe('a-00');
+  const complete = await marketplace.browse(request);
+  expect(complete).toMatchObject({
+    state: 'ready',
+    cursor: expect.any(String),
+    total: 80,
+  });
+  expect(complete.listings.map(({ item }) => item.name)).toContain('a-00');
 
   const continuation = { ...request, cursor: complete.cursor };
   copilotAvailable = false;
-  await expect(browseMarketplace(continuation)).resolves.toMatchObject({
+  clock.mockReturnValue(start + 301_000);
+  await expect(marketplace.browse(continuation)).resolves.toMatchObject({
     state: 'unavailable',
     listings: [],
     total: null,
+    failures: [{ source: 'copilot', state: 'unavailable' }],
   });
   copilotAvailable = true;
-  const next = await browseMarketplace(continuation);
-  expect(next).toMatchObject({ state: 'ready', cursor: '60', total: 80 });
-  expect(next.listings[0]?.item.name).toBe('a-30');
+  const next = await marketplace.browse(continuation);
+  expect(next).toMatchObject({
+    state: 'ready',
+    cursor: expect.any(String),
+    total: 80,
+    failures: [],
+  });
+  expect(next.listings.map(({ item }) => item.name)).toContain('a-17');
+  expect(next.listings.map(({ item }) => item.name)).toContain('z-17');
+  await expect(
+    marketplace.browse({ ...continuation, query: 'changed' }),
+  ).resolves.toMatchObject({ state: 'unavailable', listings: [] });
+});
+
+it('reuses in-flight searches and backs off a rate-limited public origin', async () => {
+  const marketplace = new MarketplaceDiscovery();
+  const start = Date.now();
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(
+      new Response(null, { status: 429, headers: { 'Retry-After': '120' } }),
+    )
+    .mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          success: true,
+          data: { skills: [], pagination: { page: 1, hasNext: false } },
+        }),
+      ),
+    );
+  const input = {
+    kind: 'skill',
+    source: 'skillsmp',
+    query: 'release',
+    category: 'all',
+    cursor: null,
+  } as const;
+  const failure = {
+    state: 'rate-limited',
+    failures: [{ source: 'skillsmp', state: 'rate-limited' }],
+  };
+  const responses = await Promise.all([
+    marketplace.browse(input),
+    marketplace.browse(input),
+  ]);
+  expect(responses[0]).toMatchObject(failure);
+  expect(responses[1]).toMatchObject(failure);
+  clock.mockReturnValue(start + 119_000);
+  await expect(
+    marketplace.browse({ ...input, query: 'typescript' }),
+  ).resolves.toMatchObject(failure);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  clock.mockReturnValue(start + 120_000);
+  await expect(marketplace.browse(input)).resolves.toMatchObject({
+    state: 'ready',
+    failures: [],
+  });
+  await expect(marketplace.browse(input)).resolves.toMatchObject({
+    state: 'ready',
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
 function gitFixture() {

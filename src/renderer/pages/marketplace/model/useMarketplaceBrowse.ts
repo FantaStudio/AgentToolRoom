@@ -10,13 +10,14 @@ const unavailable: MarketBrowseResult = {
   items: [],
   cursor: null,
   total: null,
+  failures: [],
 };
 
 type BrowseState = {
   request: MarketBrowse;
   result: MarketBrowseResult;
   loadingPage: boolean;
-  moreError: boolean;
+  moreError: MarketBrowseResult['failures'] | null;
 };
 
 export function useMarketplaceBrowse(request: MarketBrowse) {
@@ -29,7 +30,7 @@ export function useMarketplaceBrowse(request: MarketBrowse) {
       .catch(() => unavailable)
       .then((result) => {
         if (active)
-          setState({ request, result, loadingPage: false, moreError: false });
+          setState({ request, result, loadingPage: false, moreError: null });
       });
     return () => {
       active = false;
@@ -41,7 +42,7 @@ export function useMarketplaceBrowse(request: MarketBrowse) {
     const { cursor } = current.result;
     setState((previous) =>
       previous?.request === request
-        ? { ...previous, loadingPage: true, moreError: false }
+        ? { ...previous, loadingPage: true, moreError: null }
         : previous,
     );
 
@@ -54,7 +55,11 @@ export function useMarketplaceBrowse(request: MarketBrowse) {
         response.state === 'unavailable' ||
         response.state === 'rate-limited'
       ) {
-        return { ...previous, loadingPage: false, moreError: true };
+        return {
+          ...previous,
+          loadingPage: false,
+          moreError: response.failures,
+        };
       }
       const items = new Map(
         [...previous.result.items, ...response.items].map((item) => [
@@ -64,7 +69,12 @@ export function useMarketplaceBrowse(request: MarketBrowse) {
       );
       return {
         ...previous,
-        result: { ...response, items: [...items.values()] },
+        result: {
+          ...response,
+          state: previous.result.state,
+          failures: previous.result.failures,
+          items: [...items.values()],
+        },
         loadingPage: false,
       };
     });
@@ -73,7 +83,7 @@ export function useMarketplaceBrowse(request: MarketBrowse) {
   return {
     result: current?.result ?? null,
     loadingPage: current?.loadingPage ?? false,
-    moreError: current?.moreError ?? false,
+    moreError: current?.moreError ?? null,
     more,
   };
 }

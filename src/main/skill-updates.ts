@@ -40,7 +40,10 @@ const commitSchema = z.object({
 });
 type GitTree = z.infer<typeof treeSchema>;
 export type PinnedRepository = { commit: string; tree: GitTree };
-type GitHubFailure = { state: 'unavailable' | 'rate-limited' };
+type GitHubFailure = {
+  state: 'unavailable' | 'rate-limited';
+  retryAfterMs?: number;
+};
 type TreeResult = { tree: GitTree } | GitHubFailure;
 type TreeTarget = { repository: string; ref: string };
 type Candidate = { id: string; revision: SkillRevision };
@@ -48,6 +51,15 @@ type Candidate = { id: string; revision: SkillRevision };
 const maxResponseBytes = 8 * 1024 * 1024;
 const maxTreeRequests = 24;
 const requestsAtOnce = 4;
+
+function retryAfterMs(response: Response) {
+  const value = response.headers.get('retry-after');
+  if (!value) return undefined;
+  const delay = /^\d+$/u.test(value)
+    ? Number(value) * 1000
+    : Date.parse(value) - Date.now();
+  return Number.isSafeInteger(delay) ? Math.max(0, delay) : undefined;
+}
 
 async function responseBytes(response: Response, maximum: number) {
   if (!response.body) throw new InvalidSkillPackage();
@@ -83,13 +95,19 @@ async function publicRequest(
     (response.status === 403 &&
       response.headers.get('x-ratelimit-remaining') === '0');
   await response.body?.cancel();
-  return { state: rateLimited ? 'rate-limited' : 'unavailable' } as const;
+  const delay = retryAfterMs(response);
+  return {
+    state: rateLimited ? 'rate-limited' : 'unavailable',
+    ...(delay === undefined ? {} : { retryAfterMs: delay }),
+  };
 }
+
+export type PublicJsonResult = GitHubFailure | { value: unknown };
 
 export async function readPublicJson(
   url: URL,
   signal = AbortSignal.timeout(10_000),
-): Promise<GitHubFailure | { value: unknown }> {
+): Promise<PublicJsonResult> {
   try {
     const response = await publicRequest(url, maxResponseBytes, signal);
     if ('state' in response) return response;

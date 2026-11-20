@@ -19,8 +19,8 @@ import {
 } from './skill-updates';
 import type { PinnedRepository } from './skill-updates';
 import { isSkillPath, maxSkillMarkdownBytes } from './skill-package';
-import { marketIdentity } from './marketplace-sources';
-import type { GitAsset, MarketListing } from './marketplace-sources';
+import { marketIdentity } from './marketplace-feed';
+import type { GitAsset, MarketListing } from './marketplace-feed';
 
 type BlobInfo = { size: number; sha: string };
 
@@ -186,6 +186,7 @@ function repositoryItem(
   return {
     id: marketIdentity([
       'resolved',
+      source,
       asset.kind,
       asset.repository,
       asset.ref,
@@ -293,7 +294,7 @@ async function resolveAgent(
   source: MarketItem['source'],
 ) {
   const file = asset.file;
-  const provider = file && agentProvider(file);
+  const provider = file && (asset.agentProvider ?? agentProvider(file));
   if (!file || !provider) return [];
   const blob = pinned.tree.tree.find(({ path }) => path === file);
   if (
@@ -403,12 +404,15 @@ async function resolveGitPackage(
 
 export async function resolvePublicImport(
   input: string,
+  source: 'github' | 'skillsmp' = 'github',
 ): Promise<PackageResolution> {
-  const assets = parsePublicImport(input);
+  const assets = parsePublicImport(input).filter(
+    ({ kind }) => source === 'github' || kind === 'skill',
+  );
   if (!assets.length) return { state: 'invalid' };
   const signal = AbortSignal.timeout(15_000);
   for (const asset of assets) {
-    const result = await resolveGitPackage(asset, 'github', signal);
+    const result = await resolveGitPackage(asset, source, signal);
     if (result.state !== 'unavailable' || signal.aborted) return result;
   }
   return { state: 'unavailable' };
@@ -420,6 +424,8 @@ export async function resolveMarketListing(
   const { item, asset } = listing;
   if (asset.kind === 'skill' || asset.kind === 'agent')
     return resolveGitPackage(asset, item.source);
+  if (asset.kind === 'skill-link')
+    return resolvePublicImport(item.url, 'skillsmp');
   const recipe: MarketRecipe | null =
     asset.kind === 'mcp' && asset.config
       ? { kind: 'mcp', ...asset.config }
