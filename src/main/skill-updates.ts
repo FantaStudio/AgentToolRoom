@@ -178,14 +178,14 @@ export async function checkSkillUpdates(
   };
 }
 
-type Version = {
+export type SkillVersion = {
   state: 'ready';
   commit: string;
   folderHash: string;
   files: SkillFile[];
 };
 type VersionResult =
-  Version | GitHubFailure | { state: 'current' | 'unsupported' };
+  SkillVersion | GitHubFailure | { state: 'current' | 'unsupported' };
 
 function packageFiles(tree: GitTree, file: string) {
   const directory = path.posix.dirname(file);
@@ -241,9 +241,12 @@ async function downloadAsset(
 
 export async function fetchSkillVersion(
   revision: SkillRevision,
+  related: readonly SkillRevision[] = [],
+  cancel?: AbortSignal,
 ): Promise<VersionResult> {
   const { repository, ref, path: upstreamFile } = revision;
-  const signal = AbortSignal.timeout(30_000);
+  const deadline = AbortSignal.timeout(30_000);
+  const signal = cancel ? AbortSignal.any([deadline, cancel]) : deadline;
   const address = new URL(
     `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(ref ?? 'HEAD')}`,
   );
@@ -259,12 +262,11 @@ export async function fetchSkillVersion(
     if ('state' in tip) return tip;
     const folderHash = folderSha(tip.tree, upstreamFile);
     if (!folderHash) return { state: 'unavailable' };
-    const before =
-      revision.kind === 'tree'
-        ? revision.hash
-        : await recordedFolderHash(revision, signal);
-    if (!before) return { state: 'unavailable' };
-    if (before === folderHash) return { state: 'current' };
+    const baselines = await recordedFolders([revision, ...related], signal);
+    if (baselines.every((before) => before === folderHash))
+      return { state: 'current' };
+    if (!baselines.some((before) => before && before !== folderHash))
+      return { state: 'unavailable' };
 
     const files = await mapLimited(
       packageFiles(tip.tree, upstreamFile),
@@ -279,6 +281,23 @@ export async function fetchSkillVersion(
         error instanceof InvalidSkillPackage ? 'unsupported' : 'unavailable',
     };
   }
+}
+
+function recordedFolders(
+  revisions: readonly SkillRevision[],
+  signal: AbortSignal,
+) {
+  const unique = new Map(
+    revisions.map((revision) => [
+      `${revision.kind}:${revision.hash}`,
+      revision,
+    ]),
+  );
+  return mapLimited([...unique.values()], requestsAtOnce, (revision) =>
+    revision.kind === 'tree'
+      ? Promise.resolve(revision.hash)
+      : recordedFolderHash(revision, signal),
+  );
 }
 
 async function recordedFolderHash(

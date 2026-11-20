@@ -14,6 +14,7 @@ import type {
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
 import { Button } from '../../../shared/ui/shadcn';
 import styles from './InventoryPage.module.css';
+import { SkillAutoUpdate } from './SkillAutoUpdate';
 import { SkillCopyDialog } from './SkillCopyDialog';
 
 const messages: Record<SkillActionState, string> = {
@@ -143,6 +144,10 @@ export function SkillOperations({
         </Button>
       </div>
       <SkillOperationStatus result={result} />
+      <SkillAutoUpdate
+        reference={reference}
+        eligible={entry.skill?.origin === 'installed' && !!entry.skill.revision}
+      />
       {copyOpen && (
         <SkillCopyDialog
           name={entry.name}

@@ -172,8 +172,9 @@ The inventory worker reads the `skills` installer lockfiles from their standard
 global and attached-project locations. It joins each row to the canonical
 installed file in that scope and projects the origin, update time and a typed
 GitHub comparison target. Explicit own-skill labels live in SQLite keyed to the
-catalogue entry. GitHub update checks run in main only on request, using a
-bounded set of anonymous tree queries derived from the validated snapshot.
+catalogue entry. GitHub update checks run in main on request and for explicitly
+enabled automatic updates. They use bounded anonymous queries derived from
+the validated catalogue and tracked copy provenance.
 The renderer receives a per-revision outcome and check time. Project locks
 without a recorded commit still establish installation provenance.
 
@@ -203,6 +204,15 @@ and installer lock before publishing either change. The previous folder
 remains available at the reported backup path. A failed lock write restores
 the previous folder when the rollback can complete.
 [GitHub Git object endpoints](https://docs.github.com/en/rest/git)
+
+Automatic updates group a public GitHub repository, skill path and ref across
+personal and attached project installations. Main keeps the preference,
+copy provenance and package fingerprints in app user data. An existing
+unrecorded copy can join on opt-in when its package matches an installation
+exactly. Each automatic replacement rechecks the discovered path, package
+fingerprint and active preference immediately before publishing. Main uses
+one timer and the shared file-operation lock. The app profile allows one
+Toolroom process to run the scheduler.
 
 ## Data handling and Electron security
 

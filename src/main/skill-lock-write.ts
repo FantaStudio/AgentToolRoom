@@ -11,12 +11,7 @@ import {
   readStableFile,
   writeSkillPackage,
 } from './skill-package';
-import type { fetchSkillVersion } from './skill-updates';
-
-type NewVersion = Extract<
-  Awaited<ReturnType<typeof fetchSkillVersion>>,
-  { state: 'ready' }
->;
+import type { SkillVersion } from './skill-updates';
 const installerLockSchema = z.looseObject({
   version: z.int(),
   skills: z.record(z.string(), z.unknown()),
@@ -109,7 +104,7 @@ type UpdateResult = {
   backup: string | null;
 };
 
-function updatedRow(lock: InstallerLock, latest: NewVersion, time: string) {
+function updatedRow(lock: InstallerLock, latest: SkillVersion, time: string) {
   return {
     ...lock.row,
     updatedAt: time,
@@ -132,11 +127,30 @@ function serializeLock(lock: z.infer<typeof installerLockSchema>) {
   return compact;
 }
 
+async function stageInstallerLock(
+  lock: InstallerLock,
+  latest: SkillVersion,
+  directory: string,
+) {
+  const next = { ...lock.lock, skills: { ...lock.lock.skills } };
+  next.skills[lock.name] = updatedRow(lock, latest, new Date().toISOString());
+  const staged = path.join(directory, 'lock.json');
+  await writeFile(staged, serializeLock(next), { flag: 'wx', mode: lock.mode });
+  return staged;
+}
+
+async function replaceInstallerLock(lock: InstallerLock, staged: string) {
+  if ((await currentRevision(lock.file)) !== lock.before)
+    throw new InvalidSkillPackage();
+  await rename(staged, lock.file);
+}
+
 export async function installSkillVersion(
   definition: string,
   revision: string,
-  lock: InstallerLock,
-  latest: NewVersion,
+  lock: InstallerLock | null,
+  latest: SkillVersion,
+  mayReplace?: () => Promise<boolean>,
 ): Promise<UpdateResult> {
   const directory = path.dirname(definition);
   const stage = await mkdtemp(path.join(path.dirname(directory), '.toolroom-'));
@@ -146,20 +160,18 @@ export async function installSkillVersion(
     const incoming = path.join(stage, 'incoming');
     await mkdir(incoming);
     await writeSkillPackage(incoming, latest.files);
-    const next = { ...lock.lock, skills: { ...lock.lock.skills } };
-    next.skills[lock.name] = updatedRow(lock, latest, new Date().toISOString());
-    lockStage = await mkdtemp(
-      path.join(path.dirname(lock.file), '.toolroom-lock-'),
-    );
-    const stagedLock = path.join(lockStage, 'lock.json');
-    await writeFile(stagedLock, serializeLock(next), {
-      flag: 'wx',
-      mode: lock.mode,
-    });
+    let stagedLock: string | undefined;
+    if (lock) {
+      lockStage = await mkdtemp(
+        path.join(path.dirname(lock.file), '.toolroom-lock-'),
+      );
+      stagedLock = await stageInstallerLock(lock, latest, lockStage);
+    }
 
     if (
       (await currentRevision(definition)) !== revision ||
-      (await currentRevision(lock.file)) !== lock.before
+      (lock && (await currentRevision(lock.file)) !== lock.before) ||
+      (mayReplace && !(await mayReplace()))
     )
       return { state: 'stale', backup: null };
 
@@ -170,9 +182,7 @@ export async function installSkillVersion(
     try {
       await rename(incoming, directory);
       installed = true;
-      if ((await currentRevision(lock.file)) !== lock.before)
-        throw new InvalidSkillPackage();
-      await rename(stagedLock, lock.file);
+      if (lock && stagedLock) await replaceInstallerLock(lock, stagedLock);
     } catch (error) {
       if (installed) await rename(directory, incoming);
       await rename(previous, directory);

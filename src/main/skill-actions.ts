@@ -19,7 +19,6 @@ import {
   customSkillSubdirectory,
   skillTargets,
 } from '../local-files/skill-targets';
-import { frontMatter } from '../local-files/yaml-metadata';
 import {
   CatalogueFilesBusy,
   cataloguePath,
@@ -27,6 +26,7 @@ import {
 } from './catalogue-files';
 import type { CatalogueFiles } from './catalogue-files';
 import type { CatalogueService } from './catalogue-service';
+import type { SkillAutoUpdates } from './skill-auto-updates';
 import {
   hasInstallerRecord,
   installSkillVersion,
@@ -34,6 +34,7 @@ import {
 } from './skill-lock-write';
 import {
   directoryBelow,
+  hasSkillName,
   InvalidSkillPackage,
   isSkillPath,
   readSkillPackage,
@@ -114,6 +115,7 @@ export class SkillActions {
     private readonly files: CatalogueFiles,
     private readonly home: string,
     private readonly confirm: ConfirmUpdate,
+    private readonly automation: SkillAutoUpdates,
   ) {}
 
   copy(reference: CatalogueFileRef, target: SkillDestination) {
@@ -133,9 +135,15 @@ export class SkillActions {
       if (await hasInstallerRecord(this.home, destination))
         return outcome('reserved');
       const directory = await createCopy(targetRoot, name, bundle);
-      return directory
-        ? outcome('copied', await this.rescanCopy(entry, directory))
-        : outcome('exists');
+      if (!directory) return outcome('exists');
+      const copied = displayPath(
+        path.join(directory, 'SKILL.md'),
+        await realpath(this.home),
+      );
+      await this.automation
+        .noteCopy(entry, copied, bundle)
+        .catch(() => undefined);
+      return outcome('copied', await this.rescanCopy(entry, copied));
     });
   }
 
@@ -153,13 +161,7 @@ export class SkillActions {
       if (!lock) return outcome('changed-source');
       const latest = await fetchSkillVersion(installation.revision);
       if (latest.state !== 'ready') return outcome(latest.state);
-      const definition = latest.files.find(
-        ({ relative }) => relative === 'SKILL.md',
-      );
-      if (
-        !definition ||
-        frontMatter(definition.bytes.toString('utf8'))?.name !== entry.name
-      )
+      if (!hasSkillName(latest.files, entry.name))
         return outcome('unsupported');
       const result = await installSkillVersion(
         file,
@@ -167,6 +169,10 @@ export class SkillActions {
         lock,
         latest,
       );
+      if (result.state === 'updated')
+        await this.automation
+          .noteManualUpdate(entry, latest)
+          .catch(() => undefined);
       const snapshot =
         result.state === 'updated' || result.backup
           ? await this.rescan()
@@ -210,11 +216,9 @@ export class SkillActions {
     return this.catalogue.rescanAfterFileChange().catch(() => null);
   }
 
-  private async rescanCopy(entry: CatalogueEntry, directory: string) {
+  private async rescanCopy(entry: CatalogueEntry, copied: string) {
     const snapshot = await this.rescan();
     if (!snapshot || entry.skill?.origin !== 'own') return snapshot;
-    const home = await realpath(this.home);
-    const copied = displayPath(path.join(directory, 'SKILL.md'), home);
     const match = snapshot.entries.find(
       ({ sourcePath }) => sourcePath === copied,
     );

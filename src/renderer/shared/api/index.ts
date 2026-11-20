@@ -56,6 +56,17 @@ export async function updateSkill(reference: CatalogueFileRef) {
   return desktop().updateSkill(reference);
 }
 
+export async function getSkillAutoUpdate(id: string) {
+  return desktop().getSkillAutoUpdate(id);
+}
+
+export async function setSkillAutoUpdate(
+  reference: CatalogueFileRef,
+  enabled: boolean,
+) {
+  return desktop().setSkillAutoUpdate(reference, enabled);
+}
+
 export async function copySkill(
   reference: CatalogueFileRef,
   target: SkillDestination,

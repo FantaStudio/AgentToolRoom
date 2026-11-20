@@ -279,6 +279,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'markOwnSkill',
       'checkSkillUpdates',
       'updateSkill',
+      'getSkillAutoUpdate',
+      'setSkillAutoUpdate',
       'copySkill',
       'openSkillSource',
       'openCatalogueFile',
@@ -1057,6 +1059,220 @@ test('updates a checked skill after confirmation and keeps its previous package'
     'utf8',
   );
   expect(updatedLock).toContain('b'.repeat(40));
+});
+
+test('auto-updates a GitHub skill across providers and preserves an edited copy', async ({
+  desktop,
+  home,
+  project,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const installedFolder = '.agents/skills/schema-review';
+  const source = path.join(home, installedFolder, 'SKILL.md');
+  const before = await readFile(source, 'utf8');
+  await fixture(
+    home,
+    `${installedFolder}/references/notes.md`,
+    'Original notes',
+  );
+  await fixture(home, '.claude/skills/schema-review/SKILL.md', before);
+  await fixture(
+    home,
+    '.claude/skills/schema-review/references/notes.md',
+    'Original notes',
+  );
+  const unrelated = await fixture(
+    home,
+    '.roo/skills/schema-review/SKILL.md',
+    before,
+  );
+  await fixture(
+    home,
+    '.roo/skills/schema-review/references/notes.md',
+    'A different skill',
+  );
+  const projectDefinition = await fixture(
+    project,
+    `${installedFolder}/SKILL.md`,
+    before,
+  );
+  await fixture(
+    project,
+    `${installedFolder}/references/notes.md`,
+    'Original notes',
+  );
+  await fixture(
+    project,
+    'skills-lock.json',
+    JSON.stringify({
+      version: 2,
+      skills: {
+        'schema-review': {
+          sourceType: 'github',
+          source: 'toolroom-fixture/design',
+          skillPath: 'skills/schema-review/SKILL.md',
+          commit: 'd'.repeat(40),
+        },
+      },
+    }),
+  );
+
+  const marker = testInfo.outputPath('auto-fetch-started');
+  const after =
+    '---\nname: schema-review\ndescription: Автоматически обновлённая версия.\n---\n';
+  await desktop.evaluate(
+    ({ dialog, BrowserWindow }, options) => {
+      dialog.showOpenDialog = () =>
+        Promise.resolve({ canceled: false, filePaths: [options.project] });
+      BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+      const parent = 'skills/schema-review';
+      const latestCommit = 'c'.repeat(40);
+      const treeHash = 'e'.repeat(40);
+      const contents: Record<string, string> = {
+        [`${parent}/SKILL.md`]: options.after,
+        [`${parent}/references/notes.md`]: 'Upstream notes',
+      };
+      const crypto = process.getBuiltinModule('node:crypto');
+      const filesystem = process.getBuiltinModule('node:fs/promises');
+      const ready = new Promise<void>((resolve) => {
+        process.once('toolroom-fixture-release', resolve);
+      });
+      globalThis.fetch = async (target, request) => {
+        if (!(target instanceof URL)) throw new Error('Expected a URL');
+        if (target.pathname.endsWith('/commits/HEAD')) {
+          await filesystem.writeFile(options.marker, 'ready');
+          await Promise.race([
+            ready,
+            new Promise<void>((resolve) => {
+              const signal = request?.signal;
+              if (signal?.aborted) resolve();
+              else
+                signal?.addEventListener(
+                  'abort',
+                  () => {
+                    resolve();
+                  },
+                  { once: true },
+                );
+            }),
+          ]);
+          return Response.json({
+            sha: latestCommit,
+            commit: { tree: { sha: treeHash } },
+          });
+        }
+        if (target.pathname.includes('/git/trees/'))
+          return Response.json({
+            sha: treeHash,
+            truncated: false,
+            tree: [
+              {
+                path: parent,
+                type: 'tree',
+                sha: target.pathname.endsWith('d'.repeat(40))
+                  ? 'a'.repeat(40)
+                  : 'b'.repeat(40),
+              },
+              ...Object.entries(contents).map(([file, text]) => {
+                const size = Buffer.byteLength(text);
+                const sha = crypto.hash(
+                  'sha1',
+                  `blob ${String(size)}\0${text}`,
+                );
+                return { path: file, sha, size, type: 'blob', mode: '100644' };
+              }),
+            ],
+          });
+        const asset =
+          contents[target.pathname.split(`/${latestCommit}/`)[1] ?? ''];
+        return asset === undefined
+          ? new Response(null, { status: 404 })
+          : new Response(asset);
+      };
+    },
+    { project, marker, after },
+  );
+  await page
+    .getByRole('button', { name: 'Подключить папку', exact: true })
+    .click();
+  await expect(record(page, 'project-review')).toBeVisible();
+  const copied = await page.evaluate(async () => {
+    const api = (window as Window & { toolroom?: ToolroomApi }).toolroom;
+    if (!api) throw new Error('Missing desktop bridge');
+    const snapshot = await api.getCatalogue();
+    const source = snapshot.entries.find(
+      (entry) => entry.sourcePath === '~/.agents/skills/schema-review/SKILL.md',
+    );
+    if (!source) throw new Error('Missing fixture skill');
+    return api.copySkill(
+      { id: source.id, sourceRevision: source.sourceRevision },
+      { provider: 'cursor', scope: 'home' },
+    );
+  });
+  expect(copied.state).toBe('copied');
+  const copyFolder = path.join(home, '.cursor/skills/schema-review');
+  const search = page.getByRole('textbox', {
+    name: 'Поиск по имени, описанию или пути',
+  });
+  await search.fill('~/.agents/skills/schema-review/SKILL.md');
+  const details = await inspect(page, 'schema-review');
+  const setting = details.getByRole('switch', {
+    name: 'Автообновление',
+    exact: true,
+  });
+  await expect(setting).toBeInViewport({ ratio: 1 });
+  await setting.press('Space');
+  await expect(setting).toBeChecked();
+  await expect.poll(() => readFile(marker, 'utf8')).toBe('ready');
+  await writeFile(
+    path.join(copyFolder, 'references/notes.md'),
+    'My local change',
+  );
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-fixture-release');
+  });
+  await expect(
+    details.getByText('Обновлены доступные папки. Некоторые пропущены'),
+  ).toBeVisible({ timeout: 12_000 });
+  await expect(details.getByText('Связанные папки (4)')).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('skill-auto-update-narrow.png'),
+    animations: 'disabled',
+  });
+  const healthyCopies = [
+    source,
+    projectDefinition,
+    path.join(home, '.claude/skills/schema-review/SKILL.md'),
+  ];
+  expect(
+    await Promise.all(healthyCopies.map((file) => readFile(file, 'utf8'))),
+  ).toEqual([after, after, after]);
+  expect(
+    await readFile(path.join(copyFolder, 'references/notes.md'), 'utf8'),
+  ).toBe('My local change');
+  expect(await readFile(unrelated, 'utf8')).toBe(before);
+
+  const profile = await desktop.evaluate(({ app }) => app.getPath('userData'));
+  await desktop.close();
+  const reopened = await launchDesktop(home, profile);
+  try {
+    const next = await reopened.firstWindow();
+    await next
+      .getByRole('textbox', { name: 'Поиск по имени, описанию или пути' })
+      .fill('~/.claude/skills/schema-review/SKILL.md');
+    const copyDetails = await inspect(next, 'schema-review');
+    const copySetting = copyDetails.getByRole('switch', {
+      name: 'Автообновление',
+      exact: true,
+    });
+    await expect(copySetting).toBeChecked();
+    await copySetting.press('Space');
+    await expect(copySetting).not.toBeChecked();
+  } finally {
+    await reopened.close();
+  }
 });
 
 test('copies local skill packages to a personal provider and an attached project', async ({

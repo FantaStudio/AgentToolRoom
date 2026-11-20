@@ -35,6 +35,10 @@ manage skills from their cards.
 - Open an update from **Обновления** and choose **Обновить**. After confirmation,
   the app installs the new version and shows the backup path for the previous
   skill folder.
+- Turn on **Автообновление** in a skill card to update recorded installations
+  and linked copies from the same public GitHub source. Toolroom checks when
+  enabled and once a day while running. It backs up replaced folders and
+  skips folders changed locally after they are linked.
 - Use **Скопировать в провайдер** to copy a local skill and its resources to a
   provider's personal folder, an attached project or a compatible additional
   folder. Each copy has its own folder. The app reports name conflicts.

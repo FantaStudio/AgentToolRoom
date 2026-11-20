@@ -4,6 +4,10 @@ import {
   skillActionResultSchema,
 } from '../contracts/skill-actions';
 import {
+  skillAutoChannels,
+  skillAutoStatusSchema,
+} from '../contracts/skill-auto';
+import {
   openSkillSourceResultSchema,
   skillChannels,
   skillUpdateReportSchema,
@@ -88,6 +92,21 @@ const toolroom: ToolroomApi = {
       reference,
     );
     return skillActionResultSchema.parse(response);
+  },
+  async getSkillAutoUpdate(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      skillAutoChannels.get,
+      id,
+    );
+    return skillAutoStatusSchema.parse(response);
+  },
+  async setSkillAutoUpdate(reference, enabled) {
+    const response: unknown = await ipcRenderer.invoke(
+      skillAutoChannels.set,
+      reference,
+      enabled,
+    );
+    return skillAutoStatusSchema.parse(response);
   },
   async copySkill(reference, target) {
     const response: unknown = await ipcRenderer.invoke(

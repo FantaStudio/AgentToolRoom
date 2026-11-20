@@ -8,6 +8,7 @@ import {
   readBoundedFile,
 } from '../local-files/metadata';
 import { fileRevision } from '../local-files/revision';
+import { frontMatter } from '../local-files/yaml-metadata';
 
 export const maxPackageFiles = 256;
 export const maxPackageBytes = 24 * 1024 * 1024;
@@ -17,6 +18,14 @@ export interface SkillFile {
   relative: string;
   bytes: Buffer;
   executable: boolean;
+}
+
+export function hasSkillName(files: readonly SkillFile[], name: string) {
+  const definition = files.find(({ relative }) => relative === 'SKILL.md');
+  return (
+    !!definition &&
+    frontMatter(definition.bytes.toString('utf8'))?.name === name
+  );
 }
 
 export class InvalidSkillPackage extends Error {}
@@ -86,7 +95,11 @@ export async function readStableFile(file: string, maxBytes: number) {
   return readBoundedFile(file, maxBytes);
 }
 
-export async function readSkillPackage(root: string, sourceRevision: string) {
+export async function readSkillPackage(
+  root: string,
+  sourceRevision: string,
+  unattended = false,
+) {
   const files: SkillFile[] = [];
   let remaining = maxPackageBytes;
   let visited = 0;
@@ -110,11 +123,16 @@ export async function readSkillPackage(root: string, sourceRevision: string) {
     const { entries, truncated } = await directoryEntries(
       path.join(root, relative),
       [root],
+      unattended,
     );
     if (truncated) throw new InvalidSkillPackage();
     async function visit(entry: (typeof entries)[number]) {
       const name = relative ? `${relative}/${entry.name}` : entry.name;
-      if (!isPortableAsset(name)) return;
+      if (!isPortableAsset(name)) {
+        if (unattended && entry.name !== '.DS_Store')
+          throw new InvalidSkillPackage();
+        return;
+      }
       visited++;
       if (
         visited > maxPackageFiles ||
@@ -180,6 +198,18 @@ export function installedContentHash(files: readonly SkillFile[]) {
           'latin1',
         );
     hash.update(`${relative}\0${String(content.length)}\0`).update(content);
+  }
+  return hash.digest('hex');
+}
+
+export function skillPackageFingerprint(files: readonly SkillFile[]) {
+  const hash = createHash('sha256');
+  const ordered = [...files].sort((a, b) =>
+    Buffer.compare(Buffer.from(a.relative), Buffer.from(b.relative)),
+  );
+  for (const { relative, bytes, executable } of ordered) {
+    const mode = executable && process.platform !== 'win32' ? 'x' : '-';
+    hash.update(`${relative}\0${mode}${String(bytes.length)}\0`).update(bytes);
   }
   return hash.digest('hex');
 }

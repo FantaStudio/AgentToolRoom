@@ -15,6 +15,11 @@ import {
   updateSkillArguments,
 } from '../contracts/skill-actions';
 import {
+  getSkillAutoUpdateArguments,
+  setSkillAutoUpdateArguments,
+  skillAutoChannels,
+} from '../contracts/skill-auto';
+import {
   appInfoArguments,
   appInfoChannel,
   appInfoSchema,
@@ -32,6 +37,8 @@ import { registerAppScheme, serveRendererAssets } from './app-protocol';
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
 import { SkillActions } from './skill-actions';
+import { SkillAutoStore } from './skill-auto-store';
+import { SkillAutoUpdates } from './skill-auto-updates';
 import { checkSkillUpdates } from './skill-updates';
 import { getRendererLocation } from './renderer-location';
 
@@ -97,9 +104,16 @@ async function start() {
 
   registerIpc(origin);
   await openWindow(entry);
-  app.on('activate', () => {
-    if (!mainWindow) void openWindow(entry).catch(handleStartupFailure);
-  });
+  function activate() {
+    if (!mainWindow) {
+      void openWindow(entry).catch(handleStartupFailure);
+      return;
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+  app.on('activate', activate);
+  app.on('second-instance', activate);
 }
 
 function registerIpc(origin: string) {
@@ -110,18 +124,39 @@ function registerIpc(origin: string) {
     path.join(userData, 'toolroom-catalogue.sqlite'),
   );
   const files = new CatalogueFiles(catalogue, home);
-  const skills = new SkillActions(catalogue, files, home, async (entry) => {
-    const window = mainWindow;
-    if (!window) return false;
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'question',
-      message: `Обновить ${entry.name}?`,
-      detail: `${entry.sourcePath}\n\nПредыдущая версия папки сохранится в резервной копии. Редакторы, которые используют этот файл, получат обновление.`,
-      buttons: ['Отмена', 'Обновить'],
-      defaultId: 0,
-      cancelId: 0,
+  const automation = new SkillAutoUpdates(
+    catalogue,
+    files,
+    new SkillAutoStore(path.join(userData, 'skill-auto-update.json')),
+    home,
+  );
+  const skills = new SkillActions(
+    catalogue,
+    files,
+    home,
+    async (entry) => {
+      const window = mainWindow;
+      if (!window) return false;
+      const { response } = await dialog.showMessageBox(window, {
+        type: 'question',
+        message: `Обновить ${entry.name}?`,
+        detail: `${entry.sourcePath}\n\nПредыдущая версия папки сохранится в резервной копии. Редакторы, которые используют этот файл, получат обновление.`,
+        buttons: ['Отмена', 'Обновить'],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      return response === 1;
+    },
+    automation,
+  );
+  void automation.start();
+  app.once('before-quit', (event) => {
+    const pending = automation.stop();
+    if (!pending) return;
+    event.preventDefault();
+    void pending.then(() => {
+      app.quit();
     });
-    return response === 1;
   });
   const guideDismissal = path.join(userData, 'catalogue-guide-dismissed-v2');
   let choosingPath = false;
@@ -226,6 +261,16 @@ function registerIpc(origin: string) {
     const [reference] = updateSkillArguments.parse(args);
     return skills.update(reference);
   });
+  ipcMain.handle(skillAutoChannels.get, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [id] = getSkillAutoUpdateArguments.parse(args);
+    return automation.status(id);
+  });
+  ipcMain.handle(skillAutoChannels.set, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [reference, enabled] = setSkillAutoUpdateArguments.parse(args);
+    return automation.set(reference, enabled);
+  });
   ipcMain.handle(skillChannels.mark, (event, ...args: unknown[]) => {
     authorize(event);
     const [id, own] = markSkillArguments.parse(args);
@@ -289,4 +334,6 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-void app.whenReady().then(start).catch(handleStartupFailure);
+if (app.requestSingleInstanceLock()) {
+  void app.whenReady().then(start).catch(handleStartupFailure);
+} else app.quit();

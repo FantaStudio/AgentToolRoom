@@ -54,6 +54,7 @@ export async function resolveWithin(file: string, allowed: readonly string[]) {
 export async function directoryEntries(
   directory: string,
   allowed: readonly string[],
+  includeIgnored = false,
 ) {
   const canonical = await resolveWithin(directory, allowed);
   const entries: Dirent[] = [];
@@ -66,7 +67,11 @@ export async function directoryEntries(
       break;
     }
     examined += 1;
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (
+      !includeIgnored &&
+      (entry.name.startsWith('.') || entry.name === 'node_modules')
+    )
+      continue;
     entries.push(entry);
   }
   return { entries, truncated };
