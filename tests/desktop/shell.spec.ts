@@ -566,14 +566,23 @@ test('lets users pick skill files across editors, preserves other files and repo
     path: testInfo.outputPath('remove-skill-narrow.png'),
     animations: 'disabled',
   });
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(920, 650);
+  });
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(920);
+  const selectionBounds = await dialog.boundingBox();
+  const confirmationBounds = await confirm.boundingBox();
+  expect(selectionBounds).not.toBeNull();
+  expect(confirmationBounds).not.toBeNull();
   await confirm.click();
   await expect(dialog.getByText('В корзине', { exact: true })).toHaveCount(2);
   await expect(
     dialog.getByText('Файл изменился или недоступен', { exact: true }),
   ).toBeVisible();
-  await expect(
-    dialog.getByRole('button', { name: 'Готово', exact: true }),
-  ).toBeFocused();
+  const done = dialog.getByRole('button', { name: 'Готово', exact: true });
+  await expect(done).toBeFocused();
+  expect(await dialog.boundingBox()).toEqual(selectionBounds);
+  expect((await done.boundingBox())?.y).toBe(confirmationBounds?.y);
   await page.screenshot({
     path: testInfo.outputPath('remove-skill-result.png'),
     animations: 'disabled',

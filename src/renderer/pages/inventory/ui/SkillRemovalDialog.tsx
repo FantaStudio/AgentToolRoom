@@ -100,16 +100,17 @@ export function SkillRemovalDialog({
                         toggle(id, event.currentTarget.checked);
                       }}
                     />
-                    <span>
-                      <strong>
-                        {[...new Set(origins.map(originLabel))].join(', ')}
-                      </strong>
-                      <code>{path}</code>
-                      {state && (
-                        <small data-state={state}>{statusLabels[state]}</small>
-                      )}
-                    </span>
+                    <strong>
+                      {[...new Set(origins.map(originLabel))].join(', ')}
+                    </strong>
+                    <code>{path}</code>
                   </label>
+                  <small
+                    className={styles.removalFileStatus}
+                    data-state={state}
+                  >
+                    {state && statusLabels[state]}
+                  </small>
                 </li>
               );
             })}

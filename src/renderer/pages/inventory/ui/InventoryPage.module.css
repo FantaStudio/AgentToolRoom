@@ -740,23 +740,26 @@
   overscroll-behavior: contain;
 }
 
+.removalFiles li {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
 .removalFiles label {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 8px;
-  padding: 8px 9px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  column-gap: 8px;
+  padding: 8px 9px 0;
   cursor: pointer;
 }
 
-.removalFiles label:hover,
-.removalFiles label:has(input:checked) {
+.removalFiles li:hover,
+.removalFiles li:has(input:checked) {
   background: var(--muted);
 }
 
-.removalFiles label:has(input:focus-visible) {
+.removalFiles li:has(input:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
@@ -779,6 +782,16 @@
 .removalFiles small {
   color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.removalFiles code {
+  grid-column: 2;
+}
+
+.removalFileStatus {
+  min-block-size: 1.4em;
+  margin: 0 9px 8px 32px;
+  line-height: 1.4;
 }
 
 .removalFiles [data-state='trashed'] {
