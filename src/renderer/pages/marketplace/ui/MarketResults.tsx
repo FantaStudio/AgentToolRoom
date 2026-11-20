@@ -18,11 +18,12 @@ function MarketplaceRow({
   disabled: boolean;
   onSelect: (item: MarketItem, trigger: HTMLButtonElement) => void;
 }>) {
-  const native = item.kind === 'plugin';
-  const ActionIcon = native ? SquareArrowOutUpRight : Download;
+  const installable = item.setup === 'ready';
+  const ActionIcon = installable ? Download : SquareArrowOutUpRight;
+  const action = installable ? 'Установить' : 'Подробнее о';
   return (
     <li className={styles.row}>
-      <div className={styles.item}>
+      <div>
         <div className={styles.itemMeta}>
           <MarketKindLabel kind={item.kind} />
           <span>{marketSourceLabels[item.source]}</span>
@@ -33,15 +34,13 @@ function MarketplaceRow({
       <Button
         variant="outline"
         disabled={disabled}
-        aria-label={
-          native ? `Открыть плагин ${item.name}` : `Установить ${item.name}`
-        }
+        aria-label={`${action} ${item.name} из ${item.origin}`}
         onClick={(event) => {
           onSelect(item, event.currentTarget);
         }}
       >
         <ActionIcon aria-hidden="true" />
-        {native ? 'Подробнее' : 'Установить'}
+        {installable ? 'Установить' : 'Подробнее'}
       </Button>
     </li>
   );

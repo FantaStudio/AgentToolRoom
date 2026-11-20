@@ -234,7 +234,7 @@ export type SkillVersion = {
 type VersionResult =
   SkillVersion | GitHubFailure | { state: 'current' | 'unsupported' };
 
-function packageFiles(tree: GitTree, file: string) {
+export function packageFiles(tree: GitTree, file: string) {
   const directory = path.posix.dirname(file);
   const prefix = directory === '.' ? '' : `${directory}/`;
   const assets = [];

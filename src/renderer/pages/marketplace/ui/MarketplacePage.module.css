@@ -243,6 +243,19 @@
   font-weight: 650;
 }
 
+.destinationSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.destinationSummary span:first-child {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
 .inspector select {
   min-inline-size: 0;
   inline-size: 100%;
@@ -273,6 +286,28 @@
   font-size: 12px;
   list-style: none;
   overflow-wrap: anywhere;
+}
+
+.resources summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-block-end: 4px;
+  font-weight: 630;
+}
+
+.resources summary::-webkit-details-marker {
+  display: none;
+}
+
+.resources summary svg {
+  inline-size: 14px;
+  block-size: 14px;
+  rotate: -90deg;
+}
+
+.resources[open] summary svg {
+  rotate: 0deg;
 }
 
 .panelActions {

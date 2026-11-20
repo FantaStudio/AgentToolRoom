@@ -14,8 +14,9 @@ import { MarketResults } from './MarketResults';
 import styles from './MarketplacePage.module.css';
 
 export function MarketplacePage({
+  active,
   onLibrary,
-}: Readonly<{ onLibrary: () => void }>) {
+}: Readonly<{ active: boolean; onLibrary: () => void }>) {
   const [kind, setKind] = useState<MarketBrowse['kind']>('all');
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -124,6 +125,7 @@ export function MarketplacePage({
         />
         {inspectorOpen && (
           <MarketInspector
+            active={active}
             selection={selection}
             byLink={byLink}
             working={installing}

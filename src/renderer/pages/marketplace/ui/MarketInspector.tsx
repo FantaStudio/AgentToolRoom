@@ -23,6 +23,43 @@ import styles from './MarketplacePage.module.css';
 
 export type MarketSelection = { reference: MarketReference };
 
+const agentFormats = {
+  toml: 'Codex TOML',
+  markdown: 'Markdown',
+  'copilot-markdown': 'Copilot .agent.md',
+} as const;
+const agentTargets = {
+  vscode: 'VS Code',
+  'github-copilot': 'GitHub Copilot',
+} as const;
+
+function AgentInfo({
+  agent,
+}: Readonly<{ agent: NonNullable<MarketPackage['agent']> }>) {
+  return (
+    <>
+      <div>
+        <dt>Формат</dt>
+        <dd>{agentFormats[agent.format]}</dd>
+      </div>
+      {agent.target && (
+        <div>
+          <dt>Среда запуска</dt>
+          <dd>{agentTargets[agent.target]}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Объявленные инструменты</dt>
+        <dd>
+          {agent.tools === null
+            ? 'Не указаны'
+            : agent.tools.join(', ') || 'Нет'}
+        </dd>
+      </div>
+    </>
+  );
+}
+
 function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
   const [linkError, setLinkError] = useState(false);
 
@@ -74,6 +111,7 @@ function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
             </dd>
           </div>
         )}
+        {view.agent && <AgentInfo agent={view.agent} />}
       </dl>
       {view.setup === 'configuration' && (
         <p className={styles.notice}>
@@ -107,11 +145,13 @@ function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
 }
 
 function PackageSelection({
+  active,
   selection,
   working,
   onWorking,
   onLibrary,
 }: Readonly<{
+  active: boolean;
   selection: MarketSelection;
   working: boolean;
   onWorking: (working: boolean) => void;
@@ -135,6 +175,14 @@ function PackageSelection({
       .then((response) => {
         if (current) setResolution({ attempt, response });
       });
+    return () => {
+      current = false;
+    };
+  }, [attempt, selection.reference]);
+
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
     void getCatalogue()
       .then((snapshot) => {
         if (current) setProjects(snapshot.projects);
@@ -143,7 +191,7 @@ function PackageSelection({
     return () => {
       current = false;
     };
-  }, [attempt, selection.reference]);
+  }, [active]);
 
   const response = resolution?.attempt === attempt ? resolution.response : null;
   if (!response) return <output>Загружаем пакет…</output>;
@@ -182,9 +230,9 @@ function PackageSelection({
             <option value="" disabled>
               Выберите пакет
             </option>
-            {response.packages.map(({ id, name, url }) => (
+            {response.packages.map(({ id, name, definitionPath }) => (
               <option key={id} value={id}>
-                {name} ({new URL(url).pathname.split('/').slice(4).join('/')})
+                {name} ({definitionPath})
               </option>
             ))}
           </select>
@@ -268,6 +316,7 @@ function ImportLink({
 }
 
 type Props = Readonly<{
+  active: boolean;
   selection: MarketSelection | null;
   byLink: boolean;
   working: boolean;
@@ -279,6 +328,7 @@ type Props = Readonly<{
 }>;
 
 export function MarketInspector({
+  active,
   selection,
   byLink,
   working,
@@ -309,6 +359,7 @@ export function MarketInspector({
       {byLink && <ImportLink disabled={working} onResolve={onResolve} />}
       {selection && (
         <PackageSelection
+          active={active}
           key={JSON.stringify(selection.reference)}
           selection={selection}
           working={working}

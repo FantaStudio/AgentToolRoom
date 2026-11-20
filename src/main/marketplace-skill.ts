@@ -1,9 +1,8 @@
-import { lstat } from 'node:fs/promises';
+import { lstat, rmdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { MarketDestination } from '../contracts/marketplace';
 import { errorCode } from '../local-files/metadata';
 import { skillTargets } from '../local-files/skill-targets';
-import { frontMatter } from '../local-files/yaml-metadata';
 import {
   fileIsCurrent,
   MarketplaceConflict,
@@ -14,8 +13,13 @@ import {
   writeMarketplaceFile,
 } from './marketplace-config';
 import type { LocalConfig } from './marketplace-config';
+import { readMarketSkillDefinition } from './marketplace-packages';
 import type { MarketRecipe } from './marketplace-packages';
-import { installerLockSchema, installerRowSchema } from './skill-lock-write';
+import {
+  installerLockSchema,
+  installerRowSchema,
+  serializeLock,
+} from './skill-lock-write';
 import {
   createSkillDirectory,
   currentRevision,
@@ -23,6 +27,7 @@ import {
   installedContentHash,
   isSkillPath,
   readSkillPackage,
+  readStableFile,
   skillPackageFingerprint,
 } from './skill-package';
 import type { SkillFile } from './skill-package';
@@ -30,7 +35,6 @@ import {
   downloadSkillFiles,
   folderSha,
   pinGitHubRepository,
-  readGitHubBlob,
 } from './skill-updates';
 
 const sharedCollection = '.agents/skills';
@@ -113,13 +117,7 @@ export async function prepareSkill(
   destination: MarketDestination,
   recipe: SkillRecipe,
 ): Promise<PreparedSkill> {
-  const raw = await readGitHubBlob(
-    recipe.repository,
-    recipe.commit,
-    recipe.file,
-    recipe.definition,
-  );
-  const fields = frontMatter(raw.toString('utf8'));
+  const fields = await readMarketSkillDefinition(recipe);
   const name = fields?.name;
   if (
     typeof name !== 'string' ||
@@ -198,7 +196,7 @@ function installedLock(prepared: PreparedSkill, bundle: SkillFile[]) {
       : { commit: recipe.commit, computedHash: installedContentHash(bundle) }),
   };
   return Buffer.from(
-    `${JSON.stringify({ ...lock, skills: { ...lock.skills, [name]: row } }, null, 2)}\n`,
+    serializeLock({ ...lock, skills: { ...lock.skills, [name]: row } }),
   );
 }
 
@@ -212,6 +210,60 @@ async function writeSkill(
   const directory = await createSkillDirectory(root, collection, name, files);
   if (!directory) throw new MarketplaceConflict();
   return path.join(directory, 'SKILL.md');
+}
+
+async function discardNewSkill(
+  definition: string,
+  revision: string,
+  bundle: SkillFile[],
+) {
+  const directory = path.dirname(definition);
+  const current = await readSkillPackage(directory, revision, true);
+  if (skillPackageFingerprint(current) !== skillPackageFingerprint(bundle))
+    return false;
+  const directories = new Set([directory]);
+  for (const { relative, bytes } of bundle) {
+    const file = path.join(directory, relative);
+    const observed = await readStableFile(file, bytes.length);
+    if (
+      !observed.bytes.equals(bytes) ||
+      (await currentRevision(file)) !== observed.sourceRevision
+    )
+      return false;
+    await unlink(file);
+    for (
+      let parent = path.dirname(file);
+      parent !== directory;
+      parent = path.dirname(parent)
+    )
+      directories.add(parent);
+  }
+  for (const folder of [...directories].sort((a, b) => b.length - a.length))
+    await rmdir(folder);
+  return true;
+}
+
+async function installSharedSkill(
+  prepared: PreparedSkill,
+  bundle: SkillFile[],
+  written: string[],
+) {
+  const { root, name, lockFile, before } = prepared;
+  const bytes = installedLock(prepared, bundle);
+  const definition = await writeSkill(root, sharedCollection, name, bundle);
+  written.push(definition);
+  const revision = await currentRevision(definition);
+  try {
+    await writeMarketplaceFile(root, lockFile, bytes, before);
+  } catch (error) {
+    if (
+      revision &&
+      (await discardNewSkill(definition, revision, bundle).catch(() => false))
+    )
+      written.pop();
+    throw error;
+  }
+  written.push(path.join(root, lockFile));
 }
 
 export async function installPreparedSkill(
@@ -232,6 +284,11 @@ export async function installPreparedSkill(
   if (!hasSkillName(bundle, name)) throw new MarketplaceUnsupported();
   if (!(await fileIsCurrent(path.join(root, lockFile), before.revision)))
     throw new MarketplaceStale();
+  if (
+    nativeCollection &&
+    (await exists(path.join(root, nativeCollection, name)))
+  )
+    throw new MarketplaceConflict();
   if (sharedRevision) {
     const existing = await readSkillPackage(
       path.dirname(canonical),
@@ -241,10 +298,7 @@ export async function installPreparedSkill(
       throw new MarketplaceConflict();
   } else {
     if (await exists(path.dirname(canonical))) throw new MarketplaceConflict();
-    const bytes = installedLock(prepared, bundle);
-    written.push(await writeSkill(root, sharedCollection, name, bundle));
-    await writeMarketplaceFile(root, lockFile, bytes, before);
-    written.push(path.join(root, lockFile));
+    await installSharedSkill(prepared, bundle, written);
   }
   if (!nativeCollection) return null;
   const copy = await writeSkill(root, nativeCollection, name, bundle);

@@ -213,7 +213,7 @@ export function EntryDetails({
             <Evidence entry={entry} />
           </>
         )}
-        {entry?.skill && (
+        {entry?.skill && !entry.installation && (
           <SkillDetails
             entryId={entry.id}
             evidence={entry.skill}

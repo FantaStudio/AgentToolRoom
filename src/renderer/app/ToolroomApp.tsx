@@ -40,6 +40,7 @@ export function ToolroomApp() {
       <TabsContent className={styles.section} value="marketplace" forceMount>
         {visitedMarket && (
           <MarketplacePage
+            active={section === 'marketplace'}
             onLibrary={() => {
               navigate('library');
               libraryTab.current?.focus();

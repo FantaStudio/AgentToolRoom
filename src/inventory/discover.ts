@@ -230,7 +230,7 @@ function makeIndex(
     const origin = marks.has(id) ? 'own' : 'unknown';
     const receipt = receipts.get(id);
     const fingerprint =
-      record.kind === 'agent' ? sourceRevision : record.fingerprint;
+      record.kind === 'mcp' ? record.fingerprint : sourceRevision;
     if (record.kind === 'skill')
       skillPaths.set(key, { project: source.project, file });
     entries.set(key, {
@@ -250,7 +250,7 @@ function makeIndex(
       createdAt,
       modifiedAt,
       skill: record.kind === 'skill' ? { origin } : null,
-      ...(receipt?.fingerprint === fingerprint && receipt
+      ...(receipt && receipt.fingerprint === fingerprint
         ? { installation: receipt.installation }
         : {}),
     });

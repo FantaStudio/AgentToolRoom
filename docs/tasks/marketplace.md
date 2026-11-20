@@ -94,6 +94,29 @@ library.
   original TOML content when adding a Codex table. The first release
   configures public endpoints that can be represented without additional
   headers or template variables.
+- For project Copilot installs, use the VS Code Copilot harness's wrapped
+  `.mcp.json` format. If the project uses an existing CLI-only bare map or
+  only `.github/mcp.json`, stop the preview with an explanation. This
+  avoids rewriting its schema or creating a higher priority file that
+  could shadow existing definitions. Compare a recorded MCP installation
+  by its server key, file and projected HTTP URL. Editing unrelated
+  settings or disabling the server preserves its recorded source.
+  [Copilot CLI project configuration](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers#adding-per-repository-mcp-servers).
+- Validate the resulting installer journal size and the selected target
+  before publishing a skill. Reuse the compact journal format when
+  indentation would push a valid journal past the metadata limit.
+- Preview the definition and journal paths. List the verified package
+  resources by relative path, applying the same list to every new skill
+  folder included in the preview.
+- Record the native copy's source alongside a new shared skill when the
+  provider needs its own folder. Bind the record to the observed file at
+  that destination. The shared journal remains the version authority for
+  update checks. Resolve GitHub branch names that contain slashes within
+  a bounded lookup.
+- Show the agent definition format, declared tools and Copilot target
+  when present. When the user returns from attaching a project in the
+  library, update the available destinations without discarding the
+  package selection.
 - Treat repository marketplaces as explicit manifests, with source links
   and native actions. Codex's public universal directory and Git-backed
   plugin catalogues are separate distribution surfaces. Use Awesome Copilot's
@@ -136,6 +159,10 @@ give the gallery and package list the available width.
   destination. Verify cancellation, conflict results, and preserved
   existing bytes. After a successful install and restart, verify the source,
   selected destination and independent same-name package are distinct.
+- **AC-05a** covers R6. Preview an install into a Copilot project with a
+  CLI-only MCP configuration. Verify the explanation and unchanged
+  files. Preview a skill with an oversized installer journal and verify
+  that a journal that cannot fit leaves the skill folder absent.
 - **AC-06** covers R8. Open a Git-backed Codex plugin listing with bundled
   components. Show the original source and relevant host action, preserving
   the difference between a plugin and a standalone skill, server or agent.

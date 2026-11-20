@@ -95,8 +95,12 @@ export class CatalogueService {
   markSkill(id: string, own: boolean) {
     return this.track(
       this.read().then((snapshot) => {
-        const skill = snapshot.entries.find((entry) => entry.id === id)?.skill;
-        if (!skill || skill.origin === 'installed')
+        const entry = snapshot.entries.find((entry) => entry.id === id);
+        if (
+          !entry?.skill ||
+          entry.skill.origin === 'installed' ||
+          entry.installation
+        )
           throw new Error('CATALOGUE_SKILL_UNAVAILABLE');
         return this.request({ type: 'mark-skill', id, own });
       }),

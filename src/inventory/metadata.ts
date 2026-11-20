@@ -14,7 +14,7 @@ export interface EntryMetadata {
   description: string | null;
   enabled: boolean | null;
   mcpFormat: McpFormat | null;
-  fingerprint?: string;
+  fingerprint?: string | null;
 }
 
 function metadataText(value: unknown, length: number) {

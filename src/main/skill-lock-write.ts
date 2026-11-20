@@ -117,7 +117,7 @@ function updatedRow(lock: InstallerLock, latest: SkillVersion, time: string) {
   };
 }
 
-function serializeLock(lock: z.infer<typeof installerLockSchema>) {
+export function serializeLock(lock: z.infer<typeof installerLockSchema>) {
   const formatted = `${JSON.stringify(lock, null, 2)}\n`;
   if (Buffer.byteLength(formatted) <= maxMetadataBytes) return formatted;
   const compact = `${JSON.stringify(lock)}\n`;

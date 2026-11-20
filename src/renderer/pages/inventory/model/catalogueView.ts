@@ -78,6 +78,12 @@ export function hasCatalogueFilters({
 
 const names = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
 
+export function skillOrigin(entry: CatalogueEntry) {
+  return entry.kind === 'skill' && entry.installation
+    ? 'installed'
+    : entry.skill?.origin;
+}
+
 function matchesView(
   entry: CatalogueEntry,
   kind: KindFilter,
@@ -88,7 +94,7 @@ function matchesView(
   if (kind === 'updates') return skillUpdateFor(entry, updates) === 'available';
   return (
     entry.kind === kind &&
-    (kind !== 'skill' || skills === 'all' || entry.skill?.origin === skills)
+    (kind !== 'skill' || skills === 'all' || skillOrigin(entry) === skills)
   );
 }
 

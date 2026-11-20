@@ -23,7 +23,9 @@ export type GitAsset = {
 export type MarketListing = {
   item: MarketItem;
   asset:
-    GitAsset | { kind: 'mcp'; endpoint: string | null } | { kind: 'plugin' };
+    | GitAsset
+    | { kind: 'mcp'; config: { key: string; endpoint: string } | null }
+    | { kind: 'plugin' };
 };
 
 type SourceResult = {
@@ -125,6 +127,7 @@ async function searchSkills(query: string) {
         origin: source,
         url: `https://github.com/${source}`,
         version: null,
+        setup: 'ready',
       },
       asset: {
         kind: 'skill',
@@ -169,6 +172,13 @@ function registryListing(row: unknown): MarketListing | null {
   );
   const endpoint =
     remotes?.map(publicEndpoint).find((value) => value !== null) ?? null;
+  const key = name
+    .split('/')
+    .at(-1)
+    ?.replace(/[^A-Za-z\d_-]+/gu, '-')
+    .slice(0, 80);
+  const config =
+    endpoint && key?.match(/[A-Za-z\d]/u) ? { key, endpoint } : null;
   return {
     item: {
       id: marketIdentity(['registry', name, version]),
@@ -179,8 +189,9 @@ function registryListing(row: unknown): MarketListing | null {
       origin: name,
       url: repo.success ? repo.data : versionUrl.href,
       version: label(version, ''),
+      setup: config ? 'ready' : 'configuration',
     },
-    asset: { kind: 'mcp', endpoint },
+    asset: { kind: 'mcp', config },
   };
 }
 
@@ -230,6 +241,7 @@ async function browseAgents(query: string, cursor: string | null) {
         origin: copilotCollection,
         url: `https://github.com/${copilotCollection}/blob/main/${file}`,
         version: null,
+        setup: 'ready',
       },
       asset: {
         kind: 'agent',
@@ -304,6 +316,7 @@ async function readPlugins(source: PluginSource, query: string) {
             origin: repository,
             url: pluginUrl(source, plugin.data.source, plugin.data.repository),
             version: label(version ?? '', '') || null,
+            setup: 'editor',
           },
           asset: { kind: 'plugin' },
         },

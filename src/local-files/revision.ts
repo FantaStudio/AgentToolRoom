@@ -1,6 +1,7 @@
 import { createHash, hash } from 'node:crypto';
 import type { BigIntStats } from 'node:fs';
 import type { EntryKind } from '../contracts/catalogue';
+import { skillWebSourceSchema } from '../contracts/skill-management';
 
 export function catalogueEntryId(
   project: string | null,
@@ -12,12 +13,13 @@ export function catalogueEntryId(
 }
 
 export function mcpEntryFingerprint(entry: Record<string, unknown>) {
-  return hash(
-    'sha256',
-    JSON.stringify(
-      Object.entries(entry).sort(([a], [b]) => a.localeCompare(b)),
-    ),
-  );
+  if (
+    Object.hasOwn(entry, 'command') ||
+    (entry.type !== undefined && entry.type !== 'http')
+  )
+    return null;
+  const address = skillWebSourceSchema.safeParse(entry.url);
+  return address.success ? hash('sha256', address.data) : null;
 }
 
 export function fileRevision(stat: BigIntStats) {

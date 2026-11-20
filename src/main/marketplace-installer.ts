@@ -9,6 +9,7 @@ import {
   addMcpEndpoint,
   fileIsCurrent,
   MarketplaceConflict,
+  MarketplaceCopilotCliFormat,
   MarketplaceUnsupported,
   mcpEndpointEntry,
   readLocalConfig,
@@ -36,7 +37,7 @@ const agentFolders: Partial<Record<ProviderId, Scope>> = {
 type PreparedFile = {
   relative: string;
   bytes: Buffer;
-  before: Pick<LocalConfig, 'revision' | 'mode'>;
+  before: LocalConfig;
   key: string;
   fingerprint: string | null;
 };
@@ -108,7 +109,7 @@ async function prepareAgent(
   return {
     relative,
     bytes,
-    before: { revision: null, mode: 0o644 },
+    before: { text: '', revision: null, mode: 0o644 },
     key: '',
     fingerprint: null,
   };
@@ -122,6 +123,7 @@ async function prepareMcp(
   endpoint: string,
 ) {
   const before = await readLocalConfig(path.join(root, relative));
+  await guardCopilotWorkspace(root, relative, before.revision);
   const bytes = Buffer.from(
     addMcpEndpoint(provider, before.text, name, endpoint),
   );
@@ -129,32 +131,64 @@ async function prepareMcp(
   return {
     relative,
     bytes,
-    before: { revision: before.revision, mode: before.mode },
+    before,
     key: JSON.stringify([format, name]),
     fingerprint: mcpEntryFingerprint(mcpEndpointEntry(provider, endpoint)),
   };
 }
 
+async function guardCopilotWorkspace(
+  root: string,
+  relative: string,
+  revision: string | null,
+) {
+  if (
+    relative === '.mcp.json' &&
+    revision === null &&
+    !(await fileIsCurrent(path.join(root, '.github/mcp.json'), null))
+  )
+    throw new MarketplaceCopilotCliFormat();
+}
+
 export async function applyInstall(plan: InstallPlan, written: string[]) {
-  const { change, root, view, destination } = plan;
+  const { change, root, view } = plan;
   if (change.kind === 'skill') {
+    const copy = await installPreparedSkill(change.data, written);
+    const revision = copy ? await currentRevision(copy.copy) : null;
     return {
-      copy: await installPreparedSkill(change.data, written),
-      receipt: null,
+      copy,
+      receipt:
+        copy && revision
+          ? receiptFor(plan, copy.copy, 'skill', '', revision)
+          : null,
     };
   }
   const { relative, bytes, before, key } = change.data;
+  await guardCopilotWorkspace(root, relative, before.revision);
   await writeMarketplaceFile(root, relative, bytes, before);
   const file = path.join(root, relative);
   written.push(file);
   const fingerprint = change.data.fingerprint ?? (await currentRevision(file));
   if (!fingerprint || view.kind === 'plugin' || view.kind === 'skill')
     throw new MarketplaceUnsupported();
-  const receipt: MarketplaceReceipt = {
+  return {
+    copy: null,
+    receipt: receiptFor(plan, file, view.kind, key, fingerprint),
+  };
+}
+
+function receiptFor(
+  { view, destination, root }: InstallPlan,
+  file: string,
+  kind: Exclude<MarketPackage['kind'], 'plugin'>,
+  key: string,
+  fingerprint: string,
+): MarketplaceReceipt {
+  return {
     id: catalogueEntryId(
       destination.project === null ? null : root,
       file,
-      view.kind,
+      kind,
       key,
     ),
     fingerprint,
@@ -166,5 +200,4 @@ export async function applyInstall(plan: InstallPlan, written: string[]) {
       installedAt: new Date().toISOString(),
     },
   };
-  return { copy: null, receipt };
 }

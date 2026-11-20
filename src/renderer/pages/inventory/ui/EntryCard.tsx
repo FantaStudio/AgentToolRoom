@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
 import { Card, CardContent } from '../../../shared/ui/shadcn';
+import { skillOrigin } from '../model/catalogueView';
 import { EditorIcon, EntryKindLabel } from './EntryKindIcon';
 import styles from './InventoryPage.module.css';
 import {
@@ -70,10 +71,11 @@ export function EntryCard({
   const scope =
     entry.project ?? [...new Set(entry.origins.map(originLabel))].join(', ');
   const dateLabel = entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён';
+  const origin = skillOrigin(entry);
   let skillLabel: string | undefined;
   if (update === 'available') skillLabel = 'Есть обновление';
-  else if (entry.skill?.origin === 'installed') skillLabel = 'Установлен';
-  else if (entry.skill?.origin === 'own') skillLabel = 'Свой';
+  else if (origin === 'installed') skillLabel = 'Установлен';
+  else if (origin === 'own') skillLabel = 'Свой';
 
   return (
     <Card className={styles.card} data-kind={entry.kind}>

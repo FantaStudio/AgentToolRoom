@@ -15,12 +15,20 @@ const marketItemSchema = z.strictObject({
   origin: text,
   url: skillWebSourceSchema,
   version: z.nullable(text),
+  setup: z.enum(['ready', 'configuration', 'editor']),
 });
 
 const marketPackageSchema = z.extend(marketItemSchema, {
   providers: z.array(providerSchema),
-  setup: z.enum(['ready', 'configuration', 'editor']),
   endpoint: z.nullable(skillWebSourceSchema),
+  definitionPath: z.nullable(pathSchema),
+  agent: z.nullable(
+    z.strictObject({
+      format: z.enum(['toml', 'markdown', 'copilot-markdown']),
+      target: z.nullable(z.enum(['vscode', 'github-copilot'])),
+      tools: z.nullable(z.array(text).check(z.maxLength(64))),
+    }),
+  ),
 });
 
 const marketBrowseSchema = z.strictObject({
@@ -56,10 +64,18 @@ export const marketResolveResultSchema = z.strictObject({
   packages: z.array(marketPackageSchema).check(z.maxLength(80)),
 });
 export const marketPlanResultSchema = z.strictObject({
-  state: z.enum(['ready', 'conflict', 'unsupported', 'unavailable', 'stale']),
+  state: z.enum([
+    'ready',
+    'conflict',
+    'unsupported',
+    'copilot-cli-format',
+    'unavailable',
+    'stale',
+  ]),
   ticket: z.nullable(skillIdSchema),
   paths: z.array(pathSchema).check(z.maxLength(4)),
   shared: z.boolean(),
+  resources: z.array(pathSchema).check(z.maxLength(256)),
   description: z.nullable(z.string().check(z.maxLength(2048))),
 });
 export const marketInstallResultSchema = z.strictObject({
@@ -67,6 +83,7 @@ export const marketInstallResultSchema = z.strictObject({
     'installed',
     'conflict',
     'unsupported',
+    'copilot-cli-format',
     'unavailable',
     'stale',
     'busy',

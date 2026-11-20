@@ -18,7 +18,9 @@ Windows and Linux support must be tested before being advertised.
 The catalogue covers local skills, MCP configuration and agent definitions
 with source details, search and additional sources. Skill actions include
 provider copy, manual update, opt-in automatic update and selected file removal.
-MCP and agent data describe local configuration and files. See the
+Marketplace adapters query public sources and prepare local installations
+that the user confirms for a provider and destination. MCP and agent data
+describe configuration and files. See the
 [feature specifications](features.md) for the supported workflows and limits.
 
 Rules, hooks, change history, provider requests, team synchronization and
@@ -82,6 +84,7 @@ src/
     app/                   # providers, navigation and global styles
     pages/
       inventory/           # page-owned UI/model/API with a public index
+      marketplace/         # public search, package inspector and install flow
       history/
       sources/
     shared/
@@ -217,6 +220,22 @@ replacement to finish. The manager lists eligible skills and saved settings,
 including subscriptions whose installations are unavailable. Main uses one
 timer and the shared file-operation lock. The app profile allows one Toolroom
 process to run the scheduler.
+
+## Marketplace
+
+Main reads the public catalogue adapters on demand. GitHub imports resolve to
+a repository path and commit, with Git blob verification before installation.
+Provider writers accept a confirmed, expiring preview through a one-use IPC
+ticket. The preview binds the selected path and configuration revision.
+The existing file-operation lock coordinates installations with skill changes.
+The packaged app delegates editor-managed plugin installation to the host.
+
+Skill installs add a standard shared journal entry and a provider-specific
+copy when needed. The inventory worker records marketplace installation
+evidence in SQLite and projects it for the exact observed file or MCP entry.
+MCP provenance compares the public endpoint and server identity. The config
+writer keeps a previous version during replacement to preserve concurrent
+saves, then removes the staging directory when recovery completes.
 
 ## Data handling and Electron security
 

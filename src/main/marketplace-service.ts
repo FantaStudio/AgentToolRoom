@@ -16,6 +16,8 @@ import type { CatalogueFiles } from './catalogue-files';
 import type { CatalogueService } from './catalogue-service';
 import {
   MarketplaceConflict,
+  MarketplaceCopilotCliFormat,
+  MarketplaceRecovery,
   MarketplaceStale,
   MarketplaceUnavailable,
   MarketplaceUnsupported,
@@ -23,9 +25,8 @@ import {
 import { applyInstall, prepareInstall } from './marketplace-installer';
 import type { InstallPlan } from './marketplace-installer';
 import {
-  parsePublicImport,
-  resolveGitPackage,
   resolveMarketListing,
+  resolvePublicImport,
 } from './marketplace-packages';
 import type { ResolvedPackage } from './marketplace-packages';
 import { browseMarketplace } from './marketplace-sources';
@@ -49,6 +50,7 @@ function remember<T>(
 
 function failure(error: unknown) {
   if (error instanceof MarketplaceConflict) return 'conflict';
+  if (error instanceof MarketplaceCopilotCliFormat) return 'copilot-cli-format';
   if (error instanceof MarketplaceStale) return 'stale';
   if (
     error instanceof MarketplaceUnsupported ||
@@ -99,7 +101,7 @@ export class MarketplaceService {
     const result =
       reference.type === 'id'
         ? await this.resolveKnown(reference.id)
-        : await this.resolveUrl(reference.url);
+        : await resolvePublicImport(reference.url);
     if (result.state !== 'ready') return { state: result.state, packages: [] };
     for (const item of result.packages)
       remember(this.packages, item.view.id, item, 160);
@@ -133,6 +135,8 @@ export class MarketplaceService {
         ticket,
         paths: plan.paths.map((file) => displayPath(file, home)),
         shared: plan.shared,
+        resources:
+          plan.change.kind === 'skill' ? plan.change.data.recipe.resources : [],
         description: plan.view.description,
       };
     } catch (error) {
@@ -142,6 +146,7 @@ export class MarketplaceService {
         ticket: null,
         paths: [],
         shared: false,
+        resources: [],
         description: null,
       };
     }
@@ -192,13 +197,6 @@ export class MarketplaceService {
       : ({ state: 'invalid' } as const);
   }
 
-  private async resolveUrl(url: string) {
-    const asset = parsePublicImport(url);
-    return asset
-      ? resolveGitPackage(asset, 'github')
-      : ({ state: 'invalid' } as const);
-  }
-
   private async root({ project }: MarketDestination) {
     if (project && !(await this.catalogue.read()).projects.includes(project))
       throw new MarketplaceStale();
@@ -240,6 +238,7 @@ export class MarketplaceService {
         };
       });
     } catch (error) {
+      if (error instanceof MarketplaceRecovery) written.push(error.file);
       if (written.length) {
         await this.catalogue.rescanAfterFileChange().catch(() => undefined);
         this.notify();

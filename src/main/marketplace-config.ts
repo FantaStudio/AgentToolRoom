@@ -1,4 +1,5 @@
 import { link, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { isUtf8 } from 'node:buffer';
 import path from 'node:path';
 import { applyEdits, modify, parse as parseJsonc } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
@@ -16,6 +17,12 @@ export class MarketplaceConflict extends Error {}
 export class MarketplaceUnsupported extends Error {}
 export class MarketplaceStale extends Error {}
 export class MarketplaceUnavailable extends Error {}
+export class MarketplaceCopilotCliFormat extends Error {}
+export class MarketplaceRecovery extends Error {
+  constructor(readonly file: string) {
+    super('The previous configuration was retained');
+  }
+}
 
 export type LocalConfig = {
   text: string;
@@ -31,6 +38,7 @@ export async function readLocalConfig(file: string): Promise<LocalConfig> {
       file,
       maxMetadataBytes,
     );
+    if (!isUtf8(bytes)) throw new MarketplaceUnsupported();
     return { text: bytes.toString('utf8'), revision: sourceRevision, mode };
   } catch (error) {
     if (errorCode(error) !== 'ENOENT') throw error;
@@ -93,7 +101,14 @@ export function addMcpEndpoint(
     return next;
   }
   const previous = text || '{}';
-  ensureFree(jsoncObject(previous).mcpServers, key);
+  const document = jsoncObject(previous);
+  if (
+    provider === 'copilot' &&
+    !Object.hasOwn(document, 'mcpServers') &&
+    Object.keys(document).length
+  )
+    throw new MarketplaceCopilotCliFormat();
+  ensureFree(document.mcpServers, key);
   const entry = mcpEndpointEntry(provider, endpoint);
   const next = applyEdits(
     previous,
@@ -105,7 +120,8 @@ export function addMcpEndpoint(
       },
     }),
   );
-  jsoncObject(next);
+  if (!Object.hasOwn(object(jsoncObject(next).mcpServers), key))
+    throw new MarketplaceUnsupported();
   return next.endsWith('\n') ? next : `${next}\n`;
 }
 
@@ -123,28 +139,60 @@ export async function writeMarketplaceFile(
   root: string,
   relative: string,
   bytes: Buffer,
-  before: Pick<LocalConfig, 'revision' | 'mode'>,
+  before: LocalConfig,
 ) {
   if (bytes.length > maxMetadataBytes) throw new MarketplaceUnsupported();
   const directory = await directoryBelow(root, path.posix.dirname(relative));
   const file = path.join(directory, path.posix.basename(relative));
   const staging = await mkdtemp(path.join(directory, '.toolroom-market-'));
+  let retain = false;
   try {
     const staged = path.join(staging, 'incoming');
     await writeFile(staged, bytes, { mode: before.mode, flag: 'wx' });
     if (before.revision === null) {
-      try {
-        await link(staged, file);
-      } catch (error) {
-        if (errorCode(error) === 'EEXIST') throw new MarketplaceConflict();
-        throw error;
-      }
+      await publish(staged, file);
     } else {
-      if (!(await fileIsCurrent(file, before.revision)))
-        throw new MarketplaceStale();
-      await rename(staged, file);
+      await replaceConfig(staged, file, before);
     }
+  } catch (error) {
+    retain = error instanceof MarketplaceRecovery;
+    throw error;
   } finally {
-    await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    const cleanup = retain ? path.join(staging, 'incoming') : staging;
+    await rm(cleanup, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function publish(staged: string, file: string) {
+  try {
+    await link(staged, file);
+  } catch (error) {
+    if (errorCode(error) === 'EEXIST') throw new MarketplaceConflict();
+    throw error;
+  }
+}
+
+async function replaceConfig(
+  staged: string,
+  file: string,
+  before: LocalConfig,
+) {
+  if (!(await fileIsCurrent(file, before.revision)))
+    throw new MarketplaceStale();
+  const previous = path.join(path.dirname(staged), 'previous');
+  await rename(file, previous);
+  try {
+    const moved = await readLocalConfig(previous);
+    if (moved.text !== before.text || moved.mode !== before.mode)
+      throw new MarketplaceStale();
+    await publish(staged, file);
+  } catch (error) {
+    try {
+      await link(previous, file);
+    } catch {
+      // Another writer can acquire the destination while the previous file is held.
+      throw new MarketplaceRecovery(previous);
+    }
+    throw error;
   }
 }

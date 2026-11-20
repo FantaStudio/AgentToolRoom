@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Download } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { isProvider, providers } from '../../../../contracts/catalogue';
@@ -38,6 +38,7 @@ function InstallationPreview({
   plan,
   heading,
   kind,
+  describe,
   busy,
   reset,
   install,
@@ -45,6 +46,7 @@ function InstallationPreview({
   plan: MarketPlanResult;
   heading: Ref<HTMLHeadingElement>;
   kind: MarketPackage['kind'];
+  describe: boolean;
   busy: boolean;
   reset: () => void;
   install: () => void;
@@ -56,8 +58,20 @@ function InstallationPreview({
       </h3>
       {plan.state === 'ready' ? (
         <>
-          {kind === 'skill' && plan.description && <p>{plan.description}</p>}
+          {describe && plan.description && <p>{plan.description}</p>}
           <ChangedPaths paths={plan.paths} />
+          {plan.resources.length > 0 && (
+            <details
+              className={styles.resources}
+              open={plan.resources.length <= 3}
+            >
+              <summary>
+                <ChevronDown aria-hidden="true" />
+                Ресурсы каждой папки ({plan.resources.length})
+              </summary>
+              <ChangedPaths paths={plan.resources} />
+            </details>
+          )}
           {plan.shared && (
             <p>Эти файлы доступны и другим совместимым провайдерам.</p>
           )}
@@ -172,6 +186,7 @@ export function MarketInstallForm({
         ticket: null,
         paths: [],
         shared: false,
+        resources: [],
         description: null,
       };
     }
@@ -200,52 +215,61 @@ export function MarketInstallForm({
   }
 
   const shownPlan = 'plan' in step ? step.plan : null;
+  const showDestination =
+    shownPlan?.state !== 'ready' && step.stage !== 'finished';
   return (
     <div className={styles.installBody}>
-      <div className={styles.fields}>
-        <label>
-          <span>Провайдер</span>
-          <select
-            value={provider}
-            disabled={busy}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              setProvider(isProvider(value) ? value : '');
-              setStep({ stage: 'choose' });
-            }}
-          >
-            <option value="" disabled>
-              Выберите провайдера
-            </option>
-            {view.providers.map((id) => (
-              <option value={id} key={id}>
-                {providers[id]}
+      {showDestination ? (
+        <div className={styles.fields}>
+          <label>
+            <span>Провайдер</span>
+            <select
+              value={provider}
+              disabled={busy}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                setProvider(isProvider(value) ? value : '');
+                setStep({ stage: 'choose' });
+              }}
+            >
+              <option value="" disabled>
+                Выберите провайдера
               </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Куда установить</span>
-          <select
-            value={project}
-            disabled={busy}
-            onChange={(event) => {
-              setProject(event.currentTarget.value);
-              setStep({ stage: 'choose' });
-            }}
-          >
-            <option value="">Личные настройки</option>
-            {projects.map((directory) => (
-              <option value={directory} key={directory}>
-                {directory}
-              </option>
-            ))}
-          </select>
-        </label>
-        {projects.length === 0 && (
-          <p>Чтобы выбрать проект, подключите его папку в библиотеке.</p>
-        )}
-      </div>
+              {view.providers.map((id) => (
+                <option value={id} key={id}>
+                  {providers[id]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Куда установить</span>
+            <select
+              value={project}
+              disabled={busy}
+              onChange={(event) => {
+                setProject(event.currentTarget.value);
+                setStep({ stage: 'choose' });
+              }}
+            >
+              <option value="">Личные настройки</option>
+              {projects.map((directory) => (
+                <option value={directory} key={directory}>
+                  {directory}
+                </option>
+              ))}
+            </select>
+          </label>
+          {projects.length === 0 && (
+            <p>Чтобы выбрать проект, подключите его папку в библиотеке.</p>
+          )}
+        </div>
+      ) : (
+        <div className={styles.destinationSummary}>
+          <span>{provider && providers[provider]}</span>
+          <span>{project ? 'Подключённый проект' : 'Личные настройки'}</span>
+        </div>
+      )}
       {(step.stage === 'choose' || step.stage === 'planning') && (
         <Button
           ref={submit}
@@ -262,6 +286,7 @@ export function MarketInstallForm({
           plan={shownPlan}
           heading={previewHeading}
           kind={view.kind}
+          describe={!view.description}
           busy={busy}
           reset={reset}
           install={() => {

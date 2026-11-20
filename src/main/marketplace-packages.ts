@@ -12,6 +12,7 @@ import {
 import { frontMatter } from '../local-files/yaml-metadata';
 import {
   folderSha,
+  packageFiles,
   pinGitHubRepository,
   readGitHubBlob,
 } from './skill-updates';
@@ -31,6 +32,7 @@ export type MarketRecipe =
       commit: string;
       folderHash: string;
       definition: BlobInfo;
+      resources: string[];
     }
   | { kind: 'mcp'; key: string; endpoint: string }
   | { kind: 'agent'; filename: string; bytes: Buffer };
@@ -39,6 +41,20 @@ export type ResolvedPackage = {
   view: MarketPackage;
   recipe: MarketRecipe | null;
 };
+
+export async function readMarketSkillDefinition(
+  recipe: Extract<MarketRecipe, { kind: 'skill' }>,
+  signal?: AbortSignal,
+) {
+  const raw = await readGitHubBlob(
+    recipe.repository,
+    recipe.commit,
+    recipe.file,
+    recipe.definition,
+    signal,
+  );
+  return frontMatter(raw.toString('utf8'));
+}
 
 type PackageResolution =
   | { state: 'ready'; packages: ResolvedPackage[] }
@@ -50,6 +66,10 @@ const agentFields = z.object({
   name: z.optional(z.string()),
   description: z.optional(z.string()),
   developer_instructions: z.optional(z.string()),
+  tools: z.optional(z.union([z.string(), z.array(z.string())])),
+});
+const copilotAgentTarget = z.object({
+  target: z.optional(z.enum(['vscode', 'github-copilot'])),
 });
 
 function cleanGitPath(value: string) {
@@ -69,24 +89,40 @@ function agentProvider(file: string): ProviderId | null {
   return null;
 }
 
-export function parsePublicImport(input: string): GitAsset | null {
+function parsePublicImport(input: string): GitAsset[] {
   const safe = skillWebSourceSchema.safeParse(input);
-  if (!safe.success) return null;
+  if (!safe.success) return [];
   const url = new URL(safe.data);
-  if (url.origin !== 'https://github.com') return null;
+  if (url.origin !== 'https://github.com') return [];
   let parts: string[];
   try {
     parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   } catch {
-    return null;
+    return [];
   }
   const [owner, repositoryName, mode, revision, ...segments] = parts;
-  if (!owner || !repositoryName) return null;
+  if (!owner || !repositoryName) return [];
   const repository = repositorySchema.safeParse(
     `${owner}/${repositoryName.replace(/\.git$/u, '')}`,
   );
-  if (!repository.success) return null;
-  return importRoute(repository.data, mode, revision, segments.join('/'));
+  if (!repository.success) return [];
+  const candidate = importRoute(
+    repository.data,
+    mode,
+    revision,
+    segments.join('/'),
+  );
+  const alternatives = segments
+    .slice(0, 5)
+    .map((_, index) =>
+      importRoute(
+        repository.data,
+        mode,
+        [revision, ...segments.slice(0, index + 1)].join('/'),
+        segments.slice(index + 1).join('/'),
+      ),
+    );
+  return [candidate, ...alternatives].filter((asset) => asset !== null);
 }
 
 function importRoute(
@@ -162,6 +198,7 @@ function repositoryItem(
     origin: asset.repository,
     url: `https://github.com/${asset.repository}/blob/${pinned.commit}/${file}`,
     version: pinned.commit.slice(0, 12),
+    setup: 'ready',
   };
 }
 
@@ -204,6 +241,8 @@ function resolveSkills(
   for (const { path: file, size, sha } of skillCandidates(asset, pinned)) {
     const folderHash = folderSha(pinned.tree, file);
     if (!folderHash || size === undefined) continue;
+    const resources = skillResources(pinned, file);
+    if (!resources) continue;
     const view = repositoryItem(
       asset,
       pinned,
@@ -213,7 +252,14 @@ function resolveSkills(
       null,
     );
     packages.push({
-      view: { ...view, providers: providerIds, setup: 'ready', endpoint: null },
+      view: {
+        ...view,
+        providers: providerIds,
+        setup: 'ready',
+        endpoint: null,
+        definitionPath: file,
+        agent: null,
+      },
       recipe: {
         kind: 'skill',
         repository: asset.repository,
@@ -222,10 +268,21 @@ function resolveSkills(
         commit: pinned.commit,
         folderHash,
         definition: { size, sha },
+        resources,
       },
     });
   }
   return packages;
+}
+
+function skillResources(pinned: PinnedRepository, file: string) {
+  try {
+    return packageFiles(pinned.tree, file)
+      .map(({ relative }) => relative)
+      .filter((relative) => relative !== 'SKILL.md');
+  } catch {
+    return null;
+  }
 }
 
 async function resolveAgent(
@@ -261,6 +318,8 @@ async function resolveAgent(
         !fields.data.developer_instructions?.trim()))
   )
     return [];
+  const agent = agentInfo(provider, input, fields.data.tools);
+  if (!agent) return [];
   const filename = path.posix.basename(file);
   if (!isSkillPath(filename)) return [];
   const view = repositoryItem(
@@ -276,26 +335,62 @@ async function resolveAgent(
   );
   return [
     {
-      view: { ...view, providers: [provider], setup: 'ready', endpoint: null },
+      view: {
+        ...view,
+        providers: [provider],
+        setup: 'ready',
+        endpoint: null,
+        definitionPath: file,
+        agent,
+      },
       recipe: { kind: 'agent', filename, bytes },
     },
   ] satisfies ResolvedPackage[];
 }
 
-export async function resolveGitPackage(
+function agentInfo(
+  provider: ProviderId,
+  input: unknown,
+  tools: string | string[] | undefined,
+): MarketPackage['agent'] {
+  const copilot = provider === 'copilot';
+  const metadata = copilotAgentTarget.safeParse(copilot ? input : {});
+  if (!metadata.success) return null;
+  const entries = typeof tools === 'string' ? tools.split(',') : tools;
+  const names = entries
+    ?.map((tool) => tool.trim().slice(0, 256))
+    .filter(Boolean);
+  const nativeFormat = provider === 'codex' ? 'toml' : 'markdown';
+  return {
+    format: copilot ? 'copilot-markdown' : nativeFormat,
+    target: metadata.data.target ?? null,
+    tools: names?.slice(0, 64) ?? null,
+  };
+}
+
+async function resolveGitPackage(
   asset: GitAsset,
   source: MarketItem['source'],
+  signal = AbortSignal.timeout(15_000),
 ): Promise<PackageResolution> {
   try {
     const pinned = await pinGitHubRepository(
       asset.repository,
       asset.ref ?? 'HEAD',
+      signal,
     );
     if ('state' in pinned) return pinned;
     const packages =
       asset.kind === 'skill'
         ? resolveSkills(asset, pinned, source)
         : await resolveAgent(asset, pinned, source);
+    const only = packages.length === 1 ? packages[0] : undefined;
+    if (only?.recipe?.kind === 'skill') {
+      const fields = await readMarketSkillDefinition(only.recipe, signal);
+      if (typeof fields?.description === 'string')
+        only.view.description =
+          fields.description.trim().slice(0, 2048) || null;
+    }
     return packages.length
       ? { state: 'ready', packages }
       : { state: 'unsupported' };
@@ -304,23 +399,29 @@ export async function resolveGitPackage(
   }
 }
 
+export async function resolvePublicImport(
+  input: string,
+): Promise<PackageResolution> {
+  const assets = parsePublicImport(input);
+  if (!assets.length) return { state: 'invalid' };
+  const signal = AbortSignal.timeout(15_000);
+  for (const asset of assets) {
+    const result = await resolveGitPackage(asset, 'github', signal);
+    if (result.state !== 'unavailable' || signal.aborted) return result;
+  }
+  return { state: 'unavailable' };
+}
+
 export async function resolveMarketListing(
   listing: MarketListing,
 ): Promise<PackageResolution> {
   const { item, asset } = listing;
   if (asset.kind === 'skill' || asset.kind === 'agent')
     return resolveGitPackage(asset, item.source);
-  const key = item.origin
-    .split('/')
-    .at(-1)
-    ?.replace(/[^A-Za-z\d_-]+/gu, '-')
-    .slice(0, 80);
   const recipe: MarketRecipe | null =
-    asset.kind === 'mcp' && asset.endpoint && key?.match(/[A-Za-z\d]/u)
-      ? { kind: 'mcp', key, endpoint: asset.endpoint }
+    asset.kind === 'mcp' && asset.config
+      ? { kind: 'mcp', ...asset.config }
       : null;
-  const mcpSetup = recipe ? 'ready' : 'configuration';
-  const setup = asset.kind === 'plugin' ? 'editor' : mcpSetup;
   return {
     state: 'ready',
     packages: [
@@ -328,8 +429,9 @@ export async function resolveMarketListing(
         view: {
           ...item,
           providers: recipe ? mcpProviders : [],
-          setup,
           endpoint: recipe?.endpoint ?? null,
+          definitionPath: null,
+          agent: null,
         },
         recipe,
       },

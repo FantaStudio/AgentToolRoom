@@ -49,7 +49,7 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
   const other =
     '---\nname: test-guide\ndescription: Checks test summaries.\n---\n\nReview tests.';
   const agent =
-    '---\nname: QA Companion\ndescription: Verifies feature acceptance.\n---\n\nReview evidence.';
+    '---\nname: QA Companion\ndescription: Verifies feature acceptance.\ntarget: github-copilot\ntools: [read, search]\n---\n\nReview evidence.';
   const blobs = [
     marketBlob('skills/release-helper/SKILL.md', skill),
     marketBlob('skills/release-helper/example.md', 'Release checklist'),
@@ -372,6 +372,9 @@ test('installs marketplace packages into confirmed providers and keeps library c
   test.setTimeout(90_000);
   const page = await desktop.firstWindow();
   await skipGuide(page);
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
+  });
   const opened = testInfo.outputPath('marketplace-opened.txt');
   const { skill, agent } = await mockMarketplace(desktop, opened);
   const sameName =
@@ -381,10 +384,6 @@ test('installs marketplace packages into confirmed providers and keeps library c
     dialog.showOpenDialog = () =>
       Promise.resolve({ canceled: false, filePaths: [selected] });
   }, project);
-  await page
-    .getByRole('button', { name: 'Подключить папку', exact: true })
-    .click();
-  await expect(record(page, 'project-review')).toBeVisible();
   const librarySearch = page.getByRole('textbox', {
     name: 'Поиск по имени, описанию или пути',
   });
@@ -413,9 +412,38 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await expect(
     panel.getByText('~/.agents/skills/release-helper/SKILL.md'),
   ).toBeVisible();
+  await expect(panel.getByText('example.md', { exact: true })).toBeVisible();
   await expect(
     panel.getByText('Writes release notes from local metadata.'),
   ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('marketplace-preview.png'),
+    animations: 'disabled',
+  });
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 720);
+  });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.clientWidth))
+    .toBe(400);
+  await expect(market).toBeInViewport({ ratio: 1 });
+  await expect(library).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    400,
+  );
+  await panel
+    .getByRole('button', { name: 'Подтвердить установку' })
+    .scrollIntoViewIfNeeded();
+  await expect(
+    panel.getByRole('button', { name: 'Подтвердить установку' }),
+  ).toBeInViewport();
+  await page.screenshot({
+    path: testInfo.outputPath('marketplace-narrow.png'),
+    animations: 'disabled',
+  });
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
+  });
   await panel.getByRole('button', { name: 'Отмена' }).click();
   await expect(
     panel.getByRole('button', { name: 'Предпросмотр установки' }),
@@ -439,6 +467,16 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await expect(record(page, 'release-helper')).toHaveCount(0);
   await librarySearch.clear();
   await expect(record(page, 'release-helper').first()).toBeVisible();
+  const origins = await page.evaluate(async () => {
+    const api = (window as Window & { toolroom?: ToolroomApi }).toolroom;
+    return (await api?.getCatalogue())?.entries.filter(
+      ({ name }) => name === 'release-helper',
+    );
+  });
+  expect(
+    origins?.find(({ sourcePath }) => sourcePath.includes('.cursor/skills/'))
+      ?.installation,
+  ).toMatchObject({ provider: 'cursor', origin: 'fixture/release-tools' });
   await market.click();
   await panel.getByRole('button', { name: 'Закрыть' }).click();
   await expect(skillTrigger).toBeFocused();
@@ -457,6 +495,19 @@ test('installs marketplace packages into confirmed providers and keeps library c
     label: 'test-guide (skills/test-guide/SKILL.md)',
   });
   await panel.getByLabel('Провайдер').selectOption('codex');
+  await expect(
+    panel.getByLabel('Куда установить').locator('option'),
+  ).toHaveCount(1);
+  await library.click();
+  await page
+    .getByRole('button', { name: 'Подключить папку', exact: true })
+    .click();
+  await expect(record(page, 'project-review')).toBeVisible();
+  await market.click();
+  await expect(panel.getByLabel('Провайдер')).toHaveValue('codex');
+  await expect(
+    panel.getByLabel('Куда установить').locator('option'),
+  ).toHaveCount(2);
   await panel.getByLabel('Куда установить').selectOption(project);
   await panel.getByRole('button', { name: 'Предпросмотр установки' }).click();
   await confirmMarketInstall(panel);
@@ -474,7 +525,7 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await page.getByRole('button', { name: 'MCP', exact: true }).click();
   await marketSearch(page, 'remote');
   await page
-    .getByRole('button', { name: 'Установить Remote with auth' })
+    .getByRole('button', { name: 'Подробнее о Remote with auth' })
     .click();
   await expect(panel.getByText(/нужна ручная настройка/u)).toBeVisible();
   await expect(panel.getByLabel('Провайдер')).toHaveCount(0);
@@ -499,6 +550,13 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await page.getByRole('button', { name: 'Агенты', exact: true }).click();
   await marketSearch(page, 'qa');
   await page.getByRole('button', { name: 'Установить qa-companion' }).click();
+  await expect(
+    panel.getByText('Copilot .agent.md', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText('GitHub Copilot', { exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText('read, search', { exact: true })).toBeVisible();
   await expect(panel.getByLabel('Провайдер')).toHaveValue('copilot');
   await expect(panel.getByLabel('Провайдер').locator('option')).toHaveCount(2);
   await panel.getByLabel('Куда установить').selectOption(project);
@@ -514,14 +572,12 @@ test('installs marketplace packages into confirmed providers and keeps library c
 
   await page.getByRole('button', { name: 'Плагины', exact: true }).click();
   await marketSearch(page, '');
-  await page
-    .getByRole('button', { name: 'Открыть плагин codex-fixture' })
-    .click();
+  await page.getByRole('button', { name: 'Подробнее о codex-fixture' }).click();
   await expect(
     panel.getByRole('button', { name: 'Инструкция Codex' }),
   ).toBeVisible();
   await page
-    .getByRole('button', { name: 'Открыть плагин copilot-fixture' })
+    .getByRole('button', { name: 'Подробнее о copilot-fixture' })
     .click();
   await panel.getByRole('button', { name: 'Установить в VS Code' }).click();
   await expect
