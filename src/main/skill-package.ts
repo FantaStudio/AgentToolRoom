@@ -54,7 +54,7 @@ export function isProtectedAsset(relative: string) {
         part,
       ) ||
       /\.(?:key|pem|p12|pfx)$/u.test(part) ||
-      /^(?:id_ed25519|id_rsa|id_ecdsa)$/u.test(part),
+      /^id_(?:rsa|dsa|ecdsa(?:_sk)?|ed25519(?:_sk)?|xmss)$/u.test(part),
   );
 }
 

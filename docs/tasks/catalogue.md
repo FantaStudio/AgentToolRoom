@@ -453,3 +453,8 @@ Verified application revision `30858c9` against `b882cdd`.
 - `npm run package:dir` built the macOS arm64 app. The package passed
   `codesign --verify --deep --strict` and launched from
   `release/build/mac-arm64/Agent Toolroom.app`.
+
+The final filename check covers standard hardware-backed and legacy SSH key
+names. A separate reviewer verified refusal before opening the synthetic key
+files and copying ordinary files successfully. The complete local check then
+passed 30 Jest tests, with zero React Doctor and standalone Sonar findings.

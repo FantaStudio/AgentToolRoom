@@ -52,14 +52,17 @@ it('reserves a canonical install name even when the prior skill folder is missin
   ).resolves.toBe(false);
 });
 
-it('refuses to copy a skill folder containing a credential-shaped file', async () => {
-  const home = await syntheticHome();
-  const definition = path.join(home, 'SKILL.md');
-  await writeFile(definition, '# Synthetic skill\n');
-  await writeFile(path.join(home, 'auth.json'), '{}');
-  const revision = await currentRevision(definition);
-  if (!revision) throw new Error('Missing fixture definition');
-  await expect(readSkillPackage(home, revision)).rejects.toBeInstanceOf(
-    InvalidSkillPackage,
-  );
-});
+it.each(['auth.json', 'id_ecdsa_sk', 'id_ed25519_sk', 'id_dsa'])(
+  'refuses to copy a skill folder containing %s',
+  async (protectedFile) => {
+    const home = await syntheticHome();
+    const definition = path.join(home, 'SKILL.md');
+    await writeFile(definition, '# Synthetic skill\n');
+    await writeFile(path.join(home, protectedFile), '{}');
+    const revision = await currentRevision(definition);
+    if (!revision) throw new Error('Missing fixture definition');
+    await expect(readSkillPackage(home, revision)).rejects.toBeInstanceOf(
+      InvalidSkillPackage,
+    );
+  },
+);
