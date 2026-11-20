@@ -30,7 +30,8 @@ the ESLint integration for its everyday, standalone npm workflow.
   or an empty string are part of its intent. The typed lint rule allows `||`
   on nullable primitives for these cases. Review explicit guards and ternaries
   in context because a rewrite can change how often a property is read.
-  Check whether the result must carry an explicit `null` through an optional access.
+  Preserve grouping when combining `??` with `&&` or `||`. Check whether the
+  result must carry an explicit `null` through an optional access.
 - Use `+=`, `-=`, `++` or `--` for clear, equivalent updates. Check the value
   returned by prefix and postfix forms before using them inside expressions.
   Keep evaluation count and side effects the same when changing assignments.

@@ -29,6 +29,7 @@ export default defineConfig(
         'error',
         {
           ignoreIfStatements: true,
+          ignoreMixedLogicalExpressions: true,
           ignorePrimitives: true,
           ignoreTernaryTests: true,
         },
