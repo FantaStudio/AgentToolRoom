@@ -1,8 +1,13 @@
 import { Clock3 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SkillAutoItem } from '../../../../contracts/skill-auto';
+import {
+  SkillAutoProgress,
+  useSkillAutoOverview,
+} from '../../../features/skill-auto-updates';
 import { listSkillAutoUpdates, setSkillAutoUpdate } from '../../../shared/api';
 import {
+  Badge,
   Button,
   Input,
   Sheet,
@@ -82,7 +87,10 @@ function AutoSubscription({
               ? `Связанные папки (${String(item.locations)})`
               : 'Установки не найдены'}
           </span>
-          <SkillAutoOutcome lastRun={item.lastRun} />
+          <SkillAutoOutcome
+            lastRun={item.lastRun}
+            nextCheckAt={item.nextCheckAt}
+          />
         </div>
       )}
     </li>
@@ -90,6 +98,8 @@ function AutoSubscription({
 }
 
 export function SkillAutoManager() {
+  const overview = useSkillAutoOverview();
+  const activity = overview?.activity;
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<SkillAutoItem[] | null>(null);
   const [query, setQuery] = useState('');
@@ -170,7 +180,6 @@ export function SkillAutoManager() {
   }
 
   const filter = query.trim().toLowerCase();
-  const enabledCount = items?.filter(({ enabled }) => enabled).length;
   const repeated = matchingLabels(items ?? []);
   const shown = items
     ?.filter(
@@ -193,11 +202,21 @@ export function SkillAutoManager() {
         variant="outline"
         ref={launcher}
         aria-haspopup="dialog"
+        aria-label={
+          overview
+            ? `Автообновления, включено ${String(overview.enabledCount)}`
+            : 'Автообновления'
+        }
         onClick={() => {
           setOpen(true);
         }}
       >
         <Clock3 aria-hidden="true" /> Автообновления
+        {overview && (
+          <Badge variant="secondary" aria-hidden="true">
+            {overview.enabledCount}
+          </Badge>
+        )}
       </Button>
       <SheetContent
         className={[styles.inspector, styles.autoManager].join(' ')}
@@ -223,6 +242,11 @@ export function SkillAutoManager() {
           <SheetDescription>
             Проверка раз в сутки, пока работает Toolroom. {autoUpdateScope}
           </SheetDescription>
+          <SkillAutoProgress
+            activity={
+              activity && activity.stage.phase !== 'finished' ? activity : null
+            }
+          />
         </SheetHeader>
         <div className={styles.autoFilters}>
           <Input
@@ -245,7 +269,6 @@ export function SkillAutoManager() {
             }}
           >
             Включены
-            {enabledCount === undefined ? '' : ` (${String(enabledCount)})`}
           </Button>
         </div>
         <section className={styles.autoResults}>

@@ -1,0 +1,56 @@
+.trigger {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.sheet[data-slot='sheet-content'] {
+  inline-size: min(100vw, 452px);
+  max-inline-size: 452px;
+  gap: 20px;
+  overflow: auto;
+  padding: 24px;
+}
+
+.heading[data-slot='sheet-header'] {
+  gap: 4px;
+  padding: 0;
+}
+
+.heading > div,
+.option label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.heading h2 {
+  font-size: 21px;
+  font-weight: 735;
+  letter-spacing: -0.028em;
+  outline: none;
+}
+
+.option {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-block-size: 113px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.option strong {
+  font-weight: 670;
+}
+
+.option p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.option .error {
+  color: var(--destructive);
+}

@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0;
   block-size: 100dvh;
 }
@@ -76,6 +76,10 @@
   .brand img {
     inline-size: 23px;
     block-size: 23px;
+  }
+
+  .brand span {
+    display: none;
   }
 
   .navigation button {

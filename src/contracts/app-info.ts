@@ -20,8 +20,10 @@ import type { SkillActionResult, SkillDestination } from './skill-actions';
 import type {
   SkillAutoAction,
   SkillAutoItem,
+  SkillAutoOverview,
   SkillAutoStatus,
 } from './skill-auto';
+import type { LaunchAtLogin } from './launch-at-login';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -39,6 +41,8 @@ export type AppInfo = z.infer<typeof appInfoSchema>;
 
 export interface ToolroomApi {
   getAppInfo(): Promise<AppInfo>;
+  getLaunchAtLogin(): Promise<LaunchAtLogin>;
+  setLaunchAtLogin(enabled: boolean): Promise<LaunchAtLogin>;
   getCatalogue(): Promise<CatalogueSnapshot>;
   refreshCatalogue(): Promise<CatalogueSnapshot>;
   attachCatalogueProject(): Promise<CatalogueSnapshot | null>;
@@ -55,6 +59,8 @@ export interface ToolroomApi {
   listSkillAutoUpdates(): Promise<SkillAutoItem[]>;
   setSkillAutoUpdate(action: SkillAutoAction): Promise<SkillAutoStatus>;
   onSkillAutoCatalogueChanged(listener: () => void): () => void;
+  getSkillAutoOverview(): Promise<SkillAutoOverview>;
+  onSkillAutoOverviewChanged(listener: () => void): () => void;
   copySkill(
     reference: CatalogueFileRef,
     target: SkillDestination,

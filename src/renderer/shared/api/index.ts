@@ -22,6 +22,14 @@ function desktop() {
   return window.toolroom;
 }
 
+export async function getLaunchAtLogin() {
+  return desktop().getLaunchAtLogin();
+}
+
+export async function setLaunchAtLogin(enabled: boolean) {
+  return desktop().setLaunchAtLogin(enabled);
+}
+
 export async function getCatalogue() {
   return desktop().getCatalogue();
 }
@@ -76,6 +84,14 @@ export async function setSkillAutoUpdate(action: SkillAutoAction) {
 
 export function onSkillAutoCatalogueChanged(listener: () => void) {
   return window.toolroom?.onSkillAutoCatalogueChanged(listener);
+}
+
+export async function getSkillAutoOverview() {
+  return desktop().getSkillAutoOverview();
+}
+
+export function onSkillAutoOverviewChanged(listener: () => void) {
+  return window.toolroom?.onSkillAutoOverviewChanged(listener);
 }
 
 export async function copySkill(

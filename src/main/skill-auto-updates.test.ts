@@ -102,6 +102,10 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
     updater = new SkillAutoUpdates(catalogue, changes, store, home);
     await updater.start();
     expect(fetcher).not.toHaveBeenCalled();
+    expect(await updater.overview()).toEqual({
+      enabledCount: 0,
+      activity: null,
+    });
     await updater.stop();
     await store.change((state) => {
       state.subscriptions[key] = {
@@ -119,6 +123,17 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
     await updater.start();
     expect(fetcher).toHaveBeenCalledTimes(2);
     const nextDay = startedAt + 24 * 60 * 60 * 1000;
+    expect(await updater.overview()).toMatchObject({
+      enabledCount: 1,
+      activity: {
+        source: key,
+        name,
+        stage: { phase: 'finished', outcome: 'current' },
+      },
+    });
+    expect((await updater.status(id))?.nextCheckAt).toBe(
+      new Date(nextDay).toISOString(),
+    );
     expect((await reopenedStore.read()).subscriptions[key]).toEqual({
       name,
       repository,
@@ -174,6 +189,7 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
     const moved = await updater.status(id);
     expect(moved?.enabled).toBe(false);
     snapshot.entries.length = 0;
+    expect((await updater.overview()).enabledCount).toBe(1);
     expect(await updater.list()).toMatchObject([
       { name, repository, enabled: true, locations: 0, reference: null },
     ]);
@@ -181,6 +197,7 @@ it('checks overdue subscriptions daily and skips edited folders even after insta
       await updater.set({ type: 'disable', source: beforeDisable.source, id }),
     ).toBeNull();
     expect((await reopenedStore.read()).subscriptions[key]).toBeUndefined();
+    expect((await updater.overview()).enabledCount).toBe(0);
   } finally {
     await updater?.stop();
     jest.restoreAllMocks();

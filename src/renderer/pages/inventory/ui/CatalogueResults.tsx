@@ -1,14 +1,15 @@
-import { FileSearch } from 'lucide-react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
-import { Button, Skeleton } from '../../../shared/ui/shadcn';
+import {
+  CatalogueCount,
+  CatalogueEmpty,
+  CatalogueGallery,
+} from '../../../shared/ui/catalogue';
+import { Button } from '../../../shared/ui/shadcn';
 import { skillUpdateFor } from '../model/skillUpdates';
 import type { SkillResults } from '../model/skillUpdates';
 import { EntryCard } from './EntryCard';
 import type { InspectEntry } from './EntryCard';
-import styles from './InventoryPage.module.css';
 import { catalogueCount } from './labels';
-
-const placeholders = ['one', 'two', 'three', 'four', 'five', 'six'];
 
 type Props = Readonly<{
   entries: readonly CatalogueEntry[];
@@ -33,20 +34,20 @@ function EmptyCatalogue({
   onReset: () => void;
 }>) {
   return (
-    <div className={styles.empty}>
-      <FileSearch aria-hidden="true" />
-      <p>
-        {message ??
-          (filtered
-            ? 'По этим условиям ничего не найдено.'
-            : 'В известных источниках ничего не найдено.')}
-      </p>
+    <CatalogueEmpty
+      message={
+        message ??
+        (filtered
+          ? 'По этим условиям ничего не найдено.'
+          : 'В известных источниках ничего не найдено.')
+      }
+    >
       {filtered && (
         <Button type="button" variant="outline" onClick={onReset}>
           Сбросить фильтры
         </Button>
       )}
-    </div>
+    </CatalogueEmpty>
   );
 }
 
@@ -63,27 +64,21 @@ export function CatalogueResults({
   onReset,
 }: Props) {
   const pending = loading || checkingUpdates;
+  const initialPlaceholders = loading ? 6 : 0;
   const pendingMessage = checkingUpdates
     ? 'Проверяем обновления…'
     : 'Ищем инструменты…';
   return (
     <>
-      <output className={styles.count}>
+      <CatalogueCount>
         {pending
           ? pendingMessage
           : hasSnapshot && catalogueCount(entries.length)}
-      </output>
-      <div className={styles.cards} aria-busy={pending || refreshing}>
-        {pending &&
-          (checkingUpdates ? placeholders.slice(0, 2) : placeholders).map(
-            (id) => (
-              <Skeleton
-                key={id}
-                className={styles.placeholder}
-                aria-hidden="true"
-              />
-            ),
-          )}
+      </CatalogueCount>
+      <CatalogueGallery
+        busy={pending || refreshing}
+        placeholderCount={checkingUpdates ? 2 : initialPlaceholders}
+      >
         {!pending && hasSnapshot && entries.length === 0 && (
           <EmptyCatalogue
             filtered={filtered}
@@ -99,7 +94,7 @@ export function CatalogueResults({
             onInspect={onInspect}
           />
         ))}
-      </div>
+      </CatalogueGallery>
     </>
   );
 }

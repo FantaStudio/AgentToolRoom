@@ -10,6 +10,7 @@ import {
   repositorySchema,
   skillWebSourceSchema,
 } from '../contracts/skill-management';
+import { marketCategory, skillsDiscoveryQuery } from './marketplace-categories';
 import { readPublicJson } from './skill-updates';
 
 export type GitAsset = {
@@ -32,7 +33,9 @@ type SourceResult = {
   state: MarketBrowseResult['state'];
   listings: MarketListing[];
   cursor: string | null;
+  total: number | null;
 };
+type Category = MarketBrowse['category'];
 
 const skillsSchema = z.object({
   skills: z.array(z.unknown()),
@@ -42,6 +45,7 @@ const skillSearchRow = z.object({
   source: repositorySchema,
   skillId: z.optional(z.string()),
   name: z.string(),
+  description: z.optional(z.string()),
 });
 const registrySchema = z.object({
   servers: z.array(z.unknown()),
@@ -87,11 +91,45 @@ function result(
   listings: MarketListing[],
   cursor: string | null = null,
 ): SourceResult {
-  return { state: 'ready', listings: listings.slice(0, 120), cursor };
+  return {
+    state: 'ready',
+    listings: uniqueListings(listings).slice(0, 120),
+    cursor,
+    total: null,
+  };
 }
 
 function failed(state: 'unavailable' | 'rate-limited'): SourceResult {
-  return { state, listings: [], cursor: null };
+  return { state, listings: [], cursor: null, total: null };
+}
+
+function uniqueListings(listings: MarketListing[]) {
+  return [
+    ...new Map(listings.map((listing) => [listing.item.id, listing])).values(),
+  ];
+}
+
+function inCategory(listings: MarketListing[], category: Category) {
+  return category === 'all'
+    ? listings
+    : listings.filter(({ item }) => item.category === category);
+}
+
+function pageListings(
+  listings: MarketListing[],
+  cursor: string | null,
+  complete: boolean,
+): SourceResult {
+  const unique = uniqueListings(listings);
+  const offset = cursor && /^\d{1,4}$/u.test(cursor) ? Number(cursor) : 0;
+  const next = offset + 30;
+  return {
+    ...result(
+      unique.slice(offset, next),
+      next < unique.length ? String(next) : null,
+    ),
+    total: complete ? unique.length : null,
+  };
 }
 
 function label(value: string, fallback: string, max = 256) {
@@ -103,7 +141,8 @@ function passQuery(query: string, values: string[]) {
   return values.some((value) => value.toLowerCase().includes(normalized));
 }
 
-async function searchSkills(query: string) {
+async function searchSkills(query: string, category: Category) {
+  query = skillsDiscoveryQuery(query, category);
   if (query.length < 2) return result([]);
   const url = new URL('https://skills.sh/api/search');
   url.searchParams.set('q', query);
@@ -115,14 +154,16 @@ async function searchSkills(query: string) {
   for (const row of parsed.data.skills.slice(0, 120)) {
     const skill = skillSearchRow.safeParse(row);
     if (!skill.success) continue;
-    const { id, source, skillId, name } = skill.data;
+    const { id, source, skillId, name, description } = skill.data;
     if (!id.trim() || id.length > 512) continue;
+    const summary = label(description ?? '', '', 2048) || null;
     listings.push({
       item: {
         id: marketIdentity(['skills', source.toLowerCase(), id]),
         kind: 'skill',
+        category: marketCategory(name, summary),
         name: label(name, source),
-        description: null,
+        description: summary,
         source: 'skills',
         origin: source,
         url: `https://github.com/${source}`,
@@ -138,7 +179,7 @@ async function searchSkills(query: string) {
       },
     });
   }
-  return result(listings);
+  return result(inCategory(listings, category));
 }
 
 function publicEndpoint(value: unknown) {
@@ -179,12 +220,17 @@ function registryListing(row: unknown): MarketListing | null {
     .slice(0, 80);
   const config =
     endpoint && key?.match(/[A-Za-z\d]/u) ? { key, endpoint } : null;
+  const summary = label(description, '', 2048) || null;
   return {
     item: {
       id: marketIdentity(['registry', name, version]),
       kind: 'mcp',
+      category: marketCategory(
+        `${title ?? ''} ${name.split('/').at(-1) ?? ''}`,
+        summary,
+      ),
       name: label(title ?? name, name),
-      description: label(description, '', 2048) || null,
+      description: summary,
       source: 'registry',
       origin: name,
       url: repo.success ? repo.data : versionUrl.href,
@@ -195,7 +241,11 @@ function registryListing(row: unknown): MarketListing | null {
   };
 }
 
-async function browseRegistry(query: string, cursor: string | null) {
+async function browseRegistry(
+  query: string,
+  cursor: string | null,
+  category: Category,
+) {
   if (query && query.length < 3) return result([]);
   const url = new URL(registryUrl);
   url.searchParams.set('version', 'latest');
@@ -207,16 +257,21 @@ async function browseRegistry(query: string, cursor: string | null) {
   const parsed = registrySchema.safeParse(response.value);
   if (!parsed.success) return failed('unavailable');
   const next = parsed.data.metadata.nextCursor;
+  const listings = parsed.data.servers
+    .slice(0, 120)
+    .map(registryListing)
+    .filter((row) => row !== null);
   return result(
-    parsed.data.servers
-      .slice(0, 120)
-      .map(registryListing)
-      .filter((row) => row !== null),
-    next && next.length <= 1024 ? next : null,
+    inCategory(listings, category),
+    next && next !== cursor && next.length <= 1024 ? next : null,
   );
 }
 
-async function browseAgents(query: string, cursor: string | null) {
+async function browseAgents(
+  query: string,
+  cursor: string | null,
+  category: Category,
+) {
   const url = new URL(
     `https://api.github.com/repos/${copilotCollection}/contents/agents`,
   );
@@ -224,18 +279,19 @@ async function browseAgents(query: string, cursor: string | null) {
   if ('state' in response) return failed(response.state);
   const parsed = z.array(z.unknown()).safeParse(response.value);
   if (!parsed.success) return failed('unavailable');
-  const offset = cursor && /^\d{1,4}$/u.test(cursor) ? Number(cursor) : 0;
   const listings: MarketListing[] = [];
   for (const row of parsed.data.slice(0, 1000)) {
     const candidate = agentRowSchema.safeParse(row);
     if (!candidate.success) continue;
     const file = candidate.data.path;
     if (!passQuery(query, [file])) continue;
+    const name = file.slice('agents/'.length, -'.agent.md'.length);
     listings.push({
       item: {
         id: marketIdentity(['copilot', copilotCollection, file]),
         kind: 'agent',
-        name: file.slice('agents/'.length, -'.agent.md'.length),
+        category: marketCategory(name, null),
+        name,
         description: null,
         source: 'copilot',
         origin: copilotCollection,
@@ -252,10 +308,10 @@ async function browseAgents(query: string, cursor: string | null) {
       },
     });
   }
-  const next = offset + 30;
-  return result(
-    listings.slice(offset, next),
-    next < listings.length ? String(next) : null,
+  return pageListings(
+    inCategory(listings, category),
+    cursor,
+    parsed.data.length < 1000,
   );
 }
 
@@ -305,13 +361,15 @@ async function readPlugins(source: PluginSource, query: string) {
       if (!plugin.success) return [];
       const { name, description, version } = plugin.data;
       if (!passQuery(query, [name, description ?? ''])) return [];
+      const summary = label(description ?? '', '', 2048) || null;
       return [
         {
           item: {
             id: marketIdentity([source, repository, name]),
             kind: 'plugin',
+            category: marketCategory(name, summary),
             name,
-            description: label(description ?? '', '', 2048) || null,
+            description: summary,
             source,
             origin: repository,
             url: pluginUrl(source, plugin.data.source, plugin.data.repository),
@@ -322,12 +380,17 @@ async function readPlugins(source: PluginSource, query: string) {
         },
       ];
     });
-  return { state: 'ready', listings } as const;
+  return {
+    state: 'ready',
+    listings,
+    complete: parsed.data.plugins.length <= 500,
+  } as const;
 }
 
 async function browsePlugins(
   query: string,
   cursor: string | null,
+  category: Category,
 ): Promise<SourceResult> {
   const [codex, copilot] = await Promise.all([
     readPlugins('codex', query),
@@ -335,43 +398,52 @@ async function browsePlugins(
   ]);
   if (codex.state !== 'ready' && copilot.state !== 'ready')
     return failed(codex.state);
-  const offset = cursor && /^\d{1,4}$/u.test(cursor) ? Number(cursor) : 0;
   const listings = [...codex.listings, ...copilot.listings].sort((a, b) =>
     a.item.name.localeCompare(b.item.name),
   );
-  const next = offset + 30;
+  const ready = codex.state === 'ready' && copilot.state === 'ready';
   return {
-    ...result(
-      listings.slice(offset, next),
-      next < listings.length ? String(next) : null,
+    ...pageListings(
+      inCategory(listings, category),
+      cursor,
+      ready && codex.complete && copilot.complete,
     ),
-    state:
-      codex.state === 'ready' && copilot.state === 'ready'
-        ? 'ready'
-        : 'partial',
+    state: ready ? 'ready' : 'partial',
   };
 }
 
-export function browseMarketplace({ kind, query, cursor }: MarketBrowse) {
-  if (kind === 'all') return browseAll(query);
-  if (kind === 'skill') return searchSkills(query);
-  if (kind === 'mcp') return browseRegistry(query, cursor);
-  if (kind === 'agent') return browseAgents(query, cursor);
-  return browsePlugins(query, cursor);
+export function browseMarketplace({
+  kind,
+  query,
+  cursor,
+  category,
+}: MarketBrowse) {
+  if (kind === 'all') return browseAll(query, category);
+  if (kind === 'skill') return searchSkills(query, category);
+  if (kind === 'mcp') return browseRegistry(query, cursor, category);
+  if (kind === 'agent') return browseAgents(query, cursor, category);
+  return browsePlugins(query, cursor, category);
 }
 
-async function browseAll(query: string): Promise<SourceResult> {
+async function browseAll(
+  query: string,
+  category: Category,
+): Promise<SourceResult> {
   const responses = await Promise.all([
-    searchSkills(query),
-    browseRegistry(query, null),
-    browseAgents(query, null),
-    browsePlugins(query, null),
+    searchSkills(query, category),
+    browseRegistry(query, null, category),
+    browseAgents(query, null, category),
+    browsePlugins(query, null, category),
   ]);
   const listings = responses.flatMap(({ listings }) => listings.slice(0, 6));
   if (responses.every(({ state }) => state === 'ready'))
     return result(listings);
   return {
     ...result(listings),
-    state: listings.length ? 'partial' : 'unavailable',
+    state: responses.some(
+      ({ state }) => state === 'ready' || state === 'partial',
+    )
+      ? 'partial'
+      : 'unavailable',
   };
 }

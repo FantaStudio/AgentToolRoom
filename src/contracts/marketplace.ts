@@ -4,11 +4,23 @@ import { skillIdSchema, skillWebSourceSchema } from './skill-management';
 
 const text = z.string().check(z.minLength(1), z.maxLength(256));
 export const marketKindSchema = z.enum(['skill', 'mcp', 'agent', 'plugin']);
+const marketCategorySchema = z.enum([
+  'development',
+  'data',
+  'design',
+  'testing',
+  'automation',
+  'documentation',
+  'ai',
+  'productivity',
+  'uncategorized',
+]);
 const cursorSchema = z.string().check(z.minLength(1), z.maxLength(1024));
 
 const marketItemSchema = z.strictObject({
   id: skillIdSchema,
   kind: marketKindSchema,
+  category: marketCategorySchema,
   name: text,
   description: z.nullable(z.string().check(z.maxLength(2048))),
   source: z.enum(['skills', 'registry', 'copilot', 'codex', 'github']),
@@ -33,6 +45,7 @@ const marketPackageSchema = z.extend(marketItemSchema, {
 
 const marketBrowseSchema = z.strictObject({
   kind: z.enum(['all', ...marketKindSchema.options]),
+  category: z.enum(['all', ...marketCategorySchema.options]),
   query: z.string().check(z.trim(), z.maxLength(128)),
   cursor: z.nullable(cursorSchema),
 });
@@ -52,6 +65,7 @@ export const marketBrowseResultSchema = z.strictObject({
   state: z.enum(['ready', 'partial', 'unavailable', 'rate-limited']),
   items: z.array(marketItemSchema).check(z.maxLength(120)),
   cursor: z.nullable(cursorSchema),
+  total: z.nullable(z.int().check(z.nonnegative())),
 });
 export const marketResolveResultSchema = z.strictObject({
   state: z.enum([
@@ -112,6 +126,7 @@ export const marketPlanArguments = z.tuple([
 export const marketIdArguments = z.tuple([skillIdSchema]);
 
 export type MarketKind = z.infer<typeof marketKindSchema>;
+export type MarketCategory = z.infer<typeof marketCategorySchema>;
 export type MarketItem = z.infer<typeof marketItemSchema>;
 export type MarketPackage = z.infer<typeof marketPackageSchema>;
 export type MarketBrowse = z.infer<typeof marketBrowseSchema>;

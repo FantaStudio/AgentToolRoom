@@ -9,8 +9,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '../../../shared/ui/shadcn';
-import styles from './InventoryPage.module.css';
+} from '../shadcn';
+import styles from './CatalogueFilters.module.css';
 
 type Choice<Id extends string> = Readonly<{ id: Id; label: string }>;
 
@@ -25,7 +25,7 @@ type Props<Id extends string> = Readonly<{
   onSelect: (value: Id) => void;
 }>;
 
-export function CatalogueMenu<Id extends string>({
+export function CatalogueFilterMenu<Id extends string>({
   name,
   selected,
   options,

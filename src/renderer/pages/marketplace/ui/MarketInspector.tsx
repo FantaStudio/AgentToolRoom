@@ -18,7 +18,7 @@ import {
   resolutionMessages,
 } from '../model/marketplaceView';
 import { MarketInstallForm } from './MarketInstallForm';
-import { MarketKindLabel } from './MarketKindLabel';
+import { CatalogueKindBadge } from '../../../shared/ui/catalogue';
 import styles from './MarketplacePage.module.css';
 
 export type MarketSelection = { reference: MarketReference };
@@ -73,7 +73,7 @@ function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
   return (
     <>
       <div className={styles.packageMeta}>
-        <MarketKindLabel kind={view.kind} />
+        <CatalogueKindBadge kind={view.kind} />
         <span>{marketSourceLabels[view.source]}</span>
       </div>
       <h3 className={styles.packageName}>{view.name}</h3>

@@ -220,6 +220,7 @@ it('does not create a project MCP config that would shadow Copilot CLI definitio
           id: 'd'.repeat(64),
           kind: 'mcp',
           name: 'Docs',
+          category: 'documentation',
           description: null,
           source: 'registry',
           origin: 'example/docs',

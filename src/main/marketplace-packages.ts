@@ -4,6 +4,7 @@ import * as z from 'zod/mini';
 import { providerIds } from '../contracts/catalogue';
 import type { ProviderId } from '../contracts/catalogue';
 import type { MarketItem, MarketPackage } from '../contracts/marketplace';
+import { marketCategory } from './marketplace-categories';
 import {
   gitSkillSourceFields,
   repositorySchema,
@@ -192,6 +193,7 @@ function repositoryItem(
       file,
     ]),
     kind: asset.kind,
+    category: marketCategory(title, description),
     name: title,
     description,
     source,

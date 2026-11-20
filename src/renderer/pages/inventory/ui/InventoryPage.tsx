@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
 import type { CatalogueFileRef } from '../../../../contracts/catalogue';
 import {
@@ -22,11 +22,11 @@ import { useCatalogue } from '../model/useCatalogue';
 import { useCatalogueGuide } from '../model/useCatalogueGuide';
 import { CatalogueFilters } from './CatalogueFilters';
 import { CatalogueResults } from './CatalogueResults';
-import { CatalogueToolbar } from './CatalogueToolbar';
 import { EntryDetails } from './EntryDetails';
 import { FirstRunGuide } from './FirstRunGuide';
 import styles from './InventoryPage.module.css';
 import { LibraryHeading } from './LibraryHeading';
+import { LibraryToolbar } from './LibraryToolbar';
 import { SkillControls } from './SkillControls';
 import { SkillOperations } from './SkillOperations';
 import { SourcesSheet } from './SourcesSheet';
@@ -96,24 +96,6 @@ export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
         )
       : undefined;
 
-  useEffect(() => {
-    if (!active) return;
-    function focusSearch(event: KeyboardEvent) {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLowerCase() === 'f' &&
-        !document.querySelector('[role="dialog"][data-state="open"]')
-      ) {
-        event.preventDefault();
-        search.current?.focus();
-      }
-    }
-    window.addEventListener('keydown', focusSearch);
-    return () => {
-      window.removeEventListener('keydown', focusSearch);
-    };
-  }, [active]);
-
   function changeQuery(value: string) {
     setQuery(value);
     content.current?.scrollTo({ top: 0 });
@@ -170,7 +152,8 @@ export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
 
   return (
     <div className={styles.shell}>
-      <CatalogueToolbar
+      <LibraryToolbar
+        active={active}
         query={query}
         search={search}
         onQueryChange={changeQuery}

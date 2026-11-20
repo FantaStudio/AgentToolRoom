@@ -6,6 +6,7 @@ import {
 import {
   skillAutoChannels,
   skillAutoListSchema,
+  skillAutoOverviewSchema,
   skillAutoStatusSchema,
 } from '../contracts/skill-auto';
 import {
@@ -20,6 +21,10 @@ import {
   catalogueGuideSchema,
 } from '../contracts/app-info';
 import type { ToolroomApi } from '../contracts/app-info';
+import {
+  launchAtLoginChannels,
+  launchAtLoginSchema,
+} from '../contracts/launch-at-login';
 import {
   marketplaceChannels,
   marketBrowseResultSchema,
@@ -39,6 +44,19 @@ const toolroom: ToolroomApi = {
   async getAppInfo() {
     const response: unknown = await ipcRenderer.invoke(appInfoChannel);
     return appInfoSchema.parse(response);
+  },
+  async getLaunchAtLogin() {
+    const response: unknown = await ipcRenderer.invoke(
+      launchAtLoginChannels.read,
+    );
+    return launchAtLoginSchema.parse(response);
+  },
+  async setLaunchAtLogin(enabled) {
+    const response: unknown = await ipcRenderer.invoke(
+      launchAtLoginChannels.set,
+      enabled,
+    );
+    return launchAtLoginSchema.parse(response);
   },
   async getCatalogue() {
     const response: unknown = await ipcRenderer.invoke(catalogueChannels.read);
@@ -126,6 +144,21 @@ const toolroom: ToolroomApi = {
     ipcRenderer.on(skillAutoChannels.changed, notify);
     return () => {
       ipcRenderer.removeListener(skillAutoChannels.changed, notify);
+    };
+  },
+  async getSkillAutoOverview() {
+    const response: unknown = await ipcRenderer.invoke(
+      skillAutoChannels.overview,
+    );
+    return skillAutoOverviewSchema.parse(response);
+  },
+  onSkillAutoOverviewChanged(listener) {
+    const notify = () => {
+      listener();
+    };
+    ipcRenderer.on(skillAutoChannels.overviewChanged, notify);
+    return () => {
+      ipcRenderer.removeListener(skillAutoChannels.overviewChanged, notify);
     };
   },
   async copySkill(reference, target) {

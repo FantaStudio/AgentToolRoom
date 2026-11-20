@@ -1,0 +1,203 @@
+.count {
+  display: block;
+  min-block-size: 18px;
+  margin-block: 10px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 570;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 294px), 1fr));
+  align-content: start;
+  gap: 13px;
+  min-block-size: 350px;
+}
+
+.card[data-slot='card'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+  min-block-size: 156px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  box-shadow: none;
+  transition: border-color 120ms ease;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--kind-ink);
+}
+
+.card:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.cardContent[data-slot='card-content'] {
+  flex: 1;
+  padding: 12px 15px 10px;
+}
+
+.cardTop,
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardTop > svg {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--muted-foreground);
+}
+
+.card[data-kind='skill'],
+.kindLabel[data-kind='skill'] {
+  --kind-surface: #efeafb;
+  --kind-ink: #52368a;
+}
+
+.card[data-kind='mcp'],
+.kindLabel[data-kind='mcp'] {
+  --kind-surface: #e4f0fa;
+  --kind-ink: #234f79;
+}
+
+.card[data-kind='agent'],
+.kindLabel[data-kind='agent'] {
+  --kind-surface: #e9f0d9;
+  --kind-ink: #395721;
+}
+
+.kindLabel[data-slot='badge'] {
+  block-size: 25px;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--kind-surface);
+  color: var(--kind-ink);
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.cardTitle {
+  margin-block: 7px 4px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.024em;
+  overflow-wrap: anywhere;
+}
+
+.cardTitle button {
+  text-align: start;
+}
+
+.cardTitle button:focus-visible {
+  outline: none;
+}
+
+.cardTitle button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cardDescription {
+  display: -webkit-box;
+  min-block-size: 2.75em;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.375;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cardFoot {
+  min-block-size: 35px;
+  padding: 6px 15px;
+  background: color-mix(in srgb, var(--kind-surface) 52%, var(--card));
+  color: var(--kind-ink);
+  font-size: 12px;
+  font-weight: 610;
+}
+
+.cardFoot span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.cardFoot time {
+  flex: none;
+}
+
+.placeholder {
+  min-block-size: 156px;
+  border-radius: 15px;
+}
+
+.empty {
+  display: grid;
+  grid-column: 1 / -1;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-block-size: 210px;
+  padding: 16px;
+  color: var(--muted-foreground);
+  text-align: center;
+  font-size: 13px;
+}
+
+.empty p {
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 680;
+}
+
+.empty svg {
+  inline-size: 25px;
+  block-size: 25px;
+}
+
+.cardFoot svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.cardFoot time {
+  font-variant-numeric: tabular-nums;
+}
+
+.card[data-kind='plugin'],
+.kindLabel[data-kind='plugin'] {
+  --kind-surface: #f3ebdc;
+  --kind-ink: #6b4e2b;
+}
+
+@media (max-width: 660px) {
+  .card[data-slot='card'],
+  .placeholder {
+    min-block-size: 143px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card[data-slot='card'] {
+    transition: none;
+  }
+}

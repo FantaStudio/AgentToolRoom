@@ -18,7 +18,7 @@ import {
 } from '../../../shared/ui/shadcn';
 import { skillRemoval } from '../model/skillRemoval';
 import type { SkillRemoval } from '../model/skillRemoval';
-import { EntryKindLabel } from './EntryKindIcon';
+import { CatalogueKindBadge } from '../../../shared/ui/catalogue';
 import { EntrySource } from './EntrySource';
 import styles from './InventoryPage.module.css';
 import { formattedDate, originLabel } from './labels';
@@ -183,7 +183,7 @@ export function EntryDetails({
       >
         <SheetHeader className={styles.inspectorHeading}>
           <div className={styles.inspectorKind}>
-            {entry && <EntryKindLabel kind={entry.kind} />}
+            {entry && <CatalogueKindBadge kind={entry.kind} />}
           </div>
           <SheetTitle ref={heading} tabIndex={-1}>
             {entry?.name ?? 'Запись не найдена'}

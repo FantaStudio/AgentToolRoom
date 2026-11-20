@@ -4,30 +4,39 @@ import type {
   SkillAutoRun,
   SkillAutoStatus,
 } from '../../../../contracts/skill-auto';
+import {
+  SkillAutoProgress,
+  skillAutoOutcomeLabels,
+  useSkillAutoOverview,
+} from '../../../features/skill-auto-updates';
 import { getSkillAutoUpdate, setSkillAutoUpdate } from '../../../shared/api';
 import { Switch } from '../../../shared/ui/shadcn';
 import styles from './InventoryPage.module.css';
 import { formattedDate } from './labels';
 
-const statusText: Record<SkillAutoRun['state'], string> = {
-  current: 'Новых версий нет',
-  updated: 'Автообновление выполнено',
-  skipped: 'Папки пропущены. Проверьте локальные файлы',
-  partial: 'Обновлены доступные папки. Некоторые пропущены',
-  unavailable: 'Не удалось получить обновление. Попробуем позже',
-};
 const loadError = 'Не удалось загрузить настройку автообновления.';
 export const autoUpdateScope =
   'Для установок, связанных копий и одноимённых скиллов с теми же файлами.';
 
 export function SkillAutoOutcome({
   lastRun,
-}: Readonly<{ lastRun: SkillAutoRun | null }>) {
+  nextCheckAt,
+}: Readonly<{ lastRun: SkillAutoRun | null; nextCheckAt: string | null }>) {
   if (!lastRun) return <span>Ожидает проверки</span>;
   return (
     <>
-      <span>{statusText[lastRun.state]}</span>
+      <span>{skillAutoOutcomeLabels[lastRun.state]}</span>
       <time dateTime={lastRun.at}>{formattedDate(lastRun.at)}</time>
+      <span>
+        {nextCheckAt ? (
+          <>
+            Следующая проверка{' '}
+            <time dateTime={nextCheckAt}>{formattedDate(nextCheckAt)}</time>
+          </>
+        ) : (
+          'Следующая проверка в очереди'
+        )}
+      </span>
     </>
   );
 }
@@ -36,6 +45,7 @@ export function SkillAutoUpdate({
   reference,
   eligible,
 }: Readonly<{ reference: CatalogueFileRef; eligible: boolean }>) {
+  const activity = useSkillAutoOverview()?.activity;
   const descriptionId = useId();
   const [status, setStatus] = useState<SkillAutoStatus>(null);
   const [saving, setSaving] = useState(false);
@@ -120,9 +130,20 @@ export function SkillAutoUpdate({
       {enabled && (
         <div className={styles.skillAutoResult} aria-live="polite">
           <span>Связанные папки ({locations})</span>
-          <SkillAutoOutcome lastRun={lastRun} />
+          <SkillAutoOutcome
+            lastRun={lastRun}
+            nextCheckAt={status.nextCheckAt}
+          />
         </div>
       )}
+      <SkillAutoProgress
+        activity={
+          activity?.source === status.source &&
+          activity.stage.phase !== 'finished'
+            ? activity
+            : null
+        }
+      />
       {error && (
         <p className={styles.sourceError} role="alert">
           {error}

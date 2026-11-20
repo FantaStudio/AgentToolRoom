@@ -8,15 +8,17 @@ import {
 import type { ReactNode } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
-import { Card, CardContent } from '../../../shared/ui/shadcn';
+import {
+  CatalogueCard,
+  catalogueKindLabel,
+} from '../../../shared/ui/catalogue';
 import { skillOrigin } from '../model/catalogueView';
-import { EditorIcon, EntryKindLabel } from './EntryKindIcon';
+import { EditorIcon } from './EditorIcon';
 import styles from './InventoryPage.module.css';
 import {
   compactDate,
   editorLabels,
   formattedDate,
-  kindLabels,
   originLabel,
 } from './labels';
 
@@ -78,10 +80,10 @@ export function EntryCard({
   else if (origin === 'own') skillLabel = 'Свой';
 
   return (
-    <Card className={styles.card} data-kind={entry.kind}>
-      <CardContent className={styles.cardContent}>
-        <div className={styles.cardTop}>
-          <EntryKindLabel kind={entry.kind} />
+    <CatalogueCard
+      kind={entry.kind}
+      aside={
+        <>
           {skillLabel && (
             <span
               id={`skill-status-${entry.id}`}
@@ -93,35 +95,33 @@ export function EntryCard({
             </span>
           )}
           <ArrowUpRight aria-hidden="true" />
-        </div>
-        <h2 className={styles.cardTitle}>
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={`${entry.name}, ${kindLabels[entry.kind]}, ${scope}`}
-            aria-describedby={
-              skillLabel ? `skill-status-${entry.id}` : undefined
-            }
-            onClick={(event) => {
-              onInspect(entry.id, event.currentTarget);
-            }}
-          >
-            {entry.name}
-          </button>
-        </h2>
-        <p className={styles.cardDescription}>
-          {entry.description ?? 'Описание не указано'}
-        </p>
-      </CardContent>
-      <div className={styles.cardFoot}>
-        <span>{cardScope(entry)}</span>
-        <time
-          dateTime={entry.modifiedAt}
-          aria-label={`${dateLabel} ${formattedDate(entry.modifiedAt)}`}
+        </>
+      }
+      title={
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`${entry.name}, ${catalogueKindLabel(entry.kind)}, ${scope}`}
+          aria-describedby={skillLabel ? `skill-status-${entry.id}` : undefined}
+          onClick={(event) => {
+            onInspect(entry.id, event.currentTarget);
+          }}
         >
-          {compactDate(entry.modifiedAt)}
-        </time>
-      </div>
-    </Card>
+          {entry.name}
+        </button>
+      }
+      description={entry.description ?? 'Описание не указано'}
+      footer={
+        <>
+          <span>{cardScope(entry)}</span>
+          <time
+            dateTime={entry.modifiedAt}
+            aria-label={`${dateLabel} ${formattedDate(entry.modifiedAt)}`}
+          >
+            {compactDate(entry.modifiedAt)}
+          </time>
+        </>
+      }
+    />
   );
 }

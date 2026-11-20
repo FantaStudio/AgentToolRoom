@@ -1,5 +1,6 @@
 import type {
   MarketBrowse,
+  MarketBrowseResult,
   MarketInstallResult,
   MarketItem,
   MarketPlanResult,
@@ -7,15 +8,58 @@ import type {
 } from '../../../../contracts/marketplace';
 
 export const marketFilters: ReadonlyArray<{
-  value: MarketBrowse['kind'];
+  id: MarketBrowse['kind'];
   label: string;
 }> = [
-  { value: 'all', label: 'Все' },
-  { value: 'skill', label: 'Скиллы' },
-  { value: 'mcp', label: 'MCP' },
-  { value: 'agent', label: 'Агенты' },
-  { value: 'plugin', label: 'Плагины' },
+  { id: 'all', label: 'Все' },
+  { id: 'skill', label: 'Скиллы' },
+  { id: 'mcp', label: 'MCP' },
+  { id: 'agent', label: 'Агенты' },
+  { id: 'plugin', label: 'Плагины' },
 ];
+
+export const marketCategories = [
+  { id: 'all', label: 'Все категории' },
+  { id: 'development', label: 'Программирование' },
+  { id: 'data', label: 'Работа с данными' },
+  { id: 'design', label: 'Инфографика и дизайн' },
+  { id: 'testing', label: 'Тестирование' },
+  { id: 'automation', label: 'DevOps и автоматизация' },
+  { id: 'documentation', label: 'Документы и тексты' },
+  { id: 'ai', label: 'ИИ и агенты' },
+  { id: 'productivity', label: 'Продуктивность' },
+  { id: 'uncategorized', label: 'Без категории' },
+] as const satisfies ReadonlyArray<{
+  id: MarketBrowse['category'];
+  label: string;
+}>;
+
+export function marketCategoryLabel(category: MarketItem['category']) {
+  return (
+    marketCategories.find(({ id }) => id === category)?.label ?? 'Без категории'
+  );
+}
+
+const numberFormat = new Intl.NumberFormat('ru-RU');
+const plural = new Intl.PluralRules('ru-RU');
+const resultNouns: Record<Intl.LDMLPluralRule, string> = {
+  zero: 'пакетов',
+  one: 'пакет',
+  two: 'пакета',
+  few: 'пакета',
+  many: 'пакетов',
+  other: 'пакета',
+};
+
+export function marketCount({ items, total }: MarketBrowseResult) {
+  const count = items.length;
+  const shown = numberFormat.format(count);
+  if (total !== null && count < total) {
+    const noun = plural.select(total) === 'one' ? 'пакета' : 'пакетов';
+    return `Показано ${shown} из ${numberFormat.format(total)} ${noun}`;
+  }
+  return `${total === count ? 'Найдено' : 'Загружено'} ${shown} ${resultNouns[plural.select(count)]}`;
+}
 
 export const marketSourceLabels: Record<MarketItem['source'], string> = {
   skills: 'skills.sh',

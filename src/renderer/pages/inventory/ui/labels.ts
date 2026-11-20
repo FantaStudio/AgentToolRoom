@@ -3,7 +3,6 @@ import type {
   CatalogueIssue,
   CatalogueOrigin,
   EditorId,
-  EntryKind,
 } from '../../../../contracts/catalogue';
 import type { EditorScope } from '../model/catalogueView';
 
@@ -27,12 +26,6 @@ export function originLabel({ provider, editor }: CatalogueOrigin) {
 export const scopeLabels: Record<EditorScope, string> = {
   all: 'Все редакторы',
   ...editorLabels,
-};
-
-export const kindLabels: Record<EntryKind, string> = {
-  skill: 'Скилл',
-  mcp: 'MCP',
-  agent: 'Агент',
 };
 
 export const issueLabels: Record<CatalogueIssue['reason'], string> = {

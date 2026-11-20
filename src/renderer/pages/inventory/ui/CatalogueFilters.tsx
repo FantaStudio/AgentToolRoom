@@ -1,6 +1,10 @@
 import { ArrowDownUp, CircleArrowUp, LayoutGrid, Puzzle } from 'lucide-react';
 import type { RefObject } from 'react';
-import { TabsList, TabsTrigger } from '../../../shared/ui/shadcn';
+import {
+  CatalogueFilterBar,
+  CatalogueFilterMenu,
+  CatalogueKindIcon,
+} from '../../../shared/ui/catalogue';
 import {
   editorScopes,
   kindFilters,
@@ -13,9 +17,7 @@ import type {
   KindFilter,
   ProviderScope,
 } from '../model/catalogueView';
-import { CatalogueMenu } from './CatalogueMenu';
-import { EditorIcon, EntryKindIcon } from './EntryKindIcon';
-import styles from './InventoryPage.module.css';
+import { EditorIcon } from './EditorIcon';
 import { scopeLabels } from './labels';
 
 const editorOptions = editorScopes.map((id) => ({
@@ -31,8 +33,14 @@ const providers = [
 function CatalogueTabIcon({ id }: Readonly<{ id: KindFilter }>) {
   if (id === 'all') return <LayoutGrid aria-hidden="true" />;
   if (id === 'updates') return <CircleArrowUp aria-hidden="true" />;
-  return <EntryKindIcon kind={id} />;
+  return <CatalogueKindIcon kind={id} />;
 }
+
+const typeOptions = kindFilters.map(({ id, label }) => ({
+  id,
+  label,
+  icon: <CatalogueTabIcon id={id} />,
+}));
 
 type Props = Readonly<{
   scope: EditorScope;
@@ -58,41 +66,31 @@ export function CatalogueFilters({
   onSortChange,
 }: Props) {
   return (
-    <div className={styles.filters}>
-      <TabsList className={styles.kindTabs} aria-label="Раздел каталога">
-        {kindFilters.map(({ id, label }) => (
-          <TabsTrigger key={id} value={id}>
-            <CatalogueTabIcon id={id} />
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      <div className={styles.selectorGroup}>
-        <CatalogueMenu
-          name="Редактор"
-          selected={scope}
-          options={editorOptions}
-          icon={<EditorIcon scope={scope} />}
-          onSelect={onScopeChange}
-          control={editorControl}
-          open={editorOpen}
-          onOpenChange={onEditorOpenChange}
-        />
-        <CatalogueMenu
-          name="Провайдер"
-          selected={provider}
-          options={providers}
-          icon={<Puzzle aria-hidden="true" />}
-          onSelect={onProviderChange}
-        />
-        <CatalogueMenu
-          name="Сортировка"
-          selected={sort}
-          options={sortOptions}
-          icon={<ArrowDownUp aria-hidden="true" />}
-          onSelect={onSortChange}
-        />
-      </div>
-    </div>
+    <CatalogueFilterBar label="Раздел каталога" options={typeOptions}>
+      <CatalogueFilterMenu
+        name="Редактор"
+        selected={scope}
+        options={editorOptions}
+        icon={<EditorIcon scope={scope} />}
+        onSelect={onScopeChange}
+        control={editorControl}
+        open={editorOpen}
+        onOpenChange={onEditorOpenChange}
+      />
+      <CatalogueFilterMenu
+        name="Провайдер"
+        selected={provider}
+        options={providers}
+        icon={<Puzzle aria-hidden="true" />}
+        onSelect={onProviderChange}
+      />
+      <CatalogueFilterMenu
+        name="Сортировка"
+        selected={sort}
+        options={sortOptions}
+        icon={<ArrowDownUp aria-hidden="true" />}
+        onSelect={onSortChange}
+      />
+    </CatalogueFilterBar>
   );
 }

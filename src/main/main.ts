@@ -26,6 +26,10 @@ import {
   catalogueGuideChannels,
 } from '../contracts/app-info';
 import {
+  launchAtLoginChannels,
+  setLaunchAtLoginArguments,
+} from '../contracts/launch-at-login';
+import {
   catalogueArguments,
   catalogueChannels,
   chooseSourceArguments,
@@ -36,6 +40,7 @@ import {
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
+import { readLaunchAtLogin, setLaunchAtLogin } from './launch-at-login';
 import { registerMarketplaceIpc } from './marketplace-ipc';
 import { MarketplaceService } from './marketplace-service';
 import { SkillActions } from './skill-actions';
@@ -131,12 +136,18 @@ function registerIpc(origin: string) {
     if (contents && !contents.isDestroyed())
       contents.send(skillAutoChannels.changed);
   }
+  function notifySkillAutoOverviewChanged() {
+    const contents = mainWindow?.webContents;
+    if (contents && !contents.isDestroyed())
+      contents.send(skillAutoChannels.overviewChanged);
+  }
   const automation = new SkillAutoUpdates(
     catalogue,
     files,
     new SkillAutoStore(path.join(userData, 'skill-auto-update.json')),
     home,
     notifyCatalogueChanged,
+    notifySkillAutoOverviewChanged,
   );
   const marketplace = new MarketplaceService(
     catalogue,
@@ -211,6 +222,16 @@ function registerIpc(origin: string) {
     authorize(event);
     appInfoArguments.parse(args);
     return appInfoSchema.parse({ version: app.getVersion() });
+  });
+  ipcMain.handle(launchAtLoginChannels.read, (event, ...args: unknown[]) => {
+    authorize(event);
+    appInfoArguments.parse(args);
+    return readLaunchAtLogin();
+  });
+  ipcMain.handle(launchAtLoginChannels.set, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [enabled] = setLaunchAtLoginArguments.parse(args);
+    return setLaunchAtLogin(enabled);
   });
   ipcMain.handle(
     catalogueGuideChannels.read,
@@ -296,6 +317,11 @@ function registerIpc(origin: string) {
     authorize(event);
     const [action] = setSkillAutoUpdateArguments.parse(args);
     return automation.set(action);
+  });
+  ipcMain.handle(skillAutoChannels.overview, (event, ...args: unknown[]) => {
+    authorize(event);
+    catalogueArguments.parse(args);
+    return automation.overview();
   });
   ipcMain.handle(skillChannels.mark, (event, ...args: unknown[]) => {
     authorize(event);

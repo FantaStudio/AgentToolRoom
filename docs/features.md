@@ -40,8 +40,10 @@ manage skills from their cards.
 ## Find and install public packages
 
 - Open **Маркетплейс** from the top tabs. Search across packages or narrow
-  the results to skills, MCP servers, agents or plugins. Return to
-  **Библиотека** to manage local tools without losing its active filters.
+  the results by type and category. The search row, type tabs and cards
+  use the library's controls. The result count shows how many packages are
+  loaded, or the complete total from sources that expose one. Return to
+  **Библиотека** to manage local tools with its active filters intact.
 - Find skills through the Skills CLI index. Use **Добавить по ссылке** to
   import a skill or supported agent definition from public GitHub, including
   a choice of packages when a repository contains several.
@@ -77,9 +79,12 @@ manage skills from their cards.
   enabled and once a day while running. It backs up replaced folders and
   skips folders whose files differ from the recorded upstream version.
 - Open **Автообновления** in the library header to manage all skill
-  subscriptions. Search by skill or repository, filter to enabled subscriptions,
-  and use the switches to turn updates on or off. A subscription stays visible
-  when its installations are unavailable.
+  subscriptions. The button counts enabled sources. Search by skill or
+  repository, see the latest result and next check, or turn updates on or off.
+  A subscription stays visible when its installations are unavailable.
+- Follow the active skill at the bottom of either main tab while Toolroom
+  checks its version, downloads verified files and processes local folders.
+  The bar briefly shows the outcome and the manager keeps the latest result.
 - Use **Скопировать в провайдер** to copy a local skill and its resources to a
   provider's personal folder, an attached project or a compatible additional
   folder. Each copy has its own folder. The app reports name conflicts.
@@ -89,3 +94,11 @@ manage skills from their cards.
 - [Skill origins and update checks](tasks/skill-provenance.md)
 - [Manual updates, copying and removal](tasks/skill-actions.md)
 - [Automatic updates and subscription manager](tasks/skill-auto-update.md)
+
+## Start Toolroom at login
+
+- Open **Настройки** and turn on **Запускать при входе в систему** in the
+  installed app. Toolroom uses the registration held by the operating system.
+  Its scheduled skill checks start when the app opens after sign-in.
+
+[Launch-at-login requirements and acceptance](tasks/launch-at-login.md)

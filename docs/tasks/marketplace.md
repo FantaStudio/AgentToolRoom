@@ -6,6 +6,8 @@ Find publicly distributed tools in Agent Toolroom and install compatible
 ones into an explicit provider and location. Keep day-to-day management of
 the user's own tools, installed tools, sources and auto-updates in the
 library.
+Use the library's controls and card presentation so the two tabs feel like
+the same application. Support discovery by topic as well as type and name.
 
 ## Requirements
 
@@ -51,6 +53,20 @@ library.
   lifecycle code and host-managed authorization. Show a link to the
   appropriate host for native plugin installation when a Toolroom adapter
   cannot safely reproduce the plugin's lifecycle.
+- **R9** Use the same search row, primary action, type tabs, filter menu and
+  card treatment as the library. Put **Добавить по ссылке** alongside search.
+  Keep the top navigation as the visible section label. Search responds to
+  typing after a short pause and immediately on Enter. The shared find
+  shortcut focuses the search of the active tab.
+- **R10** Show a count above the result cards. Use an exact total when the
+  source exposes a complete matching set. For limited previews, cursor-based
+  pages or partial responses, show the number of unique results loaded. An
+  empty success, pending search and failed source have distinct UI states.
+- **R11** Show and filter by a shared subject category across package types.
+  Include **Программирование**, **Работа с данными**, **Инфографика и дизайн**,
+  **Тестирование**, **DevOps и автоматизация**, **Документы и тексты**,
+  **ИИ и агенты**, **Продуктивность** and **Без категории**. The category must
+  work with text search, type tabs and successive pages.
 
 ## Decisions and reasons
 
@@ -133,6 +149,19 @@ library.
   [OpenAI public plugin manifest](https://github.com/openai/plugins/blob/main/.agents/plugins/marketplace.json),
   [Awesome Copilot plugin manifest](https://github.com/github/awesome-copilot/blob/marketplace/.github/plugin/marketplace.json)
   and [VS Code plugin installation](https://code.visualstudio.com/docs/agent-customization/agent-plugins#install-a-specific-plugin).
+- Use the browse-by-subject pattern in [SkillsMP](https://skillsmp.com/categories)
+  and [MCP.so](https://mcp.so/categories), and the search-first discovery in
+  [skills.sh](https://skills.sh/). Keep the existing source adapters. Toolroom
+  assigns one category using the package name and public metadata. Unclear
+  items stay uncategorized. With no search text, the skills adapter uses a
+  discovery query for the chosen subject when available. A broader result is
+  available through regular keyword search or the source link.
+- Apply the category before paginating finite manifests. For the Official MCP
+  Registry, apply it to each fetched page and keep the continuation when a
+  page contains no matching entries. Its cursor covers the source search and
+  its metadata count covers one page. The **Все** tab is a selection from all
+  sources. Those scopes and skills search use the count of loaded matches.
+  [Official MCP Registry API](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/api/official-registry-api.md)
 
 ## Navigation decision
 
@@ -175,6 +204,17 @@ give the gallery and package list the available width.
 - **AC-06** covers R8. Open a Git-backed Codex plugin listing with bundled
   components. Show the original source and relevant host action, preserving
   the difference between a plugin and a standalone skill, server or agent.
+- **AC-07** covers R9. Compare both tabs in Electron at 400 px and a larger
+  window. Verify search, primary action, type tabs, filters and cards share
+  geometry and styles. Check typing, Enter and the find shortcut. Open and
+  close import and package details with the keyboard and pointer.
+- **AC-08** covers R10. Verify exact totals for finite sources, a loaded count
+  before and after fetching a registry page, duplicate IDs, an empty query
+  result and partial or unavailable responses. No false zero during loading.
+- **AC-09** covers R11. Find programming, data and infographic packages in
+  representative skill and MCP rows. Combine category, type and text, then
+  clear the category. Exercise a category whose first registry page has no
+  matches but the next page does. Verify unknown subjects are discoverable.
 
 ## Verification
 

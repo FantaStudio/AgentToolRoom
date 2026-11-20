@@ -9,14 +9,16 @@ const unavailable: MarketBrowseResult = {
   state: 'unavailable',
   items: [],
   cursor: null,
+  total: null,
 };
 
 export function useMarketplaceBrowse(
   kind: MarketBrowse['kind'],
+  category: MarketBrowse['category'],
   query: string,
   attempt: number,
 ) {
-  const key = JSON.stringify([kind, query, attempt]);
+  const key = JSON.stringify([kind, category, query, attempt]);
   const [state, setState] = useState<{
     key: string;
     result: MarketBrowseResult;
@@ -27,7 +29,7 @@ export function useMarketplaceBrowse(
 
   useEffect(() => {
     let current = true;
-    void browseMarketplace({ kind, query, cursor: null })
+    void browseMarketplace({ kind, category, query, cursor: null })
       .catch(() => unavailable)
       .then((response) => {
         if (current) setState({ key, result: response });
@@ -35,7 +37,7 @@ export function useMarketplaceBrowse(
     return () => {
       current = false;
     };
-  }, [key, kind, query]);
+  }, [key, kind, category, query]);
 
   async function more() {
     const cursor = result?.cursor;
@@ -43,7 +45,12 @@ export function useMarketplaceBrowse(
     setMoreError(null);
     setLoadingPage(key);
     try {
-      const response = await browseMarketplace({ kind, query, cursor });
+      const response = await browseMarketplace({
+        kind,
+        category,
+        query,
+        cursor,
+      });
       if (
         response.state === 'unavailable' ||
         response.state === 'rate-limited'

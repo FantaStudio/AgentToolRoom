@@ -5,6 +5,8 @@
 The user wants externally installed skills to update across the providers
 where they are available. The library needs one place to see and change these
 settings, similar to the Windows startup-app list.
+The user also wants to see the enabled count on the library button and
+follow an automatic run from a bottom activity bar, as with downloads in Steam.
 
 ## Requirements
 
@@ -25,6 +27,19 @@ settings, similar to the Windows startup-app list.
   direct it to the manager search when its focused row disappears.
 - **R6** Turning a group off cancels its pending download and waits for a write
   that has already started. Quitting Toolroom waits for an active replacement.
+- **R7** Show the number of enabled subscriptions in the **Автообновления**
+  button. Count each saved source once, including disconnected subscriptions.
+  Update the count after a saved change in either management view and read it
+  on launch. Distinguish zero from an unavailable count.
+- **R8** Keep a small activity bar at the bottom of both main tabs during an
+  automatic run. Show the active skill and its real phase. Checking has
+  indeterminate progress. Download and application count verified files and
+  processed folders, respectively. Show the outcome briefly after the run.
+  Provide access to active progress from the manager and the skill inspector.
+  Manual checks and updates retain their own feedback.
+- **R9** Show the next scheduled check for enabled subscriptions when known.
+  A due subscription shows that a check is pending. Keep the existing interval
+  and retry behavior. The schedule applies while the application runs.
 
 ## Decisions and reasons
 
@@ -39,6 +54,15 @@ settings, similar to the Windows startup-app list.
   remains manageable and can be turned off without access to that folder.
 - Use the existing catalogue inspector and settings sheet. The manager keeps
   the search, filter and close action visible while its result list scrolls.
+- The scheduler publishes progress after taking the file-operation lock. File
+  verification and folder processing belong to separate stages, so a completed
+  download can still lead to skipped folders. Toolroom keeps its own visual
+  style and takes the separation of progress and completion from
+  [Steam downloads](https://store.steampowered.com/oldnews/88497).
+- The current activity belongs to the app session. A result is visible for ten
+  seconds or until the next run. Saved per-source outcomes and schedules remain
+  in the manager. The separate [launch setting](launch-at-login.md) allows the
+  application to start the scheduler after sign-in.
 
 ## Acceptance scenarios
 
@@ -67,6 +91,17 @@ settings, similar to the Windows startup-app list.
   the same. Enabling from the older view rejects the stale choice. After a
   successful auto-update, the open inspector shows fresh metadata and can
   copy the current version.
+- **AC-07** covers R7. Start with zero. Turn auto-update on from a skill card
+  with several copies and see one enabled subscription. Restart, disconnect a
+  copy and see the same count. Disable it through the manager and see zero.
+- **AC-08** covers R8. Pause a fixture check and its file downloads at different
+  stages. See the active skill, verified-file progress and processed folders,
+  including completion after publication. Switch main tabs during the same run.
+  Check the outside bar and live status inside a manager at 400 px. Reproduce a
+  failed check and disable during download to verify their distinct outcomes.
+- **AC-09** covers R9. After a successful check see the next date in the manager.
+  An unavailable source schedules a check sooner and an overdue saved source
+  is picked up on launch. Local preference changes remain opt-in.
 
 ## Verification
 

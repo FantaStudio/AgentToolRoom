@@ -302,18 +302,33 @@ export async function readGitHubBlob(
   return bytes;
 }
 
-export function downloadSkillFiles(
+export async function downloadSkillFiles(
   repository: string,
   pinned: PinnedRepository,
   upstreamFile: string,
   signal = AbortSignal.timeout(30_000),
+  onProgress?: (completed: number, total: number) => void,
 ) {
-  return mapLimited(
-    packageFiles(pinned.tree, upstreamFile),
-    requestsAtOnce,
-    (asset) =>
-      downloadAsset(repository, pinned.commit, asset, upstreamFile, signal),
-  );
+  const assets = packageFiles(pinned.tree, upstreamFile);
+  let completed = 0;
+  let downloading = true;
+  if (assets.length) onProgress?.(completed, assets.length);
+  try {
+    return await mapLimited(assets, requestsAtOnce, async (asset) => {
+      const file = await downloadAsset(
+        repository,
+        pinned.commit,
+        asset,
+        upstreamFile,
+        signal,
+      );
+      if (downloading && !signal.aborted)
+        onProgress?.(++completed, assets.length);
+      return file;
+    });
+  } finally {
+    downloading = false;
+  }
 }
 
 export async function fetchSkillVersion(
@@ -322,10 +337,12 @@ export async function fetchSkillVersion(
     related = [],
     signal: cancel,
     verifyLocal = false,
+    onDownload,
   }: {
     related?: readonly SkillRevision[];
     signal?: AbortSignal;
     verifyLocal?: boolean;
+    onDownload?: (completed: number, total: number) => void;
   } = {},
 ): Promise<VersionResult> {
   const { repository, ref, path: upstreamFile } = revision;
@@ -353,6 +370,7 @@ export async function fetchSkillVersion(
       tip,
       upstreamFile,
       signal,
+      onDownload,
     );
     return { state: 'ready', commit: tip.commit, folderHash, files, baselines };
   } catch (error) {

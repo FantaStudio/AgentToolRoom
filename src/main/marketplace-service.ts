@@ -104,10 +104,10 @@ export class MarketplaceService {
   ) {}
 
   async browse(input: MarketBrowse): Promise<MarketBrowseResult> {
-    const { listings, state, cursor } = await browseMarketplace(input);
+    const { listings, state, cursor, total } = await browseMarketplace(input);
     for (const listing of listings)
       remember(this.listings, listing.item.id, listing, 450);
-    return { state, cursor, items: listings.map(({ item }) => item) };
+    return { state, cursor, total, items: listings.map(({ item }) => item) };
   }
 
   async resolve(reference: MarketReference): Promise<MarketResolveResult> {

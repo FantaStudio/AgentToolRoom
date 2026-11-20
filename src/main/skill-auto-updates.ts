@@ -3,7 +3,9 @@ import path from 'node:path';
 import type { CatalogueEntry, CatalogueFileRef } from '../contracts/catalogue';
 import type {
   SkillAutoAction,
+  SkillAutoActivity,
   SkillAutoItem,
+  SkillAutoOverview,
   SkillAutoRun,
   SkillAutoStatus,
 } from '../contracts/skill-auto';
@@ -36,6 +38,7 @@ import type { SkillVersion } from './skill-updates';
 const minute = 60_000;
 const interval = 24 * 60 * minute;
 const retryInterval = 60 * minute;
+const resultVisibilityMs = 10_000;
 
 function sourceKey({ repository, path: file, ref }: SkillRevision) {
   return hash(
@@ -68,6 +71,7 @@ type GroupRun = {
   state: SkillAutoRun['state'];
   records: Record<string, TrackedSkillFolder>;
 };
+type ReportStage = (stage: SkillAutoActivity['stage']) => void;
 
 function skillGroups(
   entries: CatalogueEntry[],
@@ -103,6 +107,10 @@ function groupStatus(state: SkillAutoState, source: string, locations: number) {
     enabled: !!setting,
     locations,
     lastRun: setting?.lastRun ?? null,
+    nextCheckAt:
+      setting && setting.nextCheck > Date.now()
+        ? new Date(setting.nextCheck).toISOString()
+        : null,
   };
 }
 
@@ -129,7 +137,9 @@ export class SkillAutoUpdates {
   private stopped = false;
   private active: { key: string; controller: AbortController } | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
+  private resultTimer: ReturnType<typeof setTimeout> | undefined;
   private pending: Promise<void> | undefined;
+  private activity: SkillAutoActivity | null = null;
 
   constructor(
     private readonly catalogue: Pick<
@@ -140,6 +150,7 @@ export class SkillAutoUpdates {
     private readonly store: SkillAutoStore,
     private readonly home: string,
     private readonly notifyCatalogueChanged?: () => void,
+    private readonly notifyOverviewChanged?: () => void,
   ) {}
 
   start() {
@@ -154,7 +165,16 @@ export class SkillAutoUpdates {
     this.stopped = true;
     this.active?.controller.abort();
     clearInterval(this.timer);
+    clearTimeout(this.resultTimer);
     return this.pending;
+  }
+
+  async overview(): Promise<SkillAutoOverview> {
+    const { subscriptions } = await this.store.read();
+    return {
+      enabledCount: Object.keys(subscriptions).length,
+      activity: this.activity,
+    };
   }
 
   async status(id: string): Promise<SkillAutoStatus> {
@@ -220,6 +240,7 @@ export class SkillAutoUpdates {
       return action.id ? this.status(action.id) : null;
     }
     await this.files.change(() => this.enable(action.reference, action.source));
+    this.notifyOverviewChanged?.();
     const status = await this.status(action.reference.id);
     void this.kick();
     return status;
@@ -310,6 +331,7 @@ export class SkillAutoUpdates {
         Object.entries(next.subscriptions).filter(([source]) => source !== key),
       );
     });
+    this.notifyOverviewChanged?.();
     if (this.active?.key === key) {
       this.active.controller.abort();
       await this.pending;
@@ -406,20 +428,61 @@ export class SkillAutoUpdates {
       .sort(([, left], [, right]) => left.nextCheck - right.nextCheck)
       .find(([, item]) => item.nextCheck <= Date.now());
     if (!next || this.stopped) return;
-    const [key] = next;
+    const [key, { name }] = next;
     const controller = new AbortController();
-    this.active = { key, controller };
+    const active = { key, controller };
+    this.active = active;
+    const { signal } = controller;
+    let outcome: SkillAutoRun['state'] = 'unavailable';
+    const report: ReportStage = (stage) => {
+      if (this.active === active && !signal.aborted)
+        this.publish({ source: key, name, stage });
+    };
     try {
-      await this.files.change(() => this.runGroup(key, controller.signal));
+      const result = await this.files.change(() => {
+        report({ phase: 'checking' });
+        return this.runGroup(key, signal, report);
+      });
+      outcome = result ?? outcome;
     } catch (error) {
-      if (!(error instanceof CatalogueFilesBusy) && !controller.signal.aborted)
+      if (!(error instanceof CatalogueFilesBusy) && !signal.aborted)
         await this.finish(key, { state: 'unavailable', records: {} });
     } finally {
       this.active = undefined;
+      if (
+        this.activity?.source === key &&
+        this.activity.stage.phase !== 'finished'
+      ) {
+        this.publish({
+          source: key,
+          name,
+          stage: {
+            phase: 'finished',
+            outcome: signal.aborted ? 'cancelled' : outcome,
+          },
+        });
+      }
     }
   }
 
-  private async runGroup(key: string, signal: AbortSignal) {
+  private publish(activity: SkillAutoActivity) {
+    if (this.stopped) return;
+    clearTimeout(this.resultTimer);
+    this.activity = activity;
+    this.notifyOverviewChanged?.();
+    if (activity.stage.phase !== 'finished') return;
+    this.resultTimer = setTimeout(() => {
+      this.activity = null;
+      this.notifyOverviewChanged?.();
+    }, resultVisibilityMs);
+    this.resultTimer.unref();
+  }
+
+  private async runGroup(
+    key: string,
+    signal: AbortSignal,
+    report: ReportStage,
+  ) {
     const [snapshot, state] = await Promise.all([
       this.catalogue.read(true),
       this.store.read(),
@@ -427,8 +490,15 @@ export class SkillAutoUpdates {
     if (!state.subscriptions[key] || signal.aborted) return;
     const targets = targetsFor(snapshot.entries, state, key);
     const ready = await this.prepare(targets, state);
-    const result = await this.updateGroup(key, targets.length, ready, signal);
+    const result = await this.updateGroup(
+      key,
+      targets.length,
+      ready,
+      signal,
+      report,
+    );
     await this.finish(key, result);
+    return result.state;
   }
 
   private async finish(key: string, result: GroupRun) {
@@ -451,6 +521,7 @@ export class SkillAutoUpdates {
     locations: number,
     ready: Prepared[],
     signal: AbortSignal,
+    report: ReportStage,
   ): Promise<GroupRun> {
     const records = Object.fromEntries(
       ready.map(({ entry, record }) => [entry.sourcePath, record]),
@@ -462,12 +533,17 @@ export class SkillAutoUpdates {
       related: rest.map(({ record }) => record.revision),
       signal,
       verifyLocal: true,
+      onDownload: (completed, total) => {
+        report({ phase: 'downloading', completed, total });
+      },
     });
     if (latest.state === 'current')
       return { state: summarize(0, locations - ready.length), records };
     if (latest.state !== 'ready') return { state: 'unavailable', records };
 
     const checksum = skillPackageFingerprint(latest.files);
+    let completed = 0;
+    report({ phase: 'applying', completed, total: ready.length });
     const applied = await mapLimited(ready, 1, async (target) => {
       try {
         const updated = await this.apply(key, target, latest, checksum, signal);
@@ -481,6 +557,12 @@ export class SkillAutoUpdates {
         return updated;
       } catch {
         return 'skipped';
+      } finally {
+        report({
+          phase: 'applying',
+          completed: ++completed,
+          total: ready.length,
+        });
       }
     });
     const updated = applied.filter((result) => result === 'updated').length;

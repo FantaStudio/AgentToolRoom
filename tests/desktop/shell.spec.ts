@@ -70,18 +70,21 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
           const query = searchParams.get('q') ?? '';
           if (query === 'offline')
             return Promise.resolve(new Response('', { status: 503 }));
+          const known = [
+            'release-helper',
+            'infographic-studio',
+            'typescript-development',
+          ];
           return Promise.resolve(
             Response.json({
-              skills: 'release-helper'.includes(query)
-                ? [
-                    {
-                      id: 'fixture/release-tools/release-helper',
-                      source: 'fixture/release-tools',
-                      skillId: 'release-helper',
-                      name: 'release-helper',
-                    },
-                  ]
-                : [],
+              skills: known
+                .filter((name) => name.includes(query))
+                .map((name) => ({
+                  id: `fixture/release-tools/${name}`,
+                  source: 'fixture/release-tools',
+                  skillId: name,
+                  name,
+                })),
             }),
           );
         }
@@ -93,7 +96,9 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
               : 'com.example/remote-auth',
             title: second ? 'Remote Fixture' : 'Remote with auth',
             version: '1.2.0',
-            description: 'Reads public documents.',
+            description: second
+              ? 'Queries SQL datasets.'
+              : 'Reads public documents.',
             remotes: [
               {
                 type: 'streamable-http',
@@ -106,7 +111,7 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
           };
           return Promise.resolve(
             Response.json({
-              servers: [{ server }],
+              servers: [{ server }, { server }],
               metadata: { nextCursor: second ? null : 'next-mcp' },
             }),
           );
@@ -142,6 +147,10 @@ async function mockMarketplace(desktop: ElectronApplication, log: string) {
           return Promise.resolve(
             Response.json([
               { type: 'file', path: 'agents/qa-companion.agent.md' },
+              ...Array.from({ length: 31 }, (_, index) => ({
+                type: 'file',
+                path: `agents/data-schema-${String(index).padStart(2, '0')}.agent.md`,
+              })),
             ]),
           );
         }
@@ -346,10 +355,9 @@ function evidenceTime(sheet: ReturnType<Page['getByRole']>, label: string) {
 }
 
 async function marketSearch(page: Page, query: string) {
-  await page
-    .getByRole('searchbox', { name: 'Поиск в маркетплейсе' })
-    .fill(query);
-  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  const search = page.getByRole('textbox', { name: 'Поиск в маркетплейсе' });
+  await search.fill(query);
+  await search.press('Enter');
 }
 
 async function chooseFieldOption(field: Locator, label: string) {
@@ -444,7 +452,7 @@ test('installs marketplace packages into confirmed providers and keeps library c
   await library.press('ArrowRight');
   await expect(market).toBeFocused();
   await expect(librarySearch).toBeHidden();
-  await page.getByRole('button', { name: 'Скиллы', exact: true }).click();
+  await page.getByRole('tab', { name: 'Скиллы', exact: true }).click();
   await marketSearch(page, 'release');
   const skillTrigger = page.getByRole('button', {
     name: 'Установить release-helper',
@@ -578,7 +586,7 @@ test('installs marketplace packages into confirmed providers and keeps library c
   ).toContain('test-guide');
   await panel.getByRole('button', { name: 'Закрыть' }).click();
 
-  await page.getByRole('button', { name: 'MCP', exact: true }).click();
+  await page.getByRole('tab', { name: 'MCP', exact: true }).click();
   await marketSearch(page, 'remote');
   await page
     .getByRole('button', { name: 'Подробнее о Remote with auth' })
@@ -606,7 +614,7 @@ test('installs marketplace packages into confirmed providers and keeps library c
   expect(config).toContain('url = "https://demo.example.test/mcp"');
   await panel.getByRole('button', { name: 'Закрыть' }).click();
 
-  await page.getByRole('button', { name: 'Агенты', exact: true }).click();
+  await page.getByRole('tab', { name: 'Агенты', exact: true }).click();
   await marketSearch(page, 'qa');
   await page.getByRole('button', { name: 'Установить qa-companion' }).click();
   await expect(
@@ -629,7 +637,7 @@ test('installs marketplace packages into confirmed providers and keeps library c
   ).toBe(agent);
   await panel.getByRole('button', { name: 'Закрыть' }).click();
 
-  await page.getByRole('button', { name: 'Плагины', exact: true }).click();
+  await page.getByRole('tab', { name: 'Плагины', exact: true }).click();
   await marketSearch(page, '');
   await page.getByRole('button', { name: 'Подробнее о codex-fixture' }).click();
   await expect(
@@ -670,6 +678,194 @@ test('installs marketplace packages into confirmed providers and keeps library c
   } finally {
     await reopened.close();
   }
+});
+
+test('shares catalogue controls and combines marketplace search, categories and counts', async ({
+  desktop,
+}, testInfo) => {
+  await mockMarketplace(desktop, testInfo.outputPath('market-source.txt'));
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
+  });
+  const library = page.getByRole('tab', { name: 'Библиотека' });
+  const market = page.getByRole('tab', { name: 'Маркетплейс' });
+  const librarySearch = page.getByRole('textbox', {
+    name: 'Поиск по имени, описанию или пути',
+  });
+  const search = page.getByRole('textbox', { name: 'Поиск в маркетплейсе' });
+  const libraryBounds = await librarySearch.boundingBox();
+  await market.click();
+  const marketBounds = await search.boundingBox();
+  expect(marketBounds).toMatchObject({
+    x: libraryBounds?.x,
+    y: libraryBounds?.y,
+    height: libraryBounds?.height,
+  });
+  await page.keyboard.press('Control+f');
+  await expect(search).toBeFocused();
+  const types = page.getByRole('tablist', { name: 'Тип пакета' });
+  const category = page.getByRole('button', { name: /^Категория:/u });
+  const results = page.getByRole('region', { name: 'Результаты поиска' });
+  const count = results.getByRole('status').first();
+  async function chooseCategory(name: string) {
+    await category.click();
+    await page.getByRole('menuitemradio', { name, exact: true }).click();
+  }
+
+  await types.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  await chooseCategory('Инфографика и дизайн');
+  await expect(count).toHaveText('Загружено 1 пакет');
+  await expect(results.getByText('Инфографика и дизайн')).toBeVisible();
+  await expect(
+    results.getByRole('heading', { name: 'infographic-studio' }),
+  ).toBeVisible();
+  await search.fill('typescript');
+  await expect(
+    results.getByText('По этим условиям ничего не найдено.'),
+  ).toBeVisible();
+  await expect(count).toHaveText('Загружено 0 пакетов');
+  await chooseCategory('Программирование');
+  await expect(
+    results.getByRole('heading', { name: 'typescript-development' }),
+  ).toBeVisible();
+  await expect(results.getByText('Программирование')).toBeVisible();
+
+  await marketSearch(page, 'remote');
+  await types.getByRole('tab', { name: 'MCP', exact: true }).click();
+  await chooseCategory('Работа с данными');
+  await expect(
+    results.getByText('В загруженных страницах нет пакетов этой категории.'),
+  ).toBeVisible();
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(count).toHaveText('Загружено 1 пакет');
+  await expect(results.getByText('Работа с данными')).toBeVisible();
+  await expect(
+    results.getByRole('heading', { name: 'Remote Fixture' }),
+  ).toBeVisible();
+  await expect(
+    results.getByRole('heading', { name: 'Remote Fixture' }),
+  ).toHaveCount(1);
+
+  await marketSearch(page, 'data');
+  await types.getByRole('tab', { name: 'Агенты', exact: true }).click();
+  await expect(count).toHaveText('Показано 30 из 31 пакета');
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(count).toHaveText('Найдено 31 пакет');
+  await expect(
+    results.getByRole('heading', { name: /^data-schema-/u }),
+  ).toHaveCount(31);
+
+  await types.getByRole('tab', { name: 'Все', exact: true }).click();
+  await chooseCategory('Все категории');
+  await marketSearch(page, 'offline');
+  await expect(results.getByText('Часть каталогов недоступна.')).toBeVisible();
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 560);
+  });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  for (const control of [
+    market,
+    library,
+    category,
+    search,
+    page.getByRole('button', { name: 'Добавить по ссылке' }),
+  ]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    400,
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('marketplace-shared-controls.png'),
+    animations: 'disabled',
+  });
+});
+
+test('reads and changes login startup with system approval and save feedback', async ({
+  desktop,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const settings = page.getByRole('button', { name: 'Настройки', exact: true });
+  const sheet = page.getByRole('dialog', { name: 'Настройки' });
+  const startup = sheet.getByRole('switch', {
+    name: 'Запускать при входе в систему',
+  });
+  await settings.press('Enter');
+  await expect(
+    sheet.getByText('Автозапуск доступен в собранном приложении.'),
+  ).toBeVisible();
+  await expect(startup).toBeDisabled();
+  await page.mouse.click(10, 250);
+  await expect(sheet).toBeHidden();
+  await expect(settings).toBeFocused();
+
+  await desktop.evaluate(({ app, BrowserWindow }) => {
+    Object.defineProperty(app, 'isPackaged', { value: true });
+    let state: Electron.LoginItemSettings['status'] = 'not-registered';
+    let enableRequests = 0;
+    app.getLoginItemSettings = () => ({
+      status: state,
+      openAtLogin: state === 'enabled',
+      wasOpenedAtLogin: false,
+      executableWillLaunchAtLogin: state === 'enabled',
+      launchItems: [],
+    });
+    app.setLoginItemSettings = ({ openAtLogin }) => {
+      if (!openAtLogin) {
+        state = 'not-registered';
+      } else {
+        enableRequests++;
+        if (enableRequests > 2)
+          throw new Error('Synthetic registration failure');
+        state = enableRequests === 1 ? 'requires-approval' : 'enabled';
+      }
+    };
+    process.on('toolroom-test-login-approve', () => {
+      state = 'enabled';
+    });
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+  });
+  await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
+  await settings.press('Enter');
+  await expect(sheet.getByRole('heading', { name: 'Настройки' })).toBeFocused();
+  await expect(startup).toBeEnabled();
+  await expect(startup).not.toBeChecked();
+  await startup.press('Space');
+  await expect(startup).toBeChecked();
+  await expect(
+    sheet.getByText(/Разрешите автозапуск в Системных настройках/u),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('startup-approval-narrow.png'),
+    animations: 'disabled',
+  });
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-test-login-approve');
+  });
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(sheet.getByText('Автозапуск включён.')).toBeVisible();
+  await startup.press('Space');
+  await expect(startup).not.toBeChecked();
+  await startup.press('Space');
+  await expect(startup).toBeChecked();
+  await startup.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(settings).toBeFocused();
+  await settings.press('Enter');
+  await expect(startup).toBeChecked();
+  await startup.press('Space');
+  await expect(startup).not.toBeChecked();
+  await startup.press('Space');
+  await expect(sheet.getByRole('alert')).toHaveText(
+    'Не удалось изменить автозапуск.',
+  );
+  await expect(startup).not.toBeChecked();
 });
 
 test('shows the gallery and preserves the restricted application bridge', async ({
@@ -745,6 +941,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
   expect(observation).toMatchObject({
     methods: [
       'getAppInfo',
+      'getLaunchAtLogin',
+      'setLaunchAtLogin',
       'getCatalogue',
       'refreshCatalogue',
       'attachCatalogueProject',
@@ -759,6 +957,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'listSkillAutoUpdates',
       'setSkillAutoUpdate',
       'onSkillAutoCatalogueChanged',
+      'getSkillAutoOverview',
+      'onSkillAutoOverviewChanged',
       'copySkill',
       'openSkillSource',
       'openCatalogueFile',
@@ -1655,6 +1855,9 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
 }, testInfo) => {
   const page = await desktop.firstWindow();
   await skipGuide(page);
+  const autoUpdates = page.getByRole('button', { name: 'Автообновления' });
+  const activity = page.getByRole('contentinfo');
+  await expect(autoUpdates).toHaveAccessibleName('Автообновления, включено 0');
   const installedFolder = '.agents/skills/schema-review';
   const source = path.join(home, installedFolder, 'SKILL.md');
   const before = await readFile(source, 'utf8');
@@ -1729,6 +1932,9 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
       const ready = new Promise<void>((resolve) => {
         process.once('toolroom-fixture-release', resolve);
       });
+      const notesReady = new Promise<void>((resolve) => {
+        process.once('toolroom-fixture-release-notes', resolve);
+      });
       globalThis.fetch = async (target, request) => {
         if (!(target instanceof URL)) throw new Error('Expected a URL');
         if (target.pathname.endsWith('/commits/HEAD')) {
@@ -1789,6 +1995,7 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
         }
         const asset =
           contents[target.pathname.split(`/${latestCommit}/`)[1] ?? ''];
+        if (target.pathname.endsWith('/references/notes.md')) await notesReady;
         return asset === undefined
           ? new Response(null, { status: 404 })
           : new Response(asset);
@@ -1830,6 +2037,17 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   await expect
     .poll(() => readFile(marker, 'utf8').catch(() => undefined))
     .toBe('ready');
+  const checking = details.getByRole('progressbar', {
+    name: 'Проверяем версию',
+  });
+  await expect(checking).toBeVisible();
+  await expect(checking).not.toHaveAttribute('value', /\d/u);
+  await closeInspection(page, 'schema-review');
+  await expect(autoUpdates).toHaveAccessibleName('Автообновления, включено 1');
+  await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
+  await expect(
+    activity.getByRole('progressbar', { name: 'Проверяем версию' }),
+  ).toBeInViewport({ ratio: 1 });
   await writeFile(
     path.join(copyFolder, 'references/notes.md'),
     'My local change',
@@ -1837,6 +2055,28 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   await desktop.evaluate(() => {
     const events: NodeJS.EventEmitter = process;
     events.emit('toolroom-fixture-release');
+  });
+  const downloading = activity.getByRole('progressbar', {
+    name: 'Загружаем файлы',
+  });
+  await expect(downloading).toHaveAttribute('max', '2');
+  await expect(downloading).toHaveAttribute('value', '1');
+  await page.screenshot({
+    path: testInfo.outputPath('update-progress-marketplace.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('tab', { name: 'Библиотека', exact: true }).click();
+  await autoUpdates.click();
+  const manager = page.getByRole('dialog', { name: 'Автообновления' });
+  await expect(
+    manager.getByRole('progressbar', { name: 'Загружаем файлы' }),
+  ).toHaveAttribute('value', '1');
+  await manager.getByRole('button', { name: 'Закрыть' }).click();
+  await inspect(page, 'schema-review');
+  await setting.focus();
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-fixture-release-notes');
   });
   await expect(
     details.getByText('Обновлены доступные папки. Некоторые пропущены'),
@@ -1864,15 +2104,17 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   expect(await readFile(unrelated, 'utf8')).toBe(before);
 
   await closeInspection(page, 'schema-review');
-  const autoUpdates = page.getByRole('button', { name: 'Автообновления' });
+  await expect(
+    activity.getByText('Обновлены доступные папки. Некоторые пропущены'),
+  ).toBeVisible();
   await autoUpdates.click();
-  const manager = page.getByRole('dialog', { name: 'Автообновления' });
+  await expect(manager.getByText(/Следующая проверка/u)).toBeVisible();
   const managerSearch = manager.getByRole('textbox', {
     name: 'Поиск скиллов с автообновлением',
   });
   await expect(managerSearch).toBeFocused();
   const enabledFilter = manager.getByRole('button', {
-    name: 'Включены (1)',
+    name: 'Включены',
     exact: true,
   });
   await enabledFilter.press('Space');
@@ -1899,6 +2141,12 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   const reopened = await launchDesktop(home, profile);
   try {
     const next = await reopened.firstWindow();
+    const nextAutoUpdates = next.getByRole('button', {
+      name: 'Автообновления',
+    });
+    await expect(nextAutoUpdates).toHaveAccessibleName(
+      'Автообновления, включено 1',
+    );
     const pendingMarker = testInfo.outputPath('auto-disable-pending');
     await reopened.evaluate((_electron, checkMarker) => {
       const filesystem = process.getBuiltinModule('node:fs/promises');
@@ -1917,7 +2165,7 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
         return new Response(null, { status: 503 });
       };
     }, pendingMarker);
-    await next.getByRole('button', { name: 'Автообновления' }).click();
+    await nextAutoUpdates.click();
     const nextManager = next.getByRole('dialog', { name: 'Автообновления' });
     const nextManagedSkill = nextManager.getByRole('switch', {
       name: 'Автообновление для schema-review',
@@ -1934,7 +2182,7 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
     await nextManagedSkill.press('Space');
     await expect(nextManagedSkill).toHaveAttribute('aria-busy', 'true');
     const nextEnabledFilter = nextManager.getByRole('button', {
-      name: 'Включены (1)',
+      name: 'Включены',
       exact: true,
     });
     await nextEnabledFilter.press('Space');
@@ -1951,6 +2199,12 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
     await expect(nextSearch).toBeFocused();
     await nextSearch.press('Escape');
     await expect(nextManager).toBeHidden();
+    await expect(nextAutoUpdates).toHaveAccessibleName(
+      'Автообновления, включено 0',
+    );
+    await expect(
+      next.getByRole('contentinfo').getByText('Автообновление отменено'),
+    ).toBeVisible();
     await next
       .getByRole('textbox', { name: 'Поиск по имени, описанию или пути' })
       .fill('~/.claude/skills/schema-review/SKILL.md');
