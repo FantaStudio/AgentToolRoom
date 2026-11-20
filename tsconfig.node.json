@@ -9,6 +9,7 @@
     "*.mts",
     ".*.mts",
     "src/contracts/**/*.ts",
+    "src/local-files/**/*.ts",
     "src/main/**/*.ts",
     "src/inventory/**/*.ts",
     "src/preload/**/*.ts",

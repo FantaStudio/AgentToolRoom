@@ -681,6 +681,135 @@
   user-select: text;
 }
 
+.entryFileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-block-start: 3px;
+}
+
+.removeSkillTrigger[data-slot='button'] {
+  color: var(--destructive);
+}
+
+.removalOverlay {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: #25263252;
+}
+
+.removalDialog {
+  position: fixed;
+  z-index: 61;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  inline-size: min(500px, calc(100vw - 24px));
+  max-block-size: calc(100dvh - 24px);
+  padding: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 18px 44px #1a1b2333;
+  font-size: 13px;
+}
+
+.removalHeading h2 {
+  font-size: 19px;
+  font-weight: 730;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.removalHeading p {
+  margin-block-start: 6px;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+
+.removalFiles {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.removalFiles label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.removalFiles label:hover,
+.removalFiles label:has(input:checked) {
+  background: var(--muted);
+}
+
+.removalFiles label:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.removalFiles input {
+  inline-size: 15px;
+  block-size: 15px;
+  margin-block-start: 2px;
+  accent-color: var(--ring);
+}
+
+.removalFiles strong,
+.removalFiles code,
+.removalFiles small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.removalFiles code,
+.removalFiles small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.removalFiles [data-state='trashed'] {
+  color: #375f31;
+}
+
+.removalFiles [data-state='unavailable'],
+.removalFiles [data-state='failed'] {
+  color: var(--destructive);
+}
+
+.removalFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.removalStatus {
+  flex: 1 0 100%;
+  min-block-size: 19px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.entryFileActions [aria-disabled='true'],
+.removalFooter [aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .sourceHeading[data-slot='sheet-header'] {
   gap: 8px;
   padding: 0;

@@ -14,6 +14,8 @@ import {
   catalogueChannels,
   catalogueSnapshotSchema,
   chooseProjectResultSchema,
+  openFileResultSchema,
+  trashSkillsResultSchema,
 } from '../contracts/catalogue';
 
 const toolroom: ToolroomApi = {
@@ -74,6 +76,20 @@ const toolroom: ToolroomApi = {
   async checkSkillUpdates() {
     const response: unknown = await ipcRenderer.invoke(skillChannels.check);
     return skillUpdateReportSchema.parse(response);
+  },
+  async openCatalogueFile(reference) {
+    const response: unknown = await ipcRenderer.invoke(
+      catalogueChannels.openFile,
+      reference,
+    );
+    return openFileResultSchema.parse(response);
+  },
+  async trashSkillFiles(references) {
+    const response: unknown = await ipcRenderer.invoke(
+      catalogueChannels.trashSkills,
+      references,
+    );
+    return trashSkillsResultSchema.parse(response);
   },
 };
 

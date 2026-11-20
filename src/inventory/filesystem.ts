@@ -3,6 +3,7 @@ import { open, opendir, realpath } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import type { CatalogueIssue } from '../contracts/catalogue';
+import { fileRevision } from '../local-files/revision';
 
 const maxBytes = 512 * 1024;
 const maxDirectoryEntries = 512;
@@ -88,33 +89,33 @@ export async function readLocalMetadata(
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
   );
   try {
-    const stat = await handle.stat();
+    const stat = await handle.stat({ bigint: true });
     if (!stat.isFile()) throw new SourceAccessError('invalid');
     if (stat.size > maxBytes) throw new SourceAccessError('limit');
 
-    const buffer = Buffer.alloc(stat.size);
+    const size = Number(stat.size);
+    const buffer = Buffer.alloc(size);
     let offset = 0;
-    while (offset < stat.size) {
+    while (offset < size) {
       const { bytesRead } = await handle.read(
         buffer,
         offset,
-        stat.size - offset,
+        size - offset,
         offset,
       );
       if (bytesRead === 0) break;
       offset += bytesRead;
     }
-    const after = await handle.stat();
-    if (
-      offset !== stat.size ||
-      after.size !== stat.size ||
-      after.mtimeMs !== stat.mtimeMs
-    ) {
+    const after = await handle.stat({ bigint: true });
+    const sourceRevision = fileRevision(stat);
+    if (offset !== size || fileRevision(after) !== sourceRevision) {
       throw new SourceAccessError('invalid');
     }
     return {
       canonical,
       text: buffer.toString('utf8'),
+      sourceRevision,
+      createdAt: stat.birthtimeMs > 0n ? stat.birthtime.toISOString() : null,
       modifiedAt: stat.mtime.toISOString(),
     };
   } finally {

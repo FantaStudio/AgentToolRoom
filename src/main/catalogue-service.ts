@@ -82,6 +82,16 @@ export class CatalogueService {
     return this.track(next);
   }
 
+  rescanAfterFileChange() {
+    const next = Promise.resolve(this.pending)
+      .catch(() => undefined)
+      .then(() => {
+        this.cached = undefined;
+        return this.request(null);
+      });
+    return this.track(next);
+  }
+
   markSkill(id: string, own: boolean) {
     return this.track(
       this.read().then((snapshot) => {

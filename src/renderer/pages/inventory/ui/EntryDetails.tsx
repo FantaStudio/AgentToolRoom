@@ -1,6 +1,10 @@
 import { CheckCircle2, MinusCircle } from 'lucide-react';
-import { useRef } from 'react';
-import type { CatalogueEntry } from '../../../../contracts/catalogue';
+import { useRef, useState } from 'react';
+import type {
+  CatalogueEntry,
+  CatalogueFileRef,
+  TrashSkillsResult,
+} from '../../../../contracts/catalogue';
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
 import {
   Button,
@@ -11,10 +15,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../../../shared/ui/shadcn';
+import { skillRemoval } from '../model/skillRemoval';
+import type { SkillRemoval } from '../model/skillRemoval';
 import { EntryKindLabel } from './EntryKindIcon';
+import { EntrySource } from './EntrySource';
 import styles from './InventoryPage.module.css';
 import { formattedDate, originLabel } from './labels';
 import { SkillDetails } from './SkillDetails';
+import { SkillRemovalDialog } from './SkillRemovalDialog';
 
 function mcpFormatLabel(entry: CatalogueEntry) {
   switch (entry.mcpFormat) {
@@ -71,42 +79,49 @@ function McpEvidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
 
 function Evidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
   return (
-    <>
-      <section className={styles.source}>
-        <h3>Файл-источник</h3>
-        <code>{entry.sourcePath}</code>
-      </section>
-      <dl className={styles.properties}>
-        <div>
-          <dt>Область</dt>
-          <dd>
-            {entry.project ? `Проект ${entry.project}` : 'Пользовательская'}
-          </dd>
-        </div>
-        <div>
-          <dt>Найден в</dt>
-          <dd className={styles.editors}>
-            {[...new Set(entry.origins.map(originLabel))].map((origin) => (
-              <span key={origin}>{origin}</span>
-            ))}
-          </dd>
-        </div>
-        <div>
-          <dt>{entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён'}</dt>
-          <dd>
-            <time dateTime={entry.modifiedAt}>
-              {formattedDate(entry.modifiedAt)}
+    <dl className={styles.properties}>
+      <div>
+        <dt>Область</dt>
+        <dd>
+          {entry.project ? `Проект ${entry.project}` : 'Пользовательская'}
+        </dd>
+      </div>
+      <div>
+        <dt>Найден в</dt>
+        <dd className={styles.editors}>
+          {[...new Set(entry.origins.map(originLabel))].map((origin) => (
+            <span key={origin}>{origin}</span>
+          ))}
+        </dd>
+      </div>
+      <div>
+        <dt>{entry.kind === 'mcp' ? 'Конфиг создан' : 'Файл создан'}</dt>
+        <dd>
+          {entry.createdAt ? (
+            <time dateTime={entry.createdAt}>
+              {formattedDate(entry.createdAt)}
             </time>
-          </dd>
-        </div>
-        {entry.kind === 'mcp' && <McpEvidence entry={entry} />}
-      </dl>
-    </>
+          ) : (
+            'Дата недоступна'
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>{entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён'}</dt>
+        <dd>
+          <time dateTime={entry.modifiedAt}>
+            {formattedDate(entry.modifiedAt)}
+          </time>
+        </dd>
+      </div>
+      {entry.kind === 'mcp' && <McpEvidence entry={entry} />}
+    </dl>
   );
 }
 
 type Props = Readonly<{
   entry: CatalogueEntry | undefined;
+  catalogue: readonly CatalogueEntry[];
   open: boolean;
   onClose: () => void;
   restoreFocus: () => void;
@@ -118,10 +133,12 @@ type Props = Readonly<{
   skillError: string | null;
   onMarkSkill: (id: string, own: boolean) => void;
   onCheckSkills: () => void;
+  onTrashSkills: (references: CatalogueFileRef[]) => Promise<TrashSkillsResult>;
 }>;
 
 export function EntryDetails({
   entry,
+  catalogue,
   open,
   onClose,
   restoreFocus,
@@ -133,8 +150,11 @@ export function EntryDetails({
   skillError,
   onMarkSkill,
   onCheckSkills,
+  onTrashSkills,
 }: Props) {
   const heading = useRef<HTMLHeadingElement | null>(null);
+  const removeTrigger = useRef<HTMLButtonElement>(null);
+  const [removal, setRemoval] = useState<SkillRemoval | null>(null);
   const description = entry
     ? (entry.description ?? 'Описание не указано в источнике.')
     : 'Запись отсутствует в результатах последней проверки.';
@@ -176,7 +196,19 @@ export function EntryDetails({
             </Button>
           </SheetClose>
         </SheetHeader>
-        {entry && <Evidence entry={entry} />}
+        {entry && (
+          <>
+            <EntrySource
+              key={entry.id}
+              entry={entry}
+              removeTrigger={removeTrigger}
+              onRemove={() => {
+                setRemoval(skillRemoval(entry, catalogue));
+              }}
+            />
+            <Evidence entry={entry} />
+          </>
+        )}
         {entry?.skill && (
           <SkillDetails
             evidence={entry.skill}
@@ -190,6 +222,19 @@ export function EntryDetails({
               onMarkSkill(entry.id, own);
             }}
             onCheck={onCheckSkills}
+          />
+        )}
+        {removal && (
+          <SkillRemovalDialog
+            plan={removal}
+            close={() => {
+              setRemoval(null);
+              if (!entry) onClose();
+            }}
+            restoreFocus={() => {
+              removeTrigger.current?.focus({ preventScroll: true });
+            }}
+            onTrash={onTrashSkills}
           />
         )}
       </SheetContent>

@@ -30,13 +30,15 @@ const config = {
       name: 'preload-only-imports-contracts',
       severity: 'error',
       from: { path: '^src/preload/' },
-      to: { path: '^src/(main|renderer|inventory)/' },
+      to: { path: '^src/(main|renderer|inventory|local-files)/' },
     },
     {
       name: 'renderer-only-imports-contracts',
       severity: 'error',
       from: { path: '^src/renderer/' },
-      to: { path: '^src/(main|preload|inventory)/|^node_modules/electron/' },
+      to: {
+        path: '^src/(main|preload|inventory|local-files)/|^node_modules/electron/',
+      },
     },
     {
       name: 'renderer-cannot-import-node-builtins',

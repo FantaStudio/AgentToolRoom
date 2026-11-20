@@ -18,9 +18,12 @@ import {
   catalogueArguments,
   catalogueChannels,
   chooseSourceArguments,
+  openFileArguments,
   removeSourceArguments,
+  trashSkillsArguments,
 } from '../contracts/catalogue';
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
+import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
 import { checkSkillUpdates } from './skill-updates';
 import { getRendererLocation } from './renderer-location';
@@ -94,10 +97,12 @@ async function start() {
 
 function registerIpc(origin: string) {
   const userData = app.getPath('userData');
+  const home = homedir();
   const catalogue = new CatalogueService(
-    homedir(),
+    home,
     path.join(userData, 'toolroom-catalogue.sqlite'),
   );
+  const files = new CatalogueFiles(catalogue, home);
   const guideDismissal = path.join(userData, 'catalogue-guide-dismissed-v2');
   let choosingPath = false;
   let checkingSkills: Promise<SkillUpdateReport> | null = null;
@@ -169,6 +174,16 @@ function registerIpc(origin: string) {
     authorize(event);
     catalogueArguments.parse(args);
     return catalogue.read(true);
+  });
+  ipcMain.handle(catalogueChannels.openFile, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [reference] = openFileArguments.parse(args);
+    return files.open(reference);
+  });
+  ipcMain.handle(catalogueChannels.trashSkills, (event, ...args: unknown[]) => {
+    authorize(event);
+    const [references] = trashSkillsArguments.parse(args);
+    return files.trashSkills(references);
   });
   ipcMain.handle(skillChannels.check, (event, ...args: unknown[]) => {
     authorize(event);

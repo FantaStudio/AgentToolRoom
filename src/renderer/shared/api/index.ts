@@ -1,5 +1,8 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
-import type { SourceSelection } from '../../../contracts/catalogue';
+import type {
+  CatalogueFileRef,
+  SourceSelection,
+} from '../../../contracts/catalogue';
 
 declare global {
   interface Window {
@@ -46,4 +49,12 @@ export async function markOwnSkill(id: string, own: boolean) {
 
 export async function checkSkillUpdates() {
   return desktop().checkSkillUpdates();
+}
+
+export async function openCatalogueFile(reference: CatalogueFileRef) {
+  return desktop().openCatalogueFile(reference);
+}
+
+export async function trashSkillFiles(references: CatalogueFileRef[]) {
+  return desktop().trashSkillFiles(references);
 }

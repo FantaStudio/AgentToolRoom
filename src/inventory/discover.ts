@@ -198,8 +198,12 @@ function makeIndex(home: string, marks: ReadonlySet<string>) {
   function add(
     source: Source,
     record: EntryMetadata,
-    file: string,
-    modifiedAt: string,
+    {
+      canonical: file,
+      sourceRevision,
+      createdAt,
+      modifiedAt,
+    }: Awaited<ReturnType<typeof readLocalMetadata>>,
   ) {
     const key = JSON.stringify([source.project, file, record.kind, record.key]);
     const previous = entries.get(key);
@@ -234,6 +238,8 @@ function makeIndex(home: string, marks: ReadonlySet<string>) {
         ? (path.basename(source.project) || source.project).slice(0, 256)
         : null,
       sourcePath: displayPath(file, home),
+      sourceRevision,
+      createdAt,
       modifiedAt,
       skill: record.kind === 'skill' ? { origin } : null,
     });
@@ -291,8 +297,7 @@ async function scanSource(
 
     try {
       const records = readMetadata(input.text, source.format, file);
-      for (const record of records)
-        index.add(source, record, input.canonical, input.modifiedAt);
+      for (const record of records) index.add(source, record, input);
     } catch {
       report(file, 'invalid');
     }

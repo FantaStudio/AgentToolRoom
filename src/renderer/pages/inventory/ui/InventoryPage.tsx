@@ -35,6 +35,7 @@ export function InventoryPage() {
     chooseSource,
     removeSource,
     markSkill,
+    removeSkills,
   } = useCatalogue();
   const guide = useCatalogueGuide();
   const skillUpdates = useSkillUpdates();
@@ -220,6 +221,7 @@ export function InventoryPage() {
       </main>
       <EntryDetails
         entry={inspected}
+        catalogue={snapshot?.entries ?? []}
         open={inspectorOpen}
         onClose={() => {
           setInspection((current) => current && { ...current, open: false });
@@ -239,6 +241,7 @@ export function InventoryPage() {
           void markSkill(id, own);
         }}
         onCheckSkills={checkSkills}
+        onTrashSkills={removeSkills}
       />
       <SourcesSheet
         open={sourcesOpen}

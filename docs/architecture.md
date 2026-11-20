@@ -157,10 +157,11 @@ content hash alone is not a stable cross-editor identity.
 
 Record first/last observed timestamps, file modification time, projected-content
 revision, available Git provenance, verification result and upstream-version
-check time independently. Authorship, creation time and last usage stay unknown
-unless supported by explicit evidence. Filesystem timestamps are not activity
-telemetry. Change history starts when the collector observes the environment;
-older history may only be added from verifiable sources.
+check time independently. File creation is reported from filesystem birth time
+when available. This timestamp is evidence about the local file. Authorship,
+definition creation and last usage require their own evidence. Change history
+starts when the collector observes the environment; older history may only be
+added from verifiable sources.
 
 Status dimensions are independent: discovered, configured, enabled, available in
 an observed session, connectivity verified, partial and inaccessible. Every claim
@@ -175,6 +176,13 @@ catalogue entry. GitHub update checks run in main only on request, using a
 bounded set of anonymous tree queries derived from the validated snapshot.
 The renderer receives a per-revision outcome and check time. Project locks
 without a recorded commit still establish installation provenance.
+
+Catalogue file actions take an entry ID and observed file revision. Main
+resolves the path from the validated scan and rechecks the canonical file and
+filesystem revision before opening it with the system handler or moving a
+selected `SKILL.md` to the system trash. File actions return safe outcomes
+and skill removal queues a fresh scan. [Electron shell](https://www.electronjs.org/docs/latest/api/shell)
+[Node.js filesystem timestamps](https://nodejs.org/api/fs.html#stat-time-values)
 
 ## Data handling and Electron security
 

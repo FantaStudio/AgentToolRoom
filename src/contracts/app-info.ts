@@ -1,5 +1,11 @@
 import * as z from 'zod/mini';
-import type { CatalogueSnapshot, SourceSelection } from './catalogue';
+import type {
+  CatalogueFileRef,
+  CatalogueSnapshot,
+  OpenFileResult,
+  SourceSelection,
+  TrashSkillsResult,
+} from './catalogue';
 import type { SkillUpdateReport } from './skill-management';
 
 export const appInfoChannel = 'toolroom:get-app-info';
@@ -29,4 +35,6 @@ export interface ToolroomApi {
   dismissCatalogueGuide(): Promise<boolean>;
   markOwnSkill(id: string, own: boolean): Promise<CatalogueSnapshot>;
   checkSkillUpdates(): Promise<SkillUpdateReport>;
+  openCatalogueFile(reference: CatalogueFileRef): Promise<OpenFileResult>;
+  trashSkillFiles(references: CatalogueFileRef[]): Promise<TrashSkillsResult>;
 }

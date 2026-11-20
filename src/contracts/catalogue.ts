@@ -47,6 +47,7 @@ const mcpFormatSchema = z.enum([
 ]);
 const pathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 const labelSchema = z.string().check(z.minLength(1), z.maxLength(256));
+const fileRevisionSchema = z.string().check(z.regex(/^[a-f0-9]{64}$/u));
 const customSourceIdSchema = z.int().check(z.positive());
 const sourceSelectionSchema = z.strictObject({
   provider: providerSchema,
@@ -65,7 +66,9 @@ const entrySchema = z.strictObject({
   editors: z.array(editorSchema).check(z.maxLength(editors.length)),
   origins: z.array(originSchema).check(z.minLength(1), z.maxLength(64)),
   sourcePath: pathSchema,
+  sourceRevision: fileRevisionSchema,
   project: z.nullable(labelSchema),
+  createdAt: z.nullable(z.iso.datetime()),
   modifiedAt: z.iso.datetime(),
   enabled: z.nullable(z.boolean()),
   mcpFormat: z.nullable(mcpFormatSchema),
@@ -102,15 +105,46 @@ export const chooseProjectResultSchema = z.nullable(catalogueSnapshotSchema);
 export const catalogueArguments = z.tuple([]);
 export const chooseSourceArguments = z.tuple([sourceSelectionSchema]);
 export const removeSourceArguments = z.tuple([customSourceIdSchema]);
+const catalogueFileRefSchema = z.strictObject({
+  id: skillIdSchema,
+  sourceRevision: fileRevisionSchema,
+});
+const fileAccessFailure = ['unavailable', 'failed'] as const;
+
+export const openFileArguments = z.tuple([catalogueFileRefSchema]);
+export const openFileResultSchema = z.enum(['opened', ...fileAccessFailure]);
+export const trashSkillsArguments = z.tuple([
+  z.array(catalogueFileRefSchema).check(
+    z.minLength(1),
+    z.maxLength(2000),
+    z.refine(
+      (files) => new Set(files.map(({ id }) => id)).size === files.length,
+    ),
+  ),
+]);
+const trashFileStateSchema = z.enum(['trashed', ...fileAccessFailure]);
+export const trashSkillsResultSchema = z.strictObject({
+  outcomes: z
+    .array(z.strictObject({ id: skillIdSchema, state: trashFileStateSchema }))
+    .check(z.minLength(1), z.maxLength(2000)),
+  snapshot: z.nullable(catalogueSnapshotSchema),
+});
+
 export const catalogueChannels = {
   read: 'toolroom:catalogue:read',
   refresh: 'toolroom:catalogue:refresh',
   attachProject: 'toolroom:catalogue:attach-project',
   chooseSource: 'toolroom:catalogue:choose-source',
   removeSource: 'toolroom:catalogue:remove-source',
+  openFile: 'toolroom:catalogue:open-file',
+  trashSkills: 'toolroom:catalogue:trash-skills',
 } as const;
 
 export type CatalogueEntry = z.infer<typeof entrySchema>;
+export type CatalogueFileRef = z.infer<typeof catalogueFileRefSchema>;
+export type OpenFileResult = z.infer<typeof openFileResultSchema>;
+export type TrashFileState = z.infer<typeof trashFileStateSchema>;
+export type TrashSkillsResult = z.infer<typeof trashSkillsResultSchema>;
 export type CatalogueSource = z.infer<typeof sourceSchema>;
 export type CatalogueIssue = z.infer<typeof issueSchema>;
 export type CatalogueSnapshot = z.infer<typeof catalogueSnapshotSchema>;

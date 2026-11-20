@@ -1,4 +1,13 @@
-import { mkdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
@@ -173,6 +182,13 @@ function guide(page: Page) {
   return page.getByRole('dialog', { name: 'Первые шаги', exact: true });
 }
 
+function evidenceTime(sheet: ReturnType<Page['getByRole']>, label: string) {
+  return sheet
+    .getByText(label, { exact: true })
+    .locator('xpath=following-sibling::dd')
+    .locator('time');
+}
+
 async function skipGuide(page: Page) {
   await guide(page)
     .getByRole('button', { name: 'Скрыть', exact: true })
@@ -262,6 +278,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'dismissCatalogueGuide',
       'markOwnSkill',
       'checkSkillUpdates',
+      'openCatalogueFile',
+      'trashSkillFiles',
     ],
     version: windowInfo.version,
     nodeIntegration: false,
@@ -376,6 +394,206 @@ test('shows the gallery and preserves the restricted application bridge', async 
   await expect(search).toBeFocused();
   await expect(record(page, 'schema-review')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('opens the sources of skills, MCP and agents and reports their filesystem dates', async ({
+  desktop,
+  home,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const opened = testInfo.outputPath('opened-files.txt');
+  await desktop.evaluate(({ shell }, log) => {
+    shell.openPath = async (file) => {
+      await process
+        .getBuiltinModule('node:fs/promises')
+        .appendFile(log, `${file}\n`);
+      return '';
+    };
+  }, opened);
+
+  const cases = [
+    ['schema-review', '.agents/skills/schema-review/SKILL.md', 'Файл'],
+    ['browser', '.codex/config.toml', 'Конфиг'],
+    ['verify', '.cursor/agents/verify.md', 'Файл'],
+  ] as const;
+  const homePath = await realpath(home);
+  const expected: string[] = [];
+  for (const [name, relative, label] of cases) {
+    const file = path.join(homePath, relative);
+    const info = await stat(file, { bigint: true });
+    const sheet = await inspect(page, name);
+    await expect(evidenceTime(sheet, `${label} создан`)).toHaveAttribute(
+      'datetime',
+      info.birthtime.toISOString(),
+    );
+    await expect(evidenceTime(sheet, `${label} изменён`)).toHaveAttribute(
+      'datetime',
+      info.mtime.toISOString(),
+    );
+    if (name === 'schema-review')
+      await sheet.screenshot({
+        path: testInfo.outputPath('entry-source.png'),
+        scale: 'css',
+      });
+    await sheet
+      .getByRole('button', { name: 'Открыть файл', exact: true })
+      .click();
+    expected.push(file);
+    await expect
+      .poll(async () => readFile(opened, 'utf8'))
+      .toBe(`${expected.join('\n')}\n`);
+    await closeInspection(page, name);
+  }
+
+  const sheet = await inspect(page, 'verify');
+  await writeFile(
+    path.join(homePath, cases[2][1]),
+    '---\nname: verify\ndescription: Changed.\n---\n',
+  );
+  await sheet
+    .getByRole('button', { name: 'Открыть файл', exact: true })
+    .click();
+  await expect(sheet.getByRole('alert')).toHaveText(
+    /Файл изменился или недоступен/u,
+  );
+  expect(await readFile(opened, 'utf8')).toBe(`${expected.join('\n')}\n`);
+});
+
+test('lets users pick skill files across editors, preserves other files and reports a stale selection', async ({
+  desktop,
+  home,
+  project,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const skillBody =
+    '---\nname: schema-review\ndescription: A separate skill file.\n---\n';
+  const homePath = await realpath(home);
+  const shared = path.join(homePath, '.agents/skills/schema-review/SKILL.md');
+  const cursor = await fixture(
+    homePath,
+    '.cursor/skills/schema-review/SKILL.md',
+    skillBody,
+  );
+  const stale = await fixture(
+    homePath,
+    '.claude/skills/schema-review/SKILL.md',
+    skillBody,
+  );
+  const remaining = await fixture(
+    project,
+    '.cursor/skills/schema-review/SKILL.md',
+    skillBody,
+  );
+  const support = await fixture(
+    homePath,
+    '.agents/skills/schema-review/helper.md',
+    'keep resource',
+  );
+  const external = await fixture(
+    homePath,
+    'outside/SKILL.md',
+    'keep external file',
+  );
+  const trashTarget = testInfo.outputPath('trash');
+  await mkdir(trashTarget);
+  const paths = [
+    [shared, path.join(trashTarget, 'shared.md')],
+    [cursor, path.join(trashTarget, 'cursor.md')],
+  ] as const;
+  await desktop.evaluate(
+    ({ BrowserWindow, dialog, shell }, { project, paths }) => {
+      BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+      dialog.showOpenDialog = () =>
+        Promise.resolve({ canceled: false, filePaths: [project] });
+      const destinations = new Map(paths);
+      shell.trashItem = async (file) => {
+        const target = destinations.get(file);
+        if (!target) throw new Error('Unexpected test removal target');
+        await process.getBuiltinModule('node:fs/promises').rename(file, target);
+      };
+    },
+    { project, paths },
+  );
+  await page
+    .getByRole('button', { name: 'Подключить папку', exact: true })
+    .click();
+  await expect(record(page, 'schema-review')).toHaveCount(4);
+  await chooseEditor(page, 'Codex');
+  await expect(record(page, 'schema-review')).toHaveCount(1);
+  const sheet = await inspect(page, 'schema-review');
+  const trigger = sheet.getByRole('button', {
+    name: 'Удалить скилл',
+    exact: true,
+  });
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Удалить schema-review',
+  });
+  await trigger.press('Enter');
+  await expect(
+    dialog.getByRole('button', { name: 'Отмена', exact: true }),
+  ).toBeFocused();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(4);
+  await page.screenshot({
+    path: testInfo.outputPath('choose-skill-files.png'),
+    scale: 'css',
+  });
+  await expect(
+    dialog.getByRole('button', { name: 'В корзину' }),
+  ).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await readFile(cursor, 'utf8')).toBe(skillBody);
+
+  await page.keyboard.press('Enter');
+  const common = dialog.getByRole('checkbox', {
+    name: /Codex, Cursor.+~\/.agents\//u,
+  });
+  const picked = dialog.getByRole('checkbox', { name: /~\/\.cursor\/skills/u });
+  const outdated = dialog.getByRole('checkbox', {
+    name: /~\/\.claude\/skills/u,
+  });
+  await common.check();
+  await picked.check();
+  await outdated.check();
+  await rm(stale);
+  await symlink(external, stale, 'file');
+  const confirm = dialog.getByRole('button', { name: 'В корзину' });
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  await page.screenshot({
+    path: testInfo.outputPath('remove-skill-narrow.png'),
+    animations: 'disabled',
+  });
+  await confirm.click();
+  await expect(dialog.getByText('В корзине', { exact: true })).toHaveCount(2);
+  await expect(
+    dialog.getByText('Файл изменился или недоступен', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Готово', exact: true }),
+  ).toBeFocused();
+  await page.screenshot({
+    path: testInfo.outputPath('remove-skill-result.png'),
+    animations: 'disabled',
+  });
+
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('textbox')).toBeFocused();
+  await expect(record(page, 'schema-review')).toHaveCount(0);
+  await chooseEditor(page, 'Cursor');
+  await expect(record(page, 'schema-review')).toHaveCount(1);
+  expect(await readFile(remaining, 'utf8')).toBe(skillBody);
+  expect(await readFile(support, 'utf8')).toBe('keep resource');
+  expect(await readFile(external, 'utf8')).toBe('keep external file');
+  expect(await readFile(path.join(trashTarget, 'cursor.md'), 'utf8')).toBe(
+    skillBody,
+  );
+  await expect(stat(shared)).rejects.toHaveProperty('code', 'ENOENT');
+  await expect(stat(cursor)).rejects.toHaveProperty('code', 'ENOENT');
 });
 
 test('refreshes the gallery and keeps its inspector reachable in a narrow window', async ({

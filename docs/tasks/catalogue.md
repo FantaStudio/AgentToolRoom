@@ -169,14 +169,30 @@ Application candidate `6f71c196b3c9726eb7de877fe0e7a7b9b14c9e19`.
   and a controlled native picker response. All 14 fixture definitions and locks
   matched their original bytes.
 
+## Source file actions
+
+- [ ] A skill, MCP server or agent opens its discovered source from the
+      inspector using the operating system's file handler. Display the
+      file's recorded creation and modification dates. An MCP card refers to
+      the dates of its config file. Show an unavailable date explicitly.
+- [ ] Skill removal presents the exact paths from the full catalogue,
+      including same-named files outside the active editor filter. A shared
+      path appears once with its known editors. The user selects each path
+      and confirms moving its `SKILL.md` to the system trash.
+- [ ] Rescan after an attempt and show the result for each selected path. Leave
+      supporting files and installer journals in place. Changed or missing
+      files report an unavailable result, with other selected files still
+      eligible. Treat only previously discovered skill definitions as
+      removal candidates.
+
 ## Evidence and refresh
 
 - Start a read-only scan when the application opens. Refresh automatically while
   the window is open and offer a manual refresh. Remember attached project roots
   locally. Keep the last usable results visible during a refresh and expose
   per-source errors.
-- Project only the display name, declared purpose, editor, scope, allowed path,
-  file modification time and explicitly configured state. Display a missing
+- Project the display name, declared purpose, editor, scope, allowed path,
+  observed file metadata and explicitly configured state. Display a missing
   description as such. For MCP, identify the timestamp as the configuration
   file's modification time. Label live availability separately from a local
   configuration entry.

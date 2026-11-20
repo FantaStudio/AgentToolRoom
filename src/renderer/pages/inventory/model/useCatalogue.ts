@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type {
+  CatalogueFileRef,
   CatalogueSnapshot,
   SourceSelection,
 } from '../../../../contracts/catalogue';
@@ -10,6 +11,7 @@ import {
   markOwnSkill,
   refreshCatalogue,
   removeCatalogueSource,
+  trashSkillFiles,
 } from '../../../shared/api';
 
 export type CatalogueAction = 'refresh' | 'attach' | 'source' | 'skill';
@@ -94,6 +96,12 @@ export function useCatalogue() {
     }
   }
 
+  async function removeSkills(references: CatalogueFileRef[]) {
+    const report = await trashSkillFiles(references);
+    if (report.snapshot) accept(report.snapshot);
+    return report;
+  }
+
   return {
     snapshot,
     error,
@@ -108,5 +116,6 @@ export function useCatalogue() {
       update('source', () => removeCatalogueSource(id)),
     markSkill: (id: string, own: boolean) =>
       update('skill', () => markOwnSkill(id, own)),
+    removeSkills,
   };
 }

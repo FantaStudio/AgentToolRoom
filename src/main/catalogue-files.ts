@@ -1,0 +1,97 @@
+import { lstat, realpath } from 'node:fs/promises';
+import path from 'node:path';
+import { shell } from 'electron';
+import type {
+  CatalogueEntry,
+  CatalogueFileRef,
+  OpenFileResult,
+  TrashFileState,
+  TrashSkillsResult,
+} from '../contracts/catalogue';
+import { fileRevision } from '../local-files/revision';
+import type { CatalogueService } from './catalogue-service';
+
+async function currentFile(entry: CatalogueEntry, home: string) {
+  try {
+    const { sourcePath, sourceRevision } = entry;
+    const file = sourcePath.startsWith(`~${path.sep}`)
+      ? path.join(await realpath(home), sourcePath.slice(2))
+      : sourcePath;
+    if (!path.isAbsolute(file) || (await realpath(file)) !== file) return null;
+    const stat = await lstat(file, { bigint: true });
+    return stat.isFile() && fileRevision(stat) === sourceRevision ? file : null;
+  } catch {
+    return null;
+  }
+}
+
+export class CatalogueFiles {
+  private trashing = false;
+
+  constructor(
+    private readonly catalogue: CatalogueService,
+    private readonly home: string,
+  ) {}
+
+  async open(reference: CatalogueFileRef): Promise<OpenFileResult> {
+    const { entries } = await this.catalogue.read();
+    const entry = entries.find(({ id }) => id === reference.id);
+    if (entry?.sourceRevision !== reference.sourceRevision)
+      return 'unavailable';
+    const file = await currentFile(entry, this.home);
+    if (!file) return 'unavailable';
+    try {
+      return (await shell.openPath(file)) === '' ? 'opened' : 'failed';
+    } catch {
+      return 'failed';
+    }
+  }
+
+  async trashSkills(
+    references: readonly CatalogueFileRef[],
+  ): Promise<TrashSkillsResult> {
+    if (this.trashing) throw new Error('CATALOGUE_FILE_OPERATION_IN_PROGRESS');
+    this.trashing = true;
+    try {
+      const { entries } = await this.catalogue.read();
+      const skills = new Map(
+        entries
+          .filter(({ kind }) => kind === 'skill')
+          .map((entry) => [entry.id, entry]),
+      );
+      const attempts = new Map<string, Promise<TrashFileState>>();
+      let queue: Promise<unknown> = Promise.resolve();
+      const outcomes = await Promise.all(
+        references.map(async ({ id, sourceRevision }) => {
+          const entry = skills.get(id);
+          if (entry?.sourceRevision !== sourceRevision)
+            return { id, state: 'unavailable' as const };
+          let attempt = attempts.get(entry.sourcePath);
+          if (!attempt) {
+            attempt = queue.then(() => this.trash(entry));
+            attempts.set(entry.sourcePath, attempt);
+            queue = attempt;
+          }
+          return { id, state: await attempt };
+        }),
+      );
+      const snapshot = await this.catalogue
+        .rescanAfterFileChange()
+        .catch(() => null);
+      return { outcomes, snapshot };
+    } finally {
+      this.trashing = false;
+    }
+  }
+
+  private async trash(entry: CatalogueEntry): Promise<TrashFileState> {
+    const file = await currentFile(entry, this.home);
+    if (!file || path.basename(file) !== 'SKILL.md') return 'unavailable';
+    try {
+      await shell.trashItem(file);
+      return 'trashed';
+    } catch {
+      return 'failed';
+    }
+  }
+}
