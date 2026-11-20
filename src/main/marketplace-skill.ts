@@ -1,6 +1,7 @@
 import { lstat, rmdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { MarketDestination } from '../contracts/marketplace';
+import { mapLimited } from '../local-files/concurrency';
 import { errorCode } from '../local-files/metadata';
 import { skillTargets } from '../local-files/skill-targets';
 import {
@@ -221,16 +222,25 @@ async function discardNewSkill(
   const current = await readSkillPackage(directory, revision, true);
   if (skillPackageFingerprint(current) !== skillPackageFingerprint(bundle))
     return false;
-  const directories = new Set([directory]);
-  for (const { relative, bytes } of bundle) {
+  const removed = await mapLimited(bundle, 4, async ({ relative, bytes }) => {
     const file = path.join(directory, relative);
-    const observed = await readStableFile(file, bytes.length);
-    if (
-      !observed.bytes.equals(bytes) ||
-      (await currentRevision(file)) !== observed.sourceRevision
-    )
+    try {
+      const observed = await readStableFile(file, bytes.length);
+      if (
+        !observed.bytes.equals(bytes) ||
+        (await currentRevision(file)) !== observed.sourceRevision
+      )
+        return false;
+      await unlink(file);
+      return true;
+    } catch {
       return false;
-    await unlink(file);
+    }
+  });
+  if (removed.includes(false)) return false;
+  const directories = new Set([directory]);
+  for (const { relative } of bundle) {
+    const file = path.join(directory, relative);
     for (
       let parent = path.dirname(file);
       parent !== directory;
@@ -238,8 +248,12 @@ async function discardNewSkill(
     )
       directories.add(parent);
   }
-  for (const folder of [...directories].sort((a, b) => b.length - a.length))
-    await rmdir(folder);
+  await [...directories]
+    .sort((a, b) => b.length - a.length)
+    .reduce(
+      (pending, folder) => pending.then(() => rmdir(folder)),
+      Promise.resolve(),
+    );
   return true;
 }
 

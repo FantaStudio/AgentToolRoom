@@ -145,6 +145,21 @@ type Props = Readonly<{
   onLibrary: () => void;
 }>;
 
+function DestinationSummary({
+  provider,
+  project,
+}: Readonly<{
+  provider: ProviderId | '';
+  project: string;
+}>) {
+  return (
+    <div className={styles.destinationSummary}>
+      <span>{provider && providers[provider]}</span>
+      <span>{project ? 'Подключённый проект' : 'Личные настройки'}</span>
+    </div>
+  );
+}
+
 export function MarketInstallForm({
   view,
   projects,
@@ -265,10 +280,7 @@ export function MarketInstallForm({
           )}
         </div>
       ) : (
-        <div className={styles.destinationSummary}>
-          <span>{provider && providers[provider]}</span>
-          <span>{project ? 'Подключённый проект' : 'Личные настройки'}</span>
-        </div>
+        <DestinationSummary provider={provider} project={project} />
       )}
       {(step.stage === 'choose' || step.stage === 'planning') && (
         <Button
