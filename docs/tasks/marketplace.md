@@ -371,8 +371,8 @@ category geometry and corrective review logs.
 
 ### Public sources and link import modal
 
-Product source revision `204f5b8`, macOS arm64, Node 24.22.3 and
-Electron 45.3.4.
+Product source revision `1850f04`, macOS arm64, Node 24.22.3 and
+Electron 45.3.4. The independent feature pass ran on `204f5b8`.
 
 - **AC-10 passed.** The signed local app loaded results from all 14 source
   choices. Live examples included `agent-sdk-dev` from Claude Code,
@@ -385,7 +385,8 @@ Electron 45.3.4.
   and malformed MCP listing isolation. A retry retained the successful
   half of a registry page. A plugin total and its remaining items matched
   the original manifest after the public cache expired and the source
-  contents changed.
+  contents changed. Electron kept the cards visible after a superseded
+  cursor and used **Обновить результаты** to start and continue a new search.
 - **AC-12 passed.** Electron verified source and native setup links,
   compatible and setup-only MCP previews, and pinned Anthropic, SkillsMP
   and VoltAgent package resolution. Live catalogue requests used public
@@ -404,3 +405,10 @@ zero diagnostics. Standalone Sonar CLI 6.3.0 analyzed all 20 changed source
 and test files with zero findings. The signed package was run against the
 public catalogues and opened in the ordinary desktop profile after replacing
 both local app copies. Evidence is in `.local/marketplace-feeds-evidence/`.
+
+Independent retest on `1850f04` confirmed that an obsolete cursor left
+visible cards in place without contacting upstream, that refresh restored
+paging across both MCP registries, and that a late result left the current
+source unchanged. Code review repeated 24 successive searches and found one
+active snapshot. It also verified that a pending page is shared across retry
+calls and that previously received results survive a partial failure.
