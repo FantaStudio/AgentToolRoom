@@ -15,6 +15,7 @@ import {
 import { prepareInstall } from './marketplace-installer';
 import { resolvePublicImport } from './marketplace-packages';
 import { installPreparedSkill, prepareSkill } from './marketplace-skill';
+import { browseMarketplace } from './marketplace-sources';
 import { gitBlobHash, InvalidSkillPackage } from './skill-package';
 
 let root: string;
@@ -48,6 +49,52 @@ beforeEach(async () => {
 afterEach(async () => {
   jest.restoreAllMocks();
   await fs.rm(root, { recursive: true, force: true });
+});
+
+it('keeps plugin pages consistent when a manifest becomes unavailable or recovers', async () => {
+  let copilotAvailable = false;
+  jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    if (!(input instanceof URL)) throw new Error('Expected absolute URL');
+    const copilot = input.pathname.includes('/github/awesome-copilot/');
+    if (copilot && !copilotAvailable)
+      return Promise.resolve(new Response(null, { status: 503 }));
+    const plugins = Array.from({ length: 40 }, (_, i) => ({
+      name: `${copilot ? 'a' : 'z'}-${String(i).padStart(2, '0')}`,
+      source: './plugins/sample',
+    }));
+    return Promise.resolve(Response.json({ plugins }));
+  });
+
+  const request = {
+    kind: 'plugin',
+    category: 'all',
+    query: '',
+    cursor: null,
+  } as const;
+  const partial = await browseMarketplace(request);
+  expect(partial).toMatchObject({
+    state: 'partial',
+    cursor: null,
+    total: null,
+  });
+  expect(partial.listings).toHaveLength(30);
+
+  copilotAvailable = true;
+  const complete = await browseMarketplace(request);
+  expect(complete).toMatchObject({ state: 'ready', cursor: '30', total: 80 });
+  expect(complete.listings[0]?.item.name).toBe('a-00');
+
+  const continuation = { ...request, cursor: complete.cursor };
+  copilotAvailable = false;
+  await expect(browseMarketplace(continuation)).resolves.toMatchObject({
+    state: 'unavailable',
+    listings: [],
+    total: null,
+  });
+  copilotAvailable = true;
+  const next = await browseMarketplace(continuation);
+  expect(next).toMatchObject({ state: 'ready', cursor: '60', total: 80 });
+  expect(next.listings[0]?.item.name).toBe('a-30');
 });
 
 function gitFixture() {

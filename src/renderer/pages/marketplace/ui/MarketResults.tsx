@@ -146,7 +146,12 @@ export function MarketResults({
     <section aria-label="Результаты поиска" className={styles.results}>
       <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
       {result?.state === 'partial' && (
-        <output className={styles.notice}>Часть каталогов недоступна.</output>
+        <div className={[styles.notice, styles.partial].join(' ')}>
+          <output>Часть каталогов недоступна.</output>
+          <Button variant="outline" type="button" size="sm" onClick={onRetry}>
+            Повторить поиск
+          </Button>
+        </div>
       )}
       <CatalogueGallery
         busy={!result || loadingPage}

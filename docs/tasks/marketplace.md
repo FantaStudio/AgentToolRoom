@@ -62,6 +62,8 @@ the same application. Support discovery by topic as well as type and name.
   source exposes a complete matching set. For limited previews, cursor-based
   pages or partial responses, show the number of unique results loaded. An
   empty success, pending search and failed source have distinct UI states.
+  When a plugin source is temporarily unavailable, keep the available results
+  with a retry action. Continue paging only across a consistent set of sources.
 - **R11** Show and filter by a shared subject category across package types.
   Include **Программирование**, **Работа с данными**, **Инфографика и дизайн**,
   **Тестирование**, **DevOps и автоматизация**, **Документы и тексты**,
@@ -211,10 +213,14 @@ give the gallery and package list the available width.
 - **AC-08** covers R10. Verify exact totals for finite sources, a loaded count
   before and after fetching a registry page, duplicate IDs, an empty query
   result and partial or unavailable responses. No false zero during loading.
+  Interrupt one plugin source before the first page and during continuation,
+  then recover it. Retrying loads the relevant full result or the missing page.
 - **AC-09** covers R11. Find programming, data and infographic packages in
   representative skill and MCP rows. Combine category, type and text, then
   clear the category. Exercise a category whose first registry page has no
-  matches but the next page does. Verify unknown subjects are discoverable.
+  matches but the next page does. While that page is loading, select another
+  category and return. The old page request leaves the new results and paging
+  control intact. Verify unknown subjects are discoverable.
 
 ## Verification
 

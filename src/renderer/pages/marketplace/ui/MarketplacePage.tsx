@@ -33,11 +33,14 @@ export function MarketplacePage({
   active,
   onLibrary,
 }: Readonly<{ active: boolean; onLibrary: () => void }>) {
-  const [kind, setKind] = useState<MarketBrowse['kind']>('all');
-  const [category, setCategory] = useState<MarketBrowse['category']>('all');
   const [draft, setDraft] = useState('');
-  const [query, setQuery] = useState('');
-  const [attempt, setAttempt] = useState(0);
+  const [request, setRequest] = useState<MarketBrowse>({
+    kind: 'all',
+    category: 'all',
+    query: '',
+    cursor: null,
+  });
+  const { kind, category, query } = request;
   const [selection, setSelection] = useState<MarketSelection | null>(null);
   const [byLink, setByLink] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -45,12 +48,8 @@ export function MarketplacePage({
   const returnTrigger = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const inspectorOpen = byLink || selection !== null;
-  const { result, loadingPage, moreError, more } = useMarketplaceBrowse(
-    kind,
-    category,
-    query,
-    attempt,
-  );
+  const { result, loadingPage, moreError, more } =
+    useMarketplaceBrowse(request);
 
   useEffect(() => {
     if (inspectorOpen) inspectorHeading.current?.focus();
@@ -58,7 +57,10 @@ export function MarketplacePage({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setQuery(draft.trim());
+      const query = draft.trim();
+      setRequest((current) =>
+        current.query === query ? current : { ...current, query },
+      );
     }, 300);
     return () => {
       window.clearTimeout(timer);
@@ -66,15 +68,17 @@ export function MarketplacePage({
   }, [draft]);
 
   function searchCatalogue() {
-    const next = draft.trim();
-    if (next === query) setAttempt((value) => value + 1);
-    setQuery(next);
+    setRequest((current) => ({ ...current, query: draft.trim() }));
   }
 
   function selectKind(value: string) {
     const filter = marketFilters.find(({ id }) => id === value);
-    if (filter) setKind(filter.id);
-    setQuery(draft.trim());
+    if (filter)
+      setRequest((current) => ({
+        ...current,
+        kind: filter.id,
+        query: draft.trim(),
+      }));
   }
 
   function selectItem(item: MarketItem, trigger: HTMLButtonElement) {
@@ -129,8 +133,11 @@ export function MarketplacePage({
               options={marketCategories}
               icon={<Tags aria-hidden="true" />}
               onSelect={(next) => {
-                setCategory(next);
-                setQuery(draft.trim());
+                setRequest((current) => ({
+                  ...current,
+                  category: next,
+                  query: draft.trim(),
+                }));
               }}
             />
           </CatalogueFilterBar>
@@ -151,7 +158,7 @@ export function MarketplacePage({
                 void more();
               }}
               onRetry={() => {
-                setAttempt((value) => value + 1);
+                setRequest((current) => ({ ...current }));
               }}
               onSelect={selectItem}
             />

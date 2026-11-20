@@ -738,7 +738,51 @@ test('shares catalogue controls and combines marketplace search, categories and 
   await expect(
     results.getByText('В загруженных страницах нет пакетов этой категории.'),
   ).toBeVisible();
-  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await desktop.evaluate(() => {
+    const upstream = globalThis.fetch;
+    let firstPageRequest = true;
+    const release = new Promise<void>((resolve) => {
+      process.once('toolroom-stale-category-page', resolve);
+    });
+    globalThis.fetch = async (input, init) => {
+      if (
+        firstPageRequest &&
+        input instanceof URL &&
+        input.hostname === 'registry.modelcontextprotocol.io' &&
+        input.searchParams.has('cursor')
+      ) {
+        firstPageRequest = false;
+        await release;
+        return Response.json({
+          servers: [
+            {
+              server: {
+                name: 'example/old-result',
+                title: 'Old SQL result',
+                description: 'Data',
+                version: '1.0',
+              },
+            },
+          ],
+          metadata: { nextCursor: null },
+        });
+      }
+      return upstream(input, init);
+    };
+  });
+  const pagination = results.getByRole('button', { name: 'Показать ещё' });
+  await pagination.click();
+  await expect(
+    results.getByRole('button', { name: 'Загружаем…' }),
+  ).toBeDisabled();
+  await chooseCategory('Программирование');
+  await chooseCategory('Работа с данными');
+  await expect(pagination).toBeEnabled();
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-stale-category-page');
+  });
+  await pagination.click();
   await expect(count).toHaveText('Загружено 1 пакет');
   await expect(results.getByText('Работа с данными')).toBeVisible();
   await expect(
@@ -747,6 +791,9 @@ test('shares catalogue controls and combines marketplace search, categories and 
   await expect(
     results.getByRole('heading', { name: 'Remote Fixture' }),
   ).toHaveCount(1);
+  await expect(
+    results.getByRole('heading', { name: 'Old SQL result' }),
+  ).toHaveCount(0);
 
   await marketSearch(page, 'data');
   await types.getByRole('tab', { name: 'Агенты', exact: true }).click();

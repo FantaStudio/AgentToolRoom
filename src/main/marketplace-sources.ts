@@ -401,15 +401,11 @@ async function browsePlugins(
   const listings = [...codex.listings, ...copilot.listings].sort((a, b) =>
     a.item.name.localeCompare(b.item.name),
   );
-  const ready = codex.state === 'ready' && copilot.state === 'ready';
-  return {
-    ...pageListings(
-      inCategory(listings, category),
-      cursor,
-      ready && codex.complete && copilot.complete,
-    ),
-    state: ready ? 'ready' : 'partial',
-  };
+  const matches = inCategory(listings, category);
+  if (codex.state === 'ready' && copilot.state === 'ready')
+    return pageListings(matches, cursor, codex.complete && copilot.complete);
+  if (cursor) return failed('unavailable');
+  return { ...result(matches.slice(0, 30)), state: 'partial' };
 }
 
 export function browseMarketplace({

@@ -12,73 +12,68 @@ const unavailable: MarketBrowseResult = {
   total: null,
 };
 
-export function useMarketplaceBrowse(
-  kind: MarketBrowse['kind'],
-  category: MarketBrowse['category'],
-  query: string,
-  attempt: number,
-) {
-  const key = JSON.stringify([kind, category, query, attempt]);
-  const [state, setState] = useState<{
-    key: string;
-    result: MarketBrowseResult;
-  }>();
-  const [loadingPage, setLoadingPage] = useState<string | null>(null);
-  const [moreError, setMoreError] = useState<string | null>(null);
-  const result = state?.key === key ? state.result : null;
+type BrowseState = {
+  request: MarketBrowse;
+  result: MarketBrowseResult;
+  loadingPage: boolean;
+  moreError: boolean;
+};
+
+export function useMarketplaceBrowse(request: MarketBrowse) {
+  const [state, setState] = useState<BrowseState>();
+  const current = state?.request === request ? state : null;
 
   useEffect(() => {
-    let current = true;
-    void browseMarketplace({ kind, category, query, cursor: null })
+    let active = true;
+    void browseMarketplace(request)
       .catch(() => unavailable)
-      .then((response) => {
-        if (current) setState({ key, result: response });
+      .then((result) => {
+        if (active)
+          setState({ request, result, loadingPage: false, moreError: false });
       });
     return () => {
-      current = false;
+      active = false;
     };
-  }, [key, kind, category, query]);
+  }, [request]);
 
   async function more() {
-    const cursor = result?.cursor;
-    if (!cursor || loadingPage === key) return;
-    setMoreError(null);
-    setLoadingPage(key);
-    try {
-      const response = await browseMarketplace({
-        kind,
-        category,
-        query,
-        cursor,
-      });
+    if (!current || current.loadingPage || !current.result.cursor) return;
+    const { cursor } = current.result;
+    setState((previous) =>
+      previous?.request === request
+        ? { ...previous, loadingPage: true, moreError: false }
+        : previous,
+    );
+
+    const response = await browseMarketplace({ ...request, cursor }).catch(
+      () => unavailable,
+    );
+    setState((previous) => {
+      if (previous?.request !== request) return previous;
       if (
         response.state === 'unavailable' ||
         response.state === 'rate-limited'
       ) {
-        setMoreError(key);
-        return;
+        return { ...previous, loadingPage: false, moreError: true };
       }
-      setState((current) => {
-        if (current?.key !== key) return current;
-        const items = new Map(
-          [...current.result.items, ...response.items].map((item) => [
-            item.id,
-            item,
-          ]),
-        );
-        return { key, result: { ...response, items: [...items.values()] } };
-      });
-    } catch {
-      setMoreError(key);
-    } finally {
-      setLoadingPage((current) => (current === key ? null : current));
-    }
+      const items = new Map(
+        [...previous.result.items, ...response.items].map((item) => [
+          item.id,
+          item,
+        ]),
+      );
+      return {
+        ...previous,
+        result: { ...response, items: [...items.values()] },
+        loadingPage: false,
+      };
+    });
   }
 
   return {
-    result,
-    loadingPage: loadingPage === key,
-    moreError: moreError === key,
+    result: current?.result ?? null,
+    loadingPage: current?.loadingPage ?? false,
+    moreError: current?.moreError ?? false,
     more,
   };
 }
