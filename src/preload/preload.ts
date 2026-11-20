@@ -5,6 +5,7 @@ import {
 } from '../contracts/skill-actions';
 import {
   skillAutoChannels,
+  skillAutoListSchema,
   skillAutoStatusSchema,
 } from '../contracts/skill-auto';
 import {
@@ -100,13 +101,25 @@ const toolroom: ToolroomApi = {
     );
     return skillAutoStatusSchema.parse(response);
   },
-  async setSkillAutoUpdate(reference, enabled) {
+  async listSkillAutoUpdates() {
+    const response: unknown = await ipcRenderer.invoke(skillAutoChannels.list);
+    return skillAutoListSchema.parse(response);
+  },
+  async setSkillAutoUpdate(action) {
     const response: unknown = await ipcRenderer.invoke(
       skillAutoChannels.set,
-      reference,
-      enabled,
+      action,
     );
     return skillAutoStatusSchema.parse(response);
+  },
+  onSkillAutoCatalogueChanged(listener) {
+    const notify = () => {
+      listener();
+    };
+    ipcRenderer.on(skillAutoChannels.changed, notify);
+    return () => {
+      ipcRenderer.removeListener(skillAutoChannels.changed, notify);
+    };
   },
   async copySkill(reference, target) {
     const response: unknown = await ipcRenderer.invoke(

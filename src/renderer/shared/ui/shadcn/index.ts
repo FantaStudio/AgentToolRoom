@@ -20,6 +20,7 @@ export {
   SheetTitle,
 } from './sheet';
 export { Skeleton } from './skeleton';
+export { Switch } from './switch';
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 export {
   Tooltip,

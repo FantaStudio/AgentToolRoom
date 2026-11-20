@@ -79,6 +79,7 @@ type Props = Readonly<{
   error: string | null;
   sourceControl: RefObject<HTMLButtonElement | null>;
   onSources: () => void;
+  autoUpdates: ReactNode;
   guide: ReactNode;
 }>;
 
@@ -89,6 +90,7 @@ export function LibraryHeading({
   error,
   sourceControl,
   onSources,
+  autoUpdates,
   guide,
 }: Props) {
   const issues =
@@ -131,6 +133,7 @@ export function LibraryHeading({
           >
             <FolderCog aria-hidden="true" /> Источники
           </Button>
+          {autoUpdates}
           {guide}
           <SourceProblems issues={issues} missing={missing} />
           {projects.length > 0 && (

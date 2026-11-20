@@ -209,10 +209,14 @@ Automatic updates group a public GitHub repository, skill path and ref across
 personal and attached project installations. Main keeps the preference,
 copy provenance and package fingerprints in app user data. An existing
 unrecorded copy can join on opt-in when its package matches an installation
-exactly. Each automatic replacement rechecks the discovered path, package
-fingerprint and active preference immediately before publishing. Main uses
-one timer and the shared file-operation lock. The app profile allows one
-Toolroom process to run the scheduler.
+exactly. Before replacing a folder, Main compares its files against the Git
+objects of that folder's recorded version. It rechecks the discovered path,
+package fingerprint and active preference immediately before publishing.
+Turning updates off cancels the running download and waits for any active
+replacement to finish. The manager lists eligible skills and saved settings,
+including subscriptions whose installations are unavailable. Main uses one
+timer and the shared file-operation lock. The app profile allows one Toolroom
+process to run the scheduler.
 
 ## Data handling and Electron security
 

@@ -1,8 +1,7 @@
-import { hash } from 'node:crypto';
 import path from 'node:path';
 import * as z from 'zod/mini';
 import type { CatalogueEntry } from '../contracts/catalogue';
-import { gitShaSchema } from '../contracts/skill-management';
+import { gitShaSchema, revisionKey } from '../contracts/skill-management';
 import type {
   SkillRevision,
   SkillUpdateReport,
@@ -10,6 +9,7 @@ import type {
 } from '../contracts/skill-management';
 import { mapLimited } from '../local-files/concurrency';
 import {
+  gitBlobHash,
   InvalidSkillPackage,
   isPortableAsset,
   isProtectedAsset,
@@ -17,6 +17,7 @@ import {
   maxPackageBytes,
   maxPackageFiles,
   maxSkillMarkdownBytes,
+  skillBlobFingerprint,
 } from './skill-package';
 import type { SkillFile } from './skill-package';
 
@@ -178,11 +179,13 @@ export async function checkSkillUpdates(
   };
 }
 
+type RecordedFolder = { hash: string; fingerprint: string | null };
 export type SkillVersion = {
   state: 'ready';
   commit: string;
   folderHash: string;
   files: SkillFile[];
+  baselines: ReadonlyMap<string, RecordedFolder | null>;
 };
 type VersionResult =
   SkillVersion | GitHubFailure | { state: 'current' | 'unsupported' };
@@ -233,16 +236,22 @@ async function downloadAsset(
   if (!('bytes' in response)) throw new Error('SKILL_ASSET_UNAVAILABLE');
   const { bytes } = response;
   // Bind the HTTPS response to the Git blob advertised by the pinned tree.
-  const object = Buffer.concat([Buffer.from(`blob ${String(size)}\0`), bytes]);
-  if (bytes.length !== size || hash('sha1', object) !== sha)
+  if (bytes.length !== size || gitBlobHash(bytes) !== sha)
     throw new InvalidSkillPackage();
   return { relative, bytes, executable };
 }
 
 export async function fetchSkillVersion(
   revision: SkillRevision,
-  related: readonly SkillRevision[] = [],
-  cancel?: AbortSignal,
+  {
+    related = [],
+    signal: cancel,
+    verifyLocal = false,
+  }: {
+    related?: readonly SkillRevision[];
+    signal?: AbortSignal;
+    verifyLocal?: boolean;
+  } = {},
 ): Promise<VersionResult> {
   const { repository, ref, path: upstreamFile } = revision;
   const deadline = AbortSignal.timeout(30_000);
@@ -262,10 +271,16 @@ export async function fetchSkillVersion(
     if ('state' in tip) return tip;
     const folderHash = folderSha(tip.tree, upstreamFile);
     if (!folderHash) return { state: 'unavailable' };
-    const baselines = await recordedFolders([revision, ...related], signal);
-    if (baselines.every((before) => before === folderHash))
+    const baselines = await recordedFolders(
+      [revision, ...related],
+      folderHash,
+      verifyLocal,
+      signal,
+    );
+    const previous = [...baselines.values()];
+    if (previous.every((before) => before?.hash === folderHash))
       return { state: 'current' };
-    if (!baselines.some((before) => before && before !== folderHash))
+    if (!previous.some((before) => before && before.hash !== folderHash))
       return { state: 'unavailable' };
 
     const files = await mapLimited(
@@ -274,7 +289,7 @@ export async function fetchSkillVersion(
       (asset) =>
         downloadAsset(repository, commit.sha, asset, upstreamFile, signal),
     );
-    return { state: 'ready', commit: commit.sha, folderHash, files };
+    return { state: 'ready', commit: commit.sha, folderHash, files, baselines };
   } catch (error) {
     return {
       state:
@@ -283,30 +298,52 @@ export async function fetchSkillVersion(
   }
 }
 
-function recordedFolders(
+async function recordedFolders(
   revisions: readonly SkillRevision[],
+  latest: string,
+  verifyLocal: boolean,
   signal: AbortSignal,
 ) {
   const unique = new Map(
-    revisions.map((revision) => [
-      `${revision.kind}:${revision.hash}`,
-      revision,
-    ]),
+    revisions.map((revision) => [revisionKey(revision), revision]),
   );
-  return mapLimited([...unique.values()], requestsAtOnce, (revision) =>
-    revision.kind === 'tree'
-      ? Promise.resolve(revision.hash)
-      : recordedFolderHash(revision, signal),
+  const records = await mapLimited(
+    [...unique],
+    requestsAtOnce,
+    async ([id, revision]) =>
+      [
+        id,
+        await recordedFolder(revision, latest, verifyLocal, signal),
+      ] as const,
   );
+  return new Map(records);
 }
 
-async function recordedFolderHash(
+async function recordedFolder(
   revision: SkillRevision,
+  latest: string,
+  verifyLocal: boolean,
   signal: AbortSignal,
-) {
+): Promise<RecordedFolder | null> {
+  const isTree = revision.kind === 'tree';
+  if (isTree && (!verifyLocal || revision.hash === latest))
+    return { hash: revision.hash, fingerprint: null };
   const baseline = await readGitHubTree(
     { repository: revision.repository, ref: revision.hash },
     signal,
   );
-  return 'tree' in baseline ? folderSha(baseline.tree, revision.path) : null;
+  if (!('tree' in baseline) || (isTree && baseline.tree.sha !== revision.hash))
+    return null;
+  const file = isTree ? 'SKILL.md' : revision.path;
+  const hash = folderSha(baseline.tree, file);
+  if (!hash) return null;
+  try {
+    const fingerprint =
+      verifyLocal && hash !== latest
+        ? skillBlobFingerprint(packageFiles(baseline.tree, file))
+        : null;
+    return { hash, fingerprint };
+  } catch {
+    return null;
+  }
 }

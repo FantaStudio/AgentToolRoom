@@ -8,7 +8,11 @@ import type {
 } from './catalogue';
 import type { SkillUpdateReport } from './skill-management';
 import type { SkillActionResult, SkillDestination } from './skill-actions';
-import type { SkillAutoStatus } from './skill-auto';
+import type {
+  SkillAutoAction,
+  SkillAutoItem,
+  SkillAutoStatus,
+} from './skill-auto';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -39,10 +43,9 @@ export interface ToolroomApi {
   checkSkillUpdates(): Promise<SkillUpdateReport>;
   updateSkill(reference: CatalogueFileRef): Promise<SkillActionResult>;
   getSkillAutoUpdate(id: string): Promise<SkillAutoStatus>;
-  setSkillAutoUpdate(
-    reference: CatalogueFileRef,
-    enabled: boolean,
-  ): Promise<SkillAutoStatus>;
+  listSkillAutoUpdates(): Promise<SkillAutoItem[]>;
+  setSkillAutoUpdate(action: SkillAutoAction): Promise<SkillAutoStatus>;
+  onSkillAutoCatalogueChanged(listener: () => void): () => void;
   copySkill(
     reference: CatalogueFileRef,
     target: SkillDestination,

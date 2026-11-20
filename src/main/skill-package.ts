@@ -202,16 +202,35 @@ export function installedContentHash(files: readonly SkillFile[]) {
   return hash.digest('hex');
 }
 
-export function skillPackageFingerprint(files: readonly SkillFile[]) {
-  const hash = createHash('sha256');
+export function gitBlobHash(bytes: Buffer) {
+  return createHash('sha1')
+    .update(`blob ${String(bytes.length)}\0`)
+    .update(bytes)
+    .digest('hex');
+}
+
+type SkillBlob = Pick<SkillFile, 'relative' | 'executable'> & { sha: string };
+
+export function skillBlobFingerprint(files: readonly SkillBlob[]) {
+  const digest = createHash('sha256');
   const ordered = [...files].sort((a, b) =>
     Buffer.compare(Buffer.from(a.relative), Buffer.from(b.relative)),
   );
-  for (const { relative, bytes, executable } of ordered) {
+  for (const { relative, sha, executable } of ordered) {
     const mode = executable && process.platform !== 'win32' ? 'x' : '-';
-    hash.update(`${relative}\0${mode}${String(bytes.length)}\0`).update(bytes);
+    digest.update(`${relative}\0${mode}${sha}`);
   }
-  return hash.digest('hex');
+  return digest.digest('hex');
+}
+
+export function skillPackageFingerprint(files: readonly SkillFile[]) {
+  return skillBlobFingerprint(
+    files.map(({ relative, executable, bytes }) => ({
+      relative,
+      executable,
+      sha: gitBlobHash(bytes),
+    })),
+  );
 }
 
 export async function currentRevision(file: string) {

@@ -38,7 +38,11 @@ manage skills from their cards.
 - Turn on **Автообновление** in a skill card to update recorded installations
   and linked copies from the same public GitHub source. Toolroom checks when
   enabled and once a day while running. It backs up replaced folders and
-  skips folders changed locally after they are linked.
+  skips folders whose files differ from the recorded upstream version.
+- Open **Автообновления** in the library header to manage all skill
+  subscriptions. Search by skill or repository, filter to enabled subscriptions,
+  and use the switches to turn updates on or off. A subscription stays visible
+  when its installations are unavailable.
 - Use **Скопировать в провайдер** to copy a local skill and its resources to a
   provider's personal folder, an attached project or a compatible additional
   folder. Each copy has its own folder. The app reports name conflicts.

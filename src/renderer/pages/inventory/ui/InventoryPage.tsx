@@ -1,5 +1,6 @@
+import { Clock3 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
+import { Button, Tabs, TabsContent } from '../../../shared/ui/shadcn';
 import type { CatalogueFileRef } from '../../../../contracts/catalogue';
 import {
   hasCatalogueFilters,
@@ -27,6 +28,7 @@ import { EntryDetails } from './EntryDetails';
 import { FirstRunGuide } from './FirstRunGuide';
 import styles from './InventoryPage.module.css';
 import { LibraryHeading } from './LibraryHeading';
+import { SkillAutoManager } from './SkillAutoManager';
 import { SkillControls } from './SkillControls';
 import { SkillOperations } from './SkillOperations';
 import { SourcesSheet } from './SourcesSheet';
@@ -58,6 +60,7 @@ export function InventoryPage() {
   const [sort, setSort] = useState<CatalogueSort>('name');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [autoUpdatesOpen, setAutoUpdatesOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [skills, setSkills] = useState<SkillFilter>('all');
   const search = useRef<HTMLInputElement>(null);
@@ -65,6 +68,7 @@ export function InventoryPage() {
   const lastTrigger = useRef<HTMLButtonElement>(null);
   const editorControl = useRef<HTMLButtonElement>(null);
   const sourceControl = useRef<HTMLButtonElement>(null);
+  const autoUpdatesControl = useRef<HTMLButtonElement>(null);
 
   const catalogue = snapshot?.entries ?? [];
   const view = {
@@ -101,6 +105,7 @@ export function InventoryPage() {
       if (
         !inspectorOpen &&
         !sourcesOpen &&
+        !autoUpdatesOpen &&
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === 'f'
       ) {
@@ -112,7 +117,7 @@ export function InventoryPage() {
     return () => {
       window.removeEventListener('keydown', focusSearch);
     };
-  }, [inspectorOpen, sourcesOpen]);
+  }, [inspectorOpen, sourcesOpen, autoUpdatesOpen]);
 
   function changeQuery(value: string) {
     setQuery(value);
@@ -196,6 +201,21 @@ export function InventoryPage() {
           onSources={() => {
             setSourcesOpen(true);
           }}
+          autoUpdates={
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className={styles.sourcesButton}
+              ref={autoUpdatesControl}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setAutoUpdatesOpen(true);
+              }}
+            >
+              <Clock3 aria-hidden="true" /> Автообновления
+            </Button>
+          }
           guide={
             <FirstRunGuide
               open={guide.open}
@@ -310,6 +330,15 @@ export function InventoryPage() {
         }}
         onChoose={chooseSource}
         onRemove={removeSource}
+      />
+      <SkillAutoManager
+        open={autoUpdatesOpen}
+        onClose={() => {
+          setAutoUpdatesOpen(false);
+        }}
+        restoreFocus={() => {
+          autoUpdatesControl.current?.focus({ preventScroll: true });
+        }}
       />
     </div>
   );

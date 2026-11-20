@@ -2,7 +2,10 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as z from 'zod/mini';
 import { pathSchema } from '../contracts/catalogue';
-import { skillAutoRunSchema } from '../contracts/skill-auto';
+import {
+  skillAutoRunSchema,
+  skillAutoSourceFields,
+} from '../contracts/skill-auto';
 import {
   skillIdSchema,
   skillRevisionSchema,
@@ -13,6 +16,7 @@ const stateSchema = z.strictObject({
   subscriptions: z.record(
     skillIdSchema,
     z.strictObject({
+      ...skillAutoSourceFields,
       nextCheck: z.int().check(z.nonnegative()),
       lastRun: z.nullable(skillAutoRunSchema),
     }),

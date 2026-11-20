@@ -521,12 +521,6 @@
   font-weight: 650;
 }
 
-.skillAutoLabel input {
-  inline-size: 16px;
-  block-size: 16px;
-  accent-color: var(--primary);
-}
-
 .skillAutoUpdate > p:not([role='alert']),
 .skillAutoResult {
   color: var(--muted-foreground);
@@ -535,6 +529,57 @@
 .skillAutoResult {
   display: grid;
   gap: 3px;
+}
+
+.inspector.autoManager[data-slot='sheet-content'] {
+  gap: 16px;
+}
+
+.autoFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.autoFilters input {
+  min-inline-size: 0;
+}
+
+.autoResults {
+  min-block-size: 140px;
+  color: var(--muted-foreground);
+}
+
+.autoResults li {
+  display: grid;
+  gap: 7px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--border);
+}
+
+.autoResults li:last-child {
+  border-block-end: 1px solid var(--border);
+}
+
+.autoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.autoRow strong,
+.autoRow code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.autoRow strong {
+  color: var(--foreground);
+}
+
+.autoRow code {
+  font-size: 12px;
 }
 
 .skillDetailsHeading {

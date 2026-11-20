@@ -129,6 +129,11 @@ function registerIpc(origin: string) {
     files,
     new SkillAutoStore(path.join(userData, 'skill-auto-update.json')),
     home,
+    () => {
+      const contents = mainWindow?.webContents;
+      if (contents && !contents.isDestroyed())
+        contents.send(skillAutoChannels.changed);
+    },
   );
   const skills = new SkillActions(
     catalogue,
@@ -266,10 +271,15 @@ function registerIpc(origin: string) {
     const [id] = getSkillAutoUpdateArguments.parse(args);
     return automation.status(id);
   });
+  ipcMain.handle(skillAutoChannels.list, (event, ...args: unknown[]) => {
+    authorize(event);
+    catalogueArguments.parse(args);
+    return automation.list();
+  });
   ipcMain.handle(skillAutoChannels.set, (event, ...args: unknown[]) => {
     authorize(event);
-    const [reference, enabled] = setSkillAutoUpdateArguments.parse(args);
-    return automation.set(reference, enabled);
+    const [action] = setSkillAutoUpdateArguments.parse(args);
+    return automation.set(action);
   });
   ipcMain.handle(skillChannels.mark, (event, ...args: unknown[]) => {
     authorize(event);

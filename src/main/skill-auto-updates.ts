@@ -1,7 +1,12 @@
 import { hash } from 'node:crypto';
 import path from 'node:path';
 import type { CatalogueEntry, CatalogueFileRef } from '../contracts/catalogue';
-import type { SkillAutoRun, SkillAutoStatus } from '../contracts/skill-auto';
+import type {
+  SkillAutoAction,
+  SkillAutoItem,
+  SkillAutoRun,
+  SkillAutoStatus,
+} from '../contracts/skill-auto';
 import { revisionKey } from '../contracts/skill-management';
 import type { SkillRevision } from '../contracts/skill-management';
 import { mapLimited } from '../local-files/concurrency';
@@ -62,21 +67,41 @@ type GroupRun = {
   records: Record<string, TrackedSkillFolder>;
 };
 
+function skillGroups(
+  entries: CatalogueEntry[],
+  state: SkillAutoState,
+  source?: string,
+) {
+  const groups = new Map<string, Map<string, Target>>();
+  for (const entry of entries) {
+    const revision = sourceFor(entry, state);
+    if (!revision) continue;
+    const key = sourceKey(revision);
+    if (source && key !== source) continue;
+    const targets = groups.get(key) ?? new Map<string, Target>();
+    if (!targets.has(entry.sourcePath) || entry.skill?.origin === 'installed')
+      targets.set(entry.sourcePath, { entry, revision });
+    groups.set(key, targets);
+  }
+  return groups;
+}
+
 function targetsFor(
   entries: CatalogueEntry[],
   state: SkillAutoState,
   key: string,
 ) {
-  const found = new Map<string, Target>();
-  for (const entry of entries) {
-    const revision = sourceFor(entry, state);
-    if (revision && sourceKey(revision) === key) {
-      const previous = found.get(entry.sourcePath);
-      if (!previous || entry.skill?.origin === 'installed')
-        found.set(entry.sourcePath, { entry, revision });
-    }
-  }
-  return [...found.values()];
+  return [...(skillGroups(entries, state, key).get(key)?.values() ?? [])];
+}
+
+function groupStatus(state: SkillAutoState, source: string, locations: number) {
+  const setting = state.subscriptions[source];
+  return {
+    source,
+    enabled: !!setting,
+    locations,
+    lastRun: setting?.lastRun ?? null,
+  };
 }
 
 function advancedRevision(
@@ -104,7 +129,8 @@ function summarize(updated: number, skipped: number): SkillAutoRun['state'] {
 }
 
 export class SkillAutoUpdates {
-  private readonly controller = new AbortController();
+  private stopped = false;
+  private active: { key: string; controller: AbortController } | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
   private pending: Promise<void> | undefined;
 
@@ -116,6 +142,7 @@ export class SkillAutoUpdates {
     private readonly files: Pick<CatalogueFiles, 'change'>,
     private readonly store: SkillAutoStore,
     private readonly home: string,
+    private readonly notifyCatalogueChanged?: () => void,
   ) {}
 
   start() {
@@ -127,7 +154,8 @@ export class SkillAutoUpdates {
   }
 
   stop() {
-    this.controller.abort();
+    this.stopped = true;
+    this.active?.controller.abort();
     clearInterval(this.timer);
     return this.pending;
   }
@@ -141,25 +169,54 @@ export class SkillAutoUpdates {
     const revision = entry && sourceFor(entry, state);
     if (!revision) return null;
     const key = sourceKey(revision);
-    const setting = state.subscriptions[key];
-    return {
-      enabled: !!setting,
-      locations: targetsFor(snapshot.entries, state, key).length,
-      lastRun: setting?.lastRun ?? null,
-    };
+    return groupStatus(
+      state,
+      key,
+      targetsFor(snapshot.entries, state, key).length,
+    );
   }
 
-  async set(
-    reference: CatalogueFileRef,
-    enabled: boolean,
-  ): Promise<SkillAutoStatus> {
-    if (enabled) {
-      await this.files.change(() => this.enable(reference));
-    } else {
-      await this.disable(reference.id);
+  async list(): Promise<SkillAutoItem[]> {
+    const [snapshot, state] = await Promise.all([
+      this.catalogue.read(),
+      this.store.read(),
+    ]);
+    const rows = new Map<string, SkillAutoItem>();
+    for (const [source, { name, repository }] of Object.entries(
+      state.subscriptions,
+    )) {
+      rows.set(source, {
+        ...groupStatus(state, source, 0),
+        name,
+        repository,
+        reference: null,
+      });
     }
-    const status = await this.status(reference.id);
-    if (enabled) void this.kick();
+    for (const [source, targets] of skillGroups(snapshot.entries, state)) {
+      const values = [...targets.values()];
+      const first =
+        values.find(({ entry }) => entry.skill?.origin === 'installed') ??
+        values.at(0);
+      if (!first) continue;
+      const { entry, revision } = first;
+      rows.set(source, {
+        ...groupStatus(state, source, targets.size),
+        name: entry.name,
+        repository: revision.repository,
+        reference: { id: entry.id, sourceRevision: entry.sourceRevision },
+      });
+    }
+    return [...rows.values()];
+  }
+
+  async set(action: SkillAutoAction): Promise<SkillAutoStatus> {
+    if (action.type === 'disable') {
+      await this.disable(action.source);
+      return action.id ? this.status(action.id) : null;
+    }
+    await this.files.change(() => this.enable(action.reference));
+    const status = await this.status(action.reference.id);
+    void this.kick();
     return status;
   }
 
@@ -220,41 +277,34 @@ export class SkillAutoUpdates {
     if (state.subscriptions[key]) return;
     const targets = targetsFor(snapshot.entries, state, key);
     const prepared = await this.prepare(targets, state);
-    if (
-      !prepared.some((target) => target.entry.sourcePath === entry.sourcePath)
-    )
-      throw new Error('SKILL_AUTO_UNAVAILABLE');
     const oldCopies = await this.findExistingCopies(
       snapshot.entries,
       state,
       prepared,
       entry.name,
-      revision,
     );
     await this.store.change((next) => {
-      next.subscriptions[key] = { nextCheck: 0, lastRun: null };
+      next.subscriptions[key] = {
+        name: entry.name,
+        repository: revision.repository,
+        nextCheck: 0,
+        lastRun: null,
+      };
       Object.assign(next.folders, oldCopies);
       for (const target of prepared)
         next.folders[target.entry.sourcePath] = target.record;
     });
   }
 
-  private async disable(id: string) {
-    const [snapshot, state] = await Promise.all([
-      this.catalogue.read(),
-      this.store.read(),
-    ]);
-    const entry = snapshot.entries.find((candidate) => candidate.id === id);
-    const revision = entry && sourceFor(entry, state);
-    if (revision) {
-      const key = sourceKey(revision);
-      await this.store.change((next) => {
-        next.subscriptions = Object.fromEntries(
-          Object.entries(next.subscriptions).filter(
-            ([source]) => source !== key,
-          ),
-        );
-      });
+  private async disable(key: string) {
+    await this.store.change((next) => {
+      next.subscriptions = Object.fromEntries(
+        Object.entries(next.subscriptions).filter(([source]) => source !== key),
+      );
+    });
+    if (this.active?.key === key) {
+      this.active.controller.abort();
+      await this.pending;
     }
   }
 
@@ -263,7 +313,6 @@ export class SkillAutoUpdates {
     state: SkillAutoState,
     prepared: Prepared[],
     name: string,
-    revision: SkillRevision,
   ) {
     const matching = new Map(
       prepared.map(({ record }) => [record.fingerprint, record.revision]),
@@ -287,8 +336,7 @@ export class SkillAutoUpdates {
         try {
           const checksum = await fingerprint(file, entry);
           const observed = matching.get(checksum);
-          if (!observed || sourceKey(observed) !== sourceKey(revision))
-            return null;
+          if (!observed) return null;
           const record: TrackedSkillFolder = {
             kind: 'copy',
             name,
@@ -311,12 +359,7 @@ export class SkillAutoUpdates {
       try {
         const checksum = await fingerprint(file, entry);
         const previous = state.folders[entry.sourcePath];
-        if (
-          previous &&
-          revisionKey(previous.revision) === revisionKey(revision) &&
-          previous.fingerprint !== checksum
-        )
-          return null;
+        if (previous && previous.fingerprint !== checksum) return null;
         const record: TrackedSkillFolder = {
           kind: entry.skill?.origin === 'installed' ? 'installer' : 'copy',
           name: entry.name,
@@ -332,7 +375,7 @@ export class SkillAutoUpdates {
   }
 
   private kick() {
-    if (this.pending || this.controller.signal.aborted) return this.pending;
+    if (this.pending || this.stopped) return this.pending;
     this.pending = this.runDue()
       .catch(() => undefined)
       .finally(() => {
@@ -346,25 +389,29 @@ export class SkillAutoUpdates {
     const next = Object.entries(state.subscriptions)
       .sort(([, left], [, right]) => left.nextCheck - right.nextCheck)
       .find(([, item]) => item.nextCheck <= Date.now());
-    if (!next) return;
+    if (!next || this.stopped) return;
     const [key] = next;
+    const controller = new AbortController();
+    this.active = { key, controller };
     try {
-      await this.files.change(() => this.runGroup(key));
+      await this.files.change(() => this.runGroup(key, controller.signal));
     } catch (error) {
-      if (!(error instanceof CatalogueFilesBusy))
+      if (!(error instanceof CatalogueFilesBusy) && !controller.signal.aborted)
         await this.finish(key, { state: 'unavailable', records: {} });
+    } finally {
+      this.active = undefined;
     }
   }
 
-  private async runGroup(key: string) {
+  private async runGroup(key: string, signal: AbortSignal) {
     const [snapshot, state] = await Promise.all([
       this.catalogue.read(true),
       this.store.read(),
     ]);
-    if (!state.subscriptions[key] || this.controller.signal.aborted) return;
+    if (!state.subscriptions[key] || signal.aborted) return;
     const targets = targetsFor(snapshot.entries, state, key);
     const ready = await this.prepare(targets, state);
-    const result = await this.updateGroup(key, targets.length, ready);
+    const result = await this.updateGroup(key, targets.length, ready, signal);
     await this.finish(key, result);
   }
 
@@ -372,10 +419,11 @@ export class SkillAutoUpdates {
     await this.store.change((state) => {
       Object.assign(state.folders, result.records);
       const setting = state.subscriptions[key];
-      if (!setting || this.controller.signal.aborted) return;
+      if (!setting || this.stopped) return;
       const now = new Date(Date.now());
       const delay = result.state === 'unavailable' ? retryInterval : interval;
       state.subscriptions[key] = {
+        ...setting,
         nextCheck: now.getTime() + delay,
         lastRun: { at: now.toISOString(), state: result.state },
       };
@@ -386,6 +434,7 @@ export class SkillAutoUpdates {
     key: string,
     locations: number,
     ready: Prepared[],
+    signal: AbortSignal,
   ): Promise<GroupRun> {
     const records = Object.fromEntries(
       ready.map(({ entry, record }) => [entry.sourcePath, record]),
@@ -393,11 +442,11 @@ export class SkillAutoUpdates {
     const [first, ...rest] = ready;
     if (!first)
       return { state: locations ? 'skipped' : 'unavailable', records };
-    const latest = await fetchSkillVersion(
-      first.record.revision,
-      rest.map(({ record }) => record.revision),
-      this.controller.signal,
-    );
+    const latest = await fetchSkillVersion(first.record.revision, {
+      related: rest.map(({ record }) => record.revision),
+      signal,
+      verifyLocal: true,
+    });
     if (latest.state === 'current')
       return { state: summarize(0, locations - ready.length), records };
     if (latest.state !== 'ready') return { state: 'unavailable', records };
@@ -405,7 +454,7 @@ export class SkillAutoUpdates {
     const checksum = skillPackageFingerprint(latest.files);
     const applied = await mapLimited(ready, 1, async (target) => {
       try {
-        const updated = await this.apply(key, target, latest, checksum);
+        const updated = await this.apply(key, target, latest, checksum, signal);
         if (updated === 'updated') {
           records[target.entry.sourcePath] = {
             ...target.record,
@@ -423,8 +472,12 @@ export class SkillAutoUpdates {
       locations -
       ready.length +
       applied.filter((result) => result === 'skipped').length;
-    if (updated)
-      await this.catalogue.rescanAfterFileChange().catch(() => undefined);
+    if (updated) {
+      const snapshot = await this.catalogue
+        .rescanAfterFileChange()
+        .catch(() => null);
+      if (snapshot) this.notifyCatalogueChanged?.();
+    }
     return { state: summarize(updated, skipped), records };
   }
 
@@ -433,14 +486,21 @@ export class SkillAutoUpdates {
     { entry, file, record }: Prepared,
     latest: SkillVersion,
     checksum: string,
+    signal: AbortSignal,
   ) {
+    if (signal.aborted) return 'skipped';
     if (!hasSkillName(latest.files, entry.name)) return 'skipped';
+    const before = latest.baselines.get(revisionKey(record.revision));
+    if (before?.hash === latest.folderHash)
+      return record.fingerprint === checksum ? 'current' : 'skipped';
+    if (before?.fingerprint !== record.fingerprint) return 'skipped';
     if (record.fingerprint === checksum) return 'current';
     const install = entry.skill?.origin === 'installed' ? entry.skill : null;
     const lock = install
       ? await readInstalledLock(this.home, path.dirname(file), install)
       : null;
     if (install && !lock) return 'skipped';
+    signal.throwIfAborted();
     const result = await installSkillVersion(
       file,
       entry.sourceRevision,
@@ -466,7 +526,7 @@ export class SkillAutoUpdates {
           !!now.subscriptions[key] &&
           !!observed &&
           sourceKey(observed) === key &&
-          !this.controller.signal.aborted
+          !signal.aborted
         );
       },
     );

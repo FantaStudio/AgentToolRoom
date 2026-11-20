@@ -8,7 +8,7 @@ import { SkillAutoStore } from './skill-auto-store';
 import { SkillAutoUpdates } from './skill-auto-updates';
 import { currentRevision } from './skill-package';
 
-it('checks an overdue subscription on startup and respects its saved daily interval', async () => {
+it('checks overdue subscriptions daily and skips edited folders even after installer revisions change', async () => {
   const temp = await mkdtemp(path.join(tmpdir(), 'toolroom-auto-schedule-'));
   const home = await realpath(temp);
   const parent = path.join(home, '.agents', 'skills', 'example');
@@ -104,7 +104,12 @@ it('checks an overdue subscription on startup and respects its saved daily inter
     expect(fetcher).not.toHaveBeenCalled();
     await updater.stop();
     await store.change((state) => {
-      state.subscriptions[key] = { nextCheck: startedAt - 1, lastRun: null };
+      state.subscriptions[key] = {
+        name,
+        repository,
+        nextCheck: startedAt - 1,
+        lastRun: null,
+      };
     });
 
     const reopenedStore = new SkillAutoStore(storeFile);
@@ -113,6 +118,8 @@ it('checks an overdue subscription on startup and respects its saved daily inter
     expect(fetcher).toHaveBeenCalledTimes(2);
     const nextDay = startedAt + 24 * 60 * 60 * 1000;
     expect((await reopenedStore.read()).subscriptions[key]).toEqual({
+      name,
+      repository,
       nextCheck: nextDay,
       lastRun: { state: 'current', at: '2026-11-20T12:00:00.000Z' },
     });
@@ -122,6 +129,41 @@ it('checks an overdue subscription on startup and respects its saved daily inter
     clock.mockReturnValue(nextDay);
     await updater.start();
     expect(fetcher).toHaveBeenCalledTimes(4);
+
+    const entry = snapshot.entries.at(0);
+    const installation = entry?.skill;
+    if (
+      !entry ||
+      installation?.origin !== 'installed' ||
+      !installation.revision
+    )
+      throw new Error('Missing fixture installation');
+    const edited = '---\nname: example\ndescription: Local edit\n---\n';
+    await writeFile(definition, edited);
+    const editedRevision = await currentRevision(definition);
+    if (!editedRevision) throw new Error('Missing edited fixture');
+    entry.sourceRevision = editedRevision;
+    entry.skill = {
+      ...installation,
+      revision: { ...installation.revision, hash: 'd'.repeat(40) },
+    };
+    clock.mockReturnValue(nextDay + 24 * 60 * 60 * 1000);
+    await updater.start();
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(
+      (await reopenedStore.read()).subscriptions[key]?.lastRun?.state,
+    ).toBe('skipped');
+
+    const beforeDisable = await updater.status(id);
+    if (!beforeDisable?.enabled) throw new Error('Missing active subscription');
+    snapshot.entries.length = 0;
+    expect(await updater.list()).toMatchObject([
+      { name, repository, enabled: true, locations: 0, reference: null },
+    ]);
+    expect(
+      await updater.set({ type: 'disable', source: beforeDisable.source, id }),
+    ).toBeNull();
+    expect((await reopenedStore.read()).subscriptions[key]).toBeUndefined();
   } finally {
     await updater?.stop();
     jest.restoreAllMocks();

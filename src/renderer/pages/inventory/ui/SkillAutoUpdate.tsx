@@ -5,17 +5,32 @@ import type {
   SkillAutoStatus,
 } from '../../../../contracts/skill-auto';
 import { getSkillAutoUpdate, setSkillAutoUpdate } from '../../../shared/api';
+import { Switch } from '../../../shared/ui/shadcn';
 import styles from './InventoryPage.module.css';
 import { formattedDate } from './labels';
 
 const statusText: Record<SkillAutoRun['state'], string> = {
-  current: 'Установлена актуальная версия',
+  current: 'Новых версий нет',
   updated: 'Автообновление выполнено',
   skipped: 'Папки пропущены. Проверьте локальные файлы',
   partial: 'Обновлены доступные папки. Некоторые пропущены',
   unavailable: 'Не удалось получить обновление. Попробуем позже',
 };
 const loadError = 'Не удалось загрузить настройку автообновления.';
+export const autoUpdateScope =
+  'Для установок, связанных копий и одноимённых скиллов с теми же файлами.';
+
+export function SkillAutoOutcome({
+  lastRun,
+}: Readonly<{ lastRun: SkillAutoRun | null }>) {
+  if (!lastRun) return <span>Ожидает проверки</span>;
+  return (
+    <>
+      <span>{statusText[lastRun.state]}</span>
+      <time dateTime={lastRun.at}>{formattedDate(lastRun.at)}</time>
+    </>
+  );
+}
 
 export function SkillAutoUpdate({
   reference,
@@ -56,13 +71,19 @@ export function SkillAutoUpdate({
   }, [id, eligible]);
 
   async function toggle(enabled: boolean) {
-    if (writing.current) return;
+    if (!status || writing.current) return;
     writing.current = true;
     generation.current++;
     setError('');
     setSaving(true);
     try {
-      setStatus(await setSkillAutoUpdate(reference, enabled));
+      setStatus(
+        await setSkillAutoUpdate(
+          enabled
+            ? { type: 'enable', reference }
+            : { type: 'disable', source: status.source, id },
+        ),
+      );
     } catch {
       setError('Не удалось сохранить настройку автообновления.');
     } finally {
@@ -82,32 +103,24 @@ export function SkillAutoUpdate({
   return (
     <section className={styles.skillAutoUpdate}>
       <label className={styles.skillAutoLabel}>
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           checked={enabled}
-          disabled={saving}
+          aria-disabled={saving}
+          aria-busy={saving}
           aria-describedby={descriptionId}
-          onChange={(event) => {
-            void toggle(event.currentTarget.checked);
+          onCheckedChange={(next) => {
+            void toggle(next);
           }}
         />
         <span>Автообновление</span>
       </label>
       <p id={descriptionId}>
-        Для установок и связанных копий. Раз в сутки, пока работает Toolroom.
+        {autoUpdateScope} Проверка раз в сутки, пока работает Toolroom.
       </p>
       {enabled && (
         <div className={styles.skillAutoResult} aria-live="polite">
           <span>Связанные папки ({locations})</span>
-          {lastRun ? (
-            <>
-              <span>{statusText[lastRun.state]}</span>
-              <time dateTime={lastRun.at}>{formattedDate(lastRun.at)}</time>
-            </>
-          ) : (
-            <span>Ожидает проверки</span>
-          )}
+          <SkillAutoOutcome lastRun={lastRun} />
         </div>
       )}
       {error && (

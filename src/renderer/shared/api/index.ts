@@ -1,5 +1,6 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
 import type { SkillDestination } from '../../../contracts/skill-actions';
+import type { SkillAutoAction } from '../../../contracts/skill-auto';
 import type {
   CatalogueFileRef,
   SourceSelection,
@@ -60,11 +61,16 @@ export async function getSkillAutoUpdate(id: string) {
   return desktop().getSkillAutoUpdate(id);
 }
 
-export async function setSkillAutoUpdate(
-  reference: CatalogueFileRef,
-  enabled: boolean,
-) {
-  return desktop().setSkillAutoUpdate(reference, enabled);
+export async function listSkillAutoUpdates() {
+  return desktop().listSkillAutoUpdates();
+}
+
+export async function setSkillAutoUpdate(action: SkillAutoAction) {
+  return desktop().setSkillAutoUpdate(action);
+}
+
+export function onSkillAutoCatalogueChanged(listener: () => void) {
+  return window.toolroom?.onSkillAutoCatalogueChanged(listener);
 }
 
 export async function copySkill(

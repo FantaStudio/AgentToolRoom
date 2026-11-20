@@ -14,6 +14,7 @@ import {
   copySkill,
   getCatalogue,
   markOwnSkill,
+  onSkillAutoCatalogueChanged,
   refreshCatalogue,
   removeCatalogueSource,
   trashSkillFiles,
@@ -70,12 +71,16 @@ export function useCatalogue() {
     }
 
     void poll();
+    const unsubscribe = onSkillAutoCatalogueChanged(() => {
+      void poll();
+    });
     const timer = window.setInterval(() => {
       void poll();
     }, refreshInterval);
     return () => {
       active = false;
       window.clearInterval(timer);
+      unsubscribe?.();
     };
   }, []);
 

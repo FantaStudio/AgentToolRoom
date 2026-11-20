@@ -280,7 +280,9 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'checkSkillUpdates',
       'updateSkill',
       'getSkillAutoUpdate',
+      'listSkillAutoUpdates',
       'setSkillAutoUpdate',
+      'onSkillAutoCatalogueChanged',
       'copySkill',
       'openSkillSource',
       'openCatalogueFile',
@@ -1133,6 +1135,10 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
         [`${parent}/SKILL.md`]: options.after,
         [`${parent}/references/notes.md`]: 'Upstream notes',
       };
+      const original: Record<string, string> = {
+        [`${parent}/SKILL.md`]: options.before,
+        [`${parent}/references/notes.md`]: 'Original notes',
+      };
       const crypto = process.getBuiltinModule('node:crypto');
       const filesystem = process.getBuiltinModule('node:fs/promises');
       const ready = new Promise<void>((resolve) => {
@@ -1162,28 +1168,40 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
             commit: { tree: { sha: treeHash } },
           });
         }
-        if (target.pathname.includes('/git/trees/'))
+        if (target.pathname.includes('/git/trees/')) {
+          const personal = target.pathname.endsWith('a'.repeat(40));
+          const previous = personal || target.pathname.endsWith('d'.repeat(40));
+          const entries = Object.entries(previous ? original : contents);
           return Response.json({
-            sha: treeHash,
+            sha: personal ? 'a'.repeat(40) : treeHash,
             truncated: false,
             tree: [
-              {
-                path: parent,
-                type: 'tree',
-                sha: target.pathname.endsWith('d'.repeat(40))
-                  ? 'a'.repeat(40)
-                  : 'b'.repeat(40),
-              },
-              ...Object.entries(contents).map(([file, text]) => {
+              ...(!personal
+                ? [
+                    {
+                      path: parent,
+                      type: 'tree',
+                      sha: (previous ? 'a' : 'b').repeat(40),
+                    },
+                  ]
+                : []),
+              ...entries.map(([file, text]) => {
                 const size = Buffer.byteLength(text);
                 const sha = crypto.hash(
                   'sha1',
                   `blob ${String(size)}\0${text}`,
                 );
-                return { path: file, sha, size, type: 'blob', mode: '100644' };
+                return {
+                  path: personal ? file.slice(parent.length + 1) : file,
+                  sha,
+                  size,
+                  type: 'blob',
+                  mode: '100644',
+                };
               }),
             ],
           });
+        }
         const asset =
           contents[target.pathname.split(`/${latestCommit}/`)[1] ?? ''];
         return asset === undefined
@@ -1191,7 +1209,7 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
           : new Response(asset);
       };
     },
-    { project, marker, after },
+    { project, marker, before, after },
   );
   await page
     .getByRole('button', { name: 'Подключить папку', exact: true })
@@ -1224,7 +1242,9 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   await expect(setting).toBeInViewport({ ratio: 1 });
   await setting.press('Space');
   await expect(setting).toBeChecked();
-  await expect.poll(() => readFile(marker, 'utf8')).toBe('ready');
+  await expect
+    .poll(() => readFile(marker, 'utf8').catch(() => undefined))
+    .toBe('ready');
   await writeFile(
     path.join(copyFolder, 'references/notes.md'),
     'My local change',
@@ -1237,6 +1257,10 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
     details.getByText('Обновлены доступные папки. Некоторые пропущены'),
   ).toBeVisible({ timeout: 12_000 });
   await expect(details.getByText('Связанные папки (4)')).toBeVisible();
+  await expect(
+    details.getByText('Автоматически обновлённая версия.'),
+  ).toBeVisible();
+  await expect(setting).toBeFocused();
   await page.screenshot({
     path: testInfo.outputPath('skill-auto-update-narrow.png'),
     animations: 'disabled',
@@ -1254,11 +1278,59 @@ test('auto-updates a GitHub skill across providers and preserves an edited copy'
   ).toBe('My local change');
   expect(await readFile(unrelated, 'utf8')).toBe(before);
 
+  await closeInspection(page, 'schema-review');
+  const autoUpdates = page.getByRole('button', { name: 'Автообновления' });
+  await autoUpdates.click();
+  const manager = page.getByRole('dialog', { name: 'Автообновления' });
+  const managerSearch = manager.getByRole('textbox', {
+    name: 'Поиск скиллов с автообновлением',
+  });
+  await expect(managerSearch).toBeFocused();
+  const enabledFilter = manager.getByRole('button', {
+    name: 'Включены (1)',
+    exact: true,
+  });
+  await enabledFilter.press('Space');
+  const managedSkill = manager.getByRole('switch', {
+    name: 'Автообновление для schema-review',
+  });
+  await expect(managedSkill).toBeChecked();
+  await expect(managedSkill).toBeInViewport({ ratio: 1 });
+  await expect(manager.getByRole('switch')).toHaveCount(1);
+  await page.screenshot({
+    path: testInfo.outputPath('skill-auto-manager-narrow.png'),
+    animations: 'disabled',
+  });
+  await managerSearch.fill('неизвестный репозиторий');
+  await expect(managedSkill).toBeHidden();
+  await managerSearch.fill('toolroom-fixture/design');
+  await expect(managedSkill).toBeVisible();
+  await managerSearch.press('Escape');
+  await expect(manager).toBeHidden();
+  await expect(autoUpdates).toBeFocused();
+
   const profile = await desktop.evaluate(({ app }) => app.getPath('userData'));
   await desktop.close();
   const reopened = await launchDesktop(home, profile);
   try {
     const next = await reopened.firstWindow();
+    await reopened.evaluate(() => {
+      globalThis.fetch = () =>
+        Promise.resolve(new Response(null, { status: 503 }));
+    });
+    await next.getByRole('button', { name: 'Автообновления' }).click();
+    const nextManager = next.getByRole('dialog', { name: 'Автообновления' });
+    const nextManagedSkill = nextManager.getByRole('switch', {
+      name: 'Автообновление для schema-review',
+    });
+    await expect(nextManagedSkill).toBeChecked();
+    await nextManagedSkill.press('Space');
+    await expect(nextManagedSkill).not.toBeChecked();
+    await expect(nextManagedSkill).toBeFocused();
+    await nextManagedSkill.press('Space');
+    await expect(nextManagedSkill).toBeChecked();
+    await nextManagedSkill.press('Escape');
+    await expect(nextManager).toBeHidden();
     await next
       .getByRole('textbox', { name: 'Поиск по имени, описанию или пути' })
       .fill('~/.claude/skills/schema-review/SKILL.md');
