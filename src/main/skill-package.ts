@@ -273,7 +273,7 @@ export function matchesGitSkillFiles(
   local: readonly ObservedSkillBlob[],
   upstream: readonly SkillBlob[] | null | undefined,
 ) {
-  if (!upstream || local.length !== upstream.length) return false;
+  if (upstream?.length !== local.length) return false;
   const expected = new Map(upstream.map((file) => [file.relative, file]));
   return local.every(({ relative, executable, sha, lfSha }) => {
     const git = expected.get(relative);
