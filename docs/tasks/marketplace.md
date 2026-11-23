@@ -128,7 +128,8 @@ the same application. Support discovery by topic as well as type and name.
   its inspector back into view. Show the published details while resolving
   the installable package and when a repository requires a file choice.
   Keep keyboard focus if the source link is focused when resolution ends.
-  Installation still requires confirmation.
+  Report the outcome of the latest link action. Installation still requires
+  confirmation.
 
 ## Decisions and reasons
 
@@ -393,7 +394,8 @@ give the gallery and package list the available width.
   Delay single-package resolution while the source link has focus. Verify
   focus survives the response. In the narrow window, scroll to the selected
   card while its inspector is open and activate it again to reveal the
-  inspector.
+  inspector. Delay the first source-link response until a later link action
+  has reported a failure, then verify its message remains visible.
 
 ## Verification
 
@@ -551,3 +553,36 @@ build opened and reported an active window in the ordinary desktop profile.
 The earlier bundles were preserved. Check and launch evidence is in
 `.local/marketplace-popularity-evidence/`. The independent report, replay
 instructions and screenshots are in `.local/marketplace-popularity-independent/`.
+
+### Open package details from the gallery card
+
+Product source revision `04a857a`. **AC-17 passed** in the full Electron
+suite and seven independent cases. A click on the card body, a keyboard
+action on its title and the footer action opened the existing inspector.
+At 400 px, repeat activation scrolled back to the inspector. Closing
+returned focus to the trigger. A delayed reply retained focus on the
+source link, and the preview left the isolated installation directory
+untouched.
+
+On the signed local app, a live skills.sh result for
+`vercel-react-best-practices` displayed the published description and the
+`vercel-labs/agent-skills` source before file selection. The suite rechecked
+the separate link import and confirmed one package heading after attaching
+a project. Code review reproduced the two focus defects on an earlier
+revision. The native regression and independent retest covered both fixes.
+A controlled review with out-of-order link replies confirmed that the
+latest action owns the visible error message after package resolution.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 48 unit tests and 0.25%
+duplication by line. The full native Playwright run passed 19 scenarios.
+React Doctor 0.9.23 completed a full scan with zero diagnostics.
+`workflow.py sonar check --repo "$PWD" --base ec4c899 --format json`
+used standalone Sonar CLI 6.3.0. It analyzed all six changed source and
+test files with matching hashes and zero findings. The two Markdown files
+are outside the analyzer's supported languages.
+
+The signed app contained the same 13 build files exercised by independent
+acceptance. Both local app copies were updated, and the standard app opened
+a visible window in the ordinary profile. Logs and live screenshot are in
+`.local/market-card-evidence/`. The independent report and reproduction
+details are in `.local/market-card-independent/report-current.md`.
