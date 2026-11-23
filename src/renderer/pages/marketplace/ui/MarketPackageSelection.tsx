@@ -274,7 +274,7 @@ export function MarketPackageSelection({
       {!listing && info}
       {view?.setup === 'ready' && (
         <MarketInstallForm
-          key={view.id}
+          key={`install-${view.id}`}
           view={view}
           projects={projects}
           working={working}
