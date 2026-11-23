@@ -9,6 +9,7 @@ import {
   nextFeedCursor,
 } from './marketplace-feed';
 import type {
+  FeedPage,
   FeedReader,
   FeedRequest,
   MarketListing,
@@ -135,7 +136,11 @@ function reachedMinimum(
   return minimum !== undefined && value >= 0 && value < minimum;
 }
 
-async function clawPage(read: PublicRead, request: FeedRequest) {
+async function clawPage(
+  read: PublicRead,
+  request: FeedRequest,
+  remainingSkips: number,
+): Promise<FeedPage> {
   const { query, cursor, clawHub } = request;
   const limit =
     query && clawHub ? maximumSearchResults : Math.min(request.limit, 20);
@@ -168,20 +173,15 @@ async function clawPage(read: PublicRead, request: FeedRequest) {
     'nextCursor' in parsed && !reachedMinimum(listings, clawHub)
       ? nextFeedCursor(parsed.nextCursor, request)
       : null;
-  return feedPage(eligible, { ...request, limit }, next);
+  const page = feedPage(eligible, { ...request, limit }, next);
+  return page.listings.length || !page.cursor || remainingSkips === 0
+    ? page
+    : clawPage(read, { ...request, cursor: page.cursor }, remainingSkips - 1);
 }
 
 export const readClawHub: FeedReader = async (read, request) => {
   if (request.query.length === 1) return feedPage([], request);
-  let page = await clawPage(read, request);
-  if (
-    request.clawHub?.minDownloads === undefined &&
-    request.clawHub?.minStars === undefined
-  )
-    return page;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (page.state !== 'ready' || page.listings.length || !page.cursor) break;
-    page = await clawPage(read, { ...request, cursor: page.cursor });
-  }
-  return page;
+  const { minDownloads, minStars } = request.clawHub ?? {};
+  const hasMinimum = minDownloads !== undefined || minStars !== undefined;
+  return clawPage(read, request, hasMinimum ? 2 : 0);
 };

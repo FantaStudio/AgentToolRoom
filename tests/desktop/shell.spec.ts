@@ -2554,6 +2554,7 @@ test('opens the sources of skills, MCP and agents and reports their filesystem d
   const page = await desktop.firstWindow();
   await skipGuide(page);
   const opened = testInfo.outputPath('opened-files.txt');
+  await writeFile(opened, '', { flag: 'wx' });
   await desktop.evaluate(({ shell }, log) => {
     shell.openPath = async (file) => {
       await process

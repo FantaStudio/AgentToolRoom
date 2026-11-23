@@ -103,7 +103,7 @@ export function feedPage(
   request: FeedRequest,
   cursor: string | null = null,
   total: number | null = null,
-): FeedPage {
+): Extract<FeedPage, { state: 'ready' }> {
   return {
     state: 'ready',
     listings: uniqueListings(listings)

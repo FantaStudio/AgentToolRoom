@@ -195,7 +195,7 @@ async function readArchive(
         continue;
       }
       const expected = files.get(relative);
-      if (!expected || entry.uncompressedSize !== expected.size)
+      if (expected?.size !== entry.uncompressedSize)
         throw new InvalidSkillPackage();
       const bytes = await entryBytes(zip, entry, expected.size);
       if (hash('sha256', bytes) !== expected.sha256.toLowerCase())
