@@ -124,8 +124,10 @@ the same application. Support discovery by topic as well as type and name.
   Clicking the title or card surface opens the existing inspector, including
   on narrow windows. The title is a keyboard-operable button. Footer
   actions keep their own hit areas, and closing the inspector returns focus
-  to the control that opened it. Show the published details while resolving
+  to the control that opened it. Activating an already selected card brings
+  its inspector back into view. Show the published details while resolving
   the installable package and when a repository requires a file choice.
+  Keep keyboard focus if the source link is focused when resolution ends.
   Installation still requires confirmation.
 
 ## Decisions and reasons
@@ -388,6 +390,10 @@ give the gallery and package list the available width.
   previewing the package leaves local installations unchanged. Open a public
   listing from a repository with multiple candidate skills and verify the
   listing details and file choice are visible before any package is chosen.
+  Delay single-package resolution while the source link has focus. Verify
+  focus survives the response. In the narrow window, scroll to the selected
+  card while its inspector is open and activate it again to reveal the
+  inspector.
 
 ## Verification
 

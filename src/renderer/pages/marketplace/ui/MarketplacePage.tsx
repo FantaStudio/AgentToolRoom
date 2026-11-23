@@ -98,6 +98,10 @@ export function MarketplacePage({
 
   function selectItem(item: MarketItem, trigger: HTMLButtonElement) {
     returnTrigger.current = trigger;
+    if (selection === item) {
+      inspectorHeading.current?.focus();
+      return;
+    }
     setSelection(item);
   }
 

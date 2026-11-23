@@ -1,5 +1,5 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   MarketItem,
   MarketPackage,
@@ -71,7 +71,7 @@ function AgentInfo({
 }
 
 function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
-  const [linkError, setLinkError] = useState(false);
+  const [failedLink, setFailedLink] = useState<string | null>(null);
   const resolved = 'endpoint' in view ? view : null;
   const installAction =
     resolved?.setup === 'editor' ? nativeActions[view.source] : undefined;
@@ -80,7 +80,7 @@ function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
     const result = await (
       editor ? openMarketplaceEditor(view.id) : openMarketplaceSource(view.id)
     ).catch(() => false);
-    setLinkError(!result);
+    setFailedLink(result ? null : view.id);
   }
 
   return (
@@ -155,8 +155,29 @@ function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
           </Button>
         </div>
       )}
-      {linkError && <p role="alert">Не удалось открыть ссылку.</p>}
+      {failedLink === view.id && <p role="alert">Не удалось открыть ссылку.</p>}
     </>
+  );
+}
+
+function ResolutionNotice({
+  state,
+  onRetry,
+}: Readonly<{
+  state: MarketResolveResult['state'] | undefined;
+  onRetry: () => void;
+}>) {
+  if (!state) return <output>Загружаем пакет…</output>;
+  if (state === 'ready') return null;
+  return (
+    <div className={styles.nativeInstall}>
+      <p role="alert">{resolutionMessages[state]}</p>
+      {state === 'unavailable' && (
+        <Button variant="outline" onClick={onRetry}>
+          Повторить
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -218,74 +239,56 @@ export function MarketPackageSelection({
     resolution?.attempt === attempt && resolution.reference === reference
       ? resolution.response
       : null;
-  const publishedDetails = listing && <PackageInfo view={listing} />;
-  if (!response)
-    return (
-      <>
-        {publishedDetails}
-        <output>Загружаем пакет…</output>
-      </>
-    );
-  if (response.state !== 'ready')
-    return (
-      <>
-        {publishedDetails}
-        <div className={styles.nativeInstall}>
-          <p role="alert">{resolutionMessages[response.state]}</p>
-          {response.state === 'unavailable' && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setAttempt(attempt + 1);
-              }}
-            >
-              Повторить
-            </Button>
-          )}
-        </div>
-      </>
-    );
-  const multiple = response.packages.length > 1;
+  const packages = response?.state === 'ready' ? response.packages : [];
+  const multiple = packages.length > 1;
   const view = multiple
-    ? response.packages.find(({ id }) => id === packageId)
-    : response.packages[0];
+    ? packages.find(({ id }) => id === packageId)
+    : packages[0];
+  const visible = view ?? listing;
+  const info = visible && (
+    <PackageInfo key={listing?.id ?? visible.id} view={visible} />
+  );
+
   return (
     <>
-      {!view && publishedDetails}
+      {listing && info}
+      <ResolutionNotice
+        state={response?.state}
+        onRetry={() => {
+          setAttempt(attempt + 1);
+        }}
+      />
       {multiple && (
         <SelectField
           label="Пакет в репозитории"
           placeholder="Выберите пакет"
           disabled={working}
           value={packageId}
-          options={response.packages.map(({ id, name, definitionPath }) => ({
+          options={packages.map(({ id, name, definitionPath }) => ({
             id,
             label: definitionPath ? `${name} (${definitionPath})` : name,
           }))}
           onValueChange={setPackageId}
         />
       )}
-      {view && (
-        <Fragment key={view.id}>
-          <PackageInfo view={view} />
-          {view.setup === 'ready' && (
-            <MarketInstallForm
-              view={view}
-              projects={projects}
-              working={working}
-              onWorking={onWorking}
-              onLibrary={onLibrary}
-              onAttachProject={
-                canAttach
-                  ? async () => {
-                      const snapshot = await attachCatalogueProject();
-                      if (snapshot) setProjects(snapshot.projects);
-                    }
-                  : undefined
-              }
-            />
-          )}
-        </Fragment>
+      {!listing && info}
+      {view?.setup === 'ready' && (
+        <MarketInstallForm
+          key={view.id}
+          view={view}
+          projects={projects}
+          working={working}
+          onWorking={onWorking}
+          onLibrary={onLibrary}
+          onAttachProject={
+            canAttach
+              ? async () => {
+                  const snapshot = await attachCatalogueProject();
+                  if (snapshot) setProjects(snapshot.projects);
+                }
+              : undefined
+          }
+        />
       )}
     </>
   );

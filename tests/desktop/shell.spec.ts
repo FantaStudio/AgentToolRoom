@@ -1055,8 +1055,8 @@ test('filters public marketplace sources and opens source-specific install optio
     if (!source || !name) throw new Error('Source fixture is incomplete');
     await chooseMarketSource(page, source);
     await expect(
-      results.getByRole('heading', { name, exact: true }),
-    ).toBeVisible();
+      results.getByRole('heading').filter({ hasText: name }),
+    ).toHaveText(name);
     await expect(
       results.getByRole('heading', { name: 'claude-fixture' }),
     ).toHaveCount(0);
@@ -1344,17 +1344,36 @@ test('opens marketplace details from the card, title and footer action', async (
   home,
 }, testInfo) => {
   await mockMarketplace(desktop, testInfo.outputPath('card-links.txt'));
+  await desktop.evaluate(() => {
+    const upstream = globalThis.fetch;
+    const pending = new Promise<void>((resolve) => {
+      process.once('toolroom-market-card-ready', resolve);
+    });
+    globalThis.fetch = async (input, init) => {
+      if (
+        input instanceof URL &&
+        input.pathname === '/repos/fixture/release-tools/commits/HEAD'
+      )
+        await pending;
+      return upstream(input, init);
+    };
+  });
   const page = await desktop.firstWindow();
   await skipGuide(page);
-  await desktop.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
-  });
+  const contentWidth = () => page.evaluate(() => innerWidth);
+  await desktop.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720),
+  );
+  await expect.poll(contentWidth).toBe(1040);
   await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
   await marketSearch(page, 'release-helper');
   const card = page.locator('[data-slot="card"]').filter({
     has: page.getByRole('heading', { name: /^release-helper\b/u }),
   });
   const inspector = page.getByRole('complementary', {
+    name: 'Сведения о пакете',
+  });
+  const inspectorHeading = inspector.getByRole('heading', {
     name: 'Сведения о пакете',
   });
   const title = card.getByRole('button', {
@@ -1366,14 +1385,25 @@ test('opens marketplace details from the card, title and footer action', async (
     exact: true,
   });
   const close = inspector.getByRole('button', { name: 'Закрыть', exact: true });
+  const source = inspector.getByRole('link', { name: 'fixture/release-tools' });
   const cardBody = { x: 24, y: 84 };
 
   await card.click({ position: cardBody });
   await expect(packageName).toBeInViewport();
   await expect(title).toHaveAttribute('aria-expanded', 'true');
+  await expect(inspectorHeading).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(source).toBeFocused();
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-market-card-ready');
+  });
   await expect(
     inspector.getByRole('combobox', { name: 'Провайдер' }),
   ).toBeVisible();
+  await expect(source).toBeFocused();
   await close.click();
   await expect(title).toBeFocused();
   await expect(title).toHaveAttribute('aria-expanded', 'false');
@@ -1391,17 +1421,26 @@ test('opens marketplace details from the card, title and footer action', async (
   await close.click();
   await expect(install).toBeFocused();
 
-  await desktop.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
-  });
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  await desktop.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430),
+  );
+  await expect.poll(contentWidth).toBe(400);
   await card.click({ position: cardBody });
   await expect(packageName).toBeInViewport();
   await page.screenshot({
     path: testInfo.outputPath('card-details-narrow.png'),
   });
+  await card.scrollIntoViewIfNeeded();
+  await expect(inspectorHeading).not.toBeInViewport();
+  await card.click({ position: cardBody });
+  await expect(inspectorHeading).toBeInViewport();
+  await install.scrollIntoViewIfNeeded();
+  await expect(inspectorHeading).not.toBeInViewport();
+  await install.click();
+  await expect(inspectorHeading).toBeInViewport();
+  await expect(inspectorHeading).toBeFocused();
   await close.click();
-  await expect(title).toBeFocused();
+  await expect(install).toBeFocused();
   await expect(inspector).toHaveCount(0);
 
   await marketSearch(page, 'infographic-studio');
