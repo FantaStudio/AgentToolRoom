@@ -473,3 +473,54 @@ paging across both MCP registries, and that a late result left the current
 source unchanged. Code review repeated 24 successive searches and found one
 active snapshot. It also verified that a pending page is shared across retry
 calls and that previously received results survive a partial failure.
+
+### Published descriptions, total counts and popularity
+
+Product source revision `6686c9e`, macOS arm64, Node 24.22.3 and
+Electron 45.3.4. Independent acceptance passed seven scenarios on the
+same source build, with synthetic homes and actual Electron IPC.
+
+- **AC-14 passed.** Source fixtures covered the all-source selection, an
+  exact SkillsMP total across pages, the inexact SkillsMP fallback,
+  GitHub MCP and finite plugin counts, and partial success. A local
+  category suppressed the upstream total. Continuation fixtures preserved
+  the loaded count after a total changed and after a terminal page was
+  short or repeated an earlier package.
+- **AC-15 passed.** skills.sh and Anthropic received published text when
+  cards approached the viewport. The card, its action and the gallery
+  kept identical geometry through the asynchronous update. Unrelated
+  descriptions and HTTP errors left a visible fallback and an available
+  package action. A late reply after a source switch stayed scoped to the
+  original result.
+- **AC-16 passed.** The actual card order matched each source's metric,
+  including ties and missing data. Changing the sort kept the selection,
+  restored the original order and applied to the next page. At 400 px,
+  the native menu was reachable by pointer and keyboard, Escape returned
+  focus, and all metric labels and stroked icons fit within their bounds.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 48 unit tests and 0.26%
+duplicated lines. React Doctor 0.9.23 completed a full scan with zero
+diagnostics. `workflow.py sonar check --repo "$PWD" --base c726cbc --format json`
+used standalone Sonar CLI 6.3.0 and matched hashes for all 23 changed
+TypeScript, TSX and CSS files, with zero findings. Three changed Markdown
+files are outside its supported languages.
+
+The independent code review reproduced the stale aggregate and verified
+the correction for changing totals, repeated rows and stable pagination.
+At extreme queue saturation, a metadata request can display the unavailable
+message until its card remounts. The queue limit keeps browsing responsive.
+
+`npm run package:dir` built the ad hoc signed application. The full native
+Playwright suite passed 18 scenarios on the same build assets. On November
+23, 2026 the signed app fetched public results with an isolated profile.
+Live evidence included the published description of `frontend-design`,
+descending install counts across 30 loaded skills.sh cards, the Anthropic
+skill file, loaded counts from SkillsMP, ClawHub downloads, 20 of 332
+GitHub MCP results and 30 of 2,198 Gemini CLI extensions. Live counts are
+snapshots at the time of verification.
+
+Both local app copies contain the verified signed bundle. The standard
+build opened and reported an active window in the ordinary desktop profile.
+The earlier bundles were preserved. Check and launch evidence is in
+`.local/marketplace-popularity-evidence/`. The independent report, replay
+instructions and screenshots are in `.local/marketplace-popularity-independent/`.
