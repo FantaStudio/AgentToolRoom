@@ -165,30 +165,21 @@ type Props = Readonly<{
   onSelect: SelectItem;
 }>;
 
-export function MarketResults({
+function MarketResultSummary({
   result,
   request,
+  canSort,
+  hideCount,
   order,
   onOrder,
-  loadingPage,
-  moreError,
-  disabled,
-  onMore,
   onRetry,
-  onSelect,
-}: Props) {
-  const hint = queryHint(request);
-  const feedback = resultFeedback(result, request.category, hint);
+}: Pick<Props, 'result' | 'request' | 'order' | 'onOrder' | 'onRetry'> &
+  Readonly<{ canSort: boolean; hideCount: boolean }>) {
   const preview = request.kind === 'all' && request.source === 'all';
-  const count =
-    result && !feedback?.error && !hint ? marketCount(result, preview) : null;
-  const items = result?.items ?? [];
-  const canSort = supportsPopularity(request);
-  const displayed =
-    canSort && order === 'popular' ? popularListings(items) : items;
+  const count = result && !hideCount ? marketCount(result, preview) : null;
 
   return (
-    <section aria-label="Результаты поиска" className={styles.results}>
+    <>
       <div className={styles.resultHeader}>
         <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
         {canSort && (
@@ -212,6 +203,40 @@ export function MarketResults({
           </Button>
         </div>
       )}
+    </>
+  );
+}
+
+export function MarketResults({
+  result,
+  request,
+  order,
+  onOrder,
+  loadingPage,
+  moreError,
+  disabled,
+  onMore,
+  onRetry,
+  onSelect,
+}: Props) {
+  const hint = queryHint(request);
+  const feedback = resultFeedback(result, request.category, hint);
+  const items = result?.items ?? [];
+  const canSort = supportsPopularity(request);
+  const displayed =
+    canSort && order === 'popular' ? popularListings(items) : items;
+
+  return (
+    <section aria-label="Результаты поиска" className={styles.results}>
+      <MarketResultSummary
+        result={result}
+        request={request}
+        canSort={canSort}
+        hideCount={Boolean(feedback?.error || hint)}
+        order={order}
+        onOrder={onOrder}
+        onRetry={onRetry}
+      />
       <CatalogueGallery
         busy={!result || loadingPage}
         placeholderCount={result ? 0 : 6}
