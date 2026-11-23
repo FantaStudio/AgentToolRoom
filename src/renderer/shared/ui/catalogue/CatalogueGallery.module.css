@@ -17,6 +17,7 @@
 
 .card[data-slot='card'] {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -102,6 +103,10 @@
   text-align: start;
 }
 
+.cardTitle button:enabled {
+  cursor: pointer;
+}
+
 .cardTitle button:focus-visible {
   outline: none;
 }
@@ -130,6 +135,11 @@
   color: var(--kind-ink);
   font-size: 12px;
   font-weight: 610;
+}
+
+.cardFoot button {
+  position: relative;
+  z-index: 1;
 }
 
 .cardFoot span {

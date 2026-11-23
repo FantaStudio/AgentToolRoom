@@ -120,6 +120,11 @@ the same application. Support discovery by topic as well as type and name.
   control for sorting already loaded cards by popularity within each
   source. Keep the original order available and preserve selection,
   filters and pagination when sorting.
+- **R20** Open the selected package's details from its marketplace card.
+  Clicking the title or card surface opens the existing inspector, including
+  on narrow windows. The title is a keyboard-operable button. Footer
+  actions keep their own hit areas, and closing the inspector returns focus
+  to the control that opened it. Installation still requires confirmation.
 
 ## Decisions and reasons
 
@@ -269,6 +274,9 @@ the same application. Support discovery by topic as well as type and name.
   windows. Compare loaded results within a source by installs (skills.sh),
   downloads (ClawHub), or repository stars where available. Retain the
   relative order of source groups and items without a reported value.
+- Reuse the library's stretched title button on marketplace cards. This
+  gives the whole surface a click target with native keyboard support while
+  leaving footer buttons independently reachable.
 
 ## Navigation decision
 
@@ -367,6 +375,12 @@ give the gallery and package list the available width.
   order in the popularity sort, return to the original order, and an
   additional result page. Inspect the controls and metric row at the
   minimum window width with pointer and keyboard.
+- **AC-17** covers R20. Click a non-button part of a marketplace card in
+  Electron at desktop width and at 400 px. Verify that the inspector is in
+  view, shows the selected package and offers its applicable actions. Close
+  it, open from the title with the keyboard, and repeat via the footer
+  button. Check that closing restores focus to the actual trigger and that
+  previewing the package leaves local installations unchanged.
 
 ## Verification
 

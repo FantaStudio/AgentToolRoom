@@ -1339,6 +1339,72 @@ test('shows source totals, published descriptions and popularity on marketplace 
   ).toHaveCount(0);
 });
 
+test('opens marketplace details from the card, title and footer action', async ({
+  desktop,
+  home,
+}, testInfo) => {
+  await mockMarketplace(desktop, testInfo.outputPath('card-links.txt'));
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
+  });
+  await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
+  await marketSearch(page, 'release-helper');
+  const card = page.locator('[data-slot="card"]').filter({
+    has: page.getByRole('heading', { name: /^release-helper\b/u }),
+  });
+  const inspector = page.getByRole('complementary', {
+    name: 'Сведения о пакете',
+  });
+  const title = card.getByRole('button', {
+    name: 'release-helper, fixture/release-tools',
+    exact: true,
+  });
+  const packageName = inspector.getByRole('heading', {
+    name: 'release-helper',
+    exact: true,
+  });
+  const close = inspector.getByRole('button', { name: 'Закрыть', exact: true });
+  const cardBody = { x: 24, y: 84 };
+
+  await card.click({ position: cardBody });
+  await expect(packageName).toBeInViewport();
+  await expect(title).toHaveAttribute('aria-expanded', 'true');
+  await close.click();
+  await expect(title).toBeFocused();
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
+
+  await page.keyboard.press('Space');
+  await expect(packageName).toBeInViewport();
+  await close.click();
+  await expect(title).toBeFocused();
+
+  const install = card.getByRole('button', {
+    name: /^Установить release-helper/u,
+  });
+  await install.click();
+  await expect(packageName).toBeInViewport();
+  await close.click();
+  await expect(install).toBeFocused();
+
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 430);
+  });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  await card.click({ position: cardBody });
+  await expect(packageName).toBeInViewport();
+  await page.screenshot({
+    path: testInfo.outputPath('card-details-narrow.png'),
+  });
+  await close.click();
+  await expect(title).toBeFocused();
+  await expect(inspector).toHaveCount(0);
+  await expect(
+    stat(path.join(home, '.agents/skills/release-helper/SKILL.md')),
+  ).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
 test('opens link import without reflow and restores focus on dismissal', async ({
   desktop,
 }, testInfo) => {

@@ -4,6 +4,7 @@ import {
   Download,
   SquareArrowOutUpRight,
 } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import type {
   MarketBrowse,
   MarketBrowseResult,
@@ -38,20 +39,37 @@ type SelectItem = (item: MarketItem, trigger: HTMLButtonElement) => void;
 function MarketplaceCard({
   item,
   disabled,
+  expanded,
   onSelect,
 }: Readonly<{
   item: MarketItem;
   disabled: boolean;
+  expanded: boolean;
   onSelect: SelectItem;
 }>) {
   const installable = item.setup === 'ready';
   const ActionIcon = installable ? Download : SquareArrowOutUpRight;
   const action = installable ? 'Установить' : 'Подробнее о';
+
+  function openDetails(event: MouseEvent<HTMLButtonElement>) {
+    onSelect(item, event.currentTarget);
+  }
+
   return (
     <CatalogueCard
       kind={item.kind}
       aside={<MarketCategoryLabel category={item.category} />}
-      title={item.name}
+      title={
+        <button
+          type="button"
+          aria-label={`${item.name}, ${item.origin}`}
+          aria-expanded={expanded}
+          disabled={disabled}
+          onClick={openDetails}
+        >
+          {item.name}
+        </button>
+      }
       description={
         item.loadDescription && !item.description ? (
           <MarketDescription id={item.id} />
@@ -75,9 +93,7 @@ function MarketplaceCard({
             size="sm"
             disabled={disabled}
             aria-label={`${action} ${item.name} из ${item.origin}`}
-            onClick={(event) => {
-              onSelect(item, event.currentTarget);
-            }}
+            onClick={openDetails}
           >
             <ActionIcon aria-hidden="true" />
             {installable ? 'Установить' : 'Подробнее'}
@@ -160,6 +176,7 @@ type Props = Readonly<{
   loadingPage: boolean;
   moreError: MarketBrowseResult['failures'] | null;
   disabled: boolean;
+  selectedId: string | undefined;
   onMore: () => void;
   onRetry: () => void;
   onSelect: SelectItem;
@@ -215,6 +232,7 @@ export function MarketResults({
   loadingPage,
   moreError,
   disabled,
+  selectedId,
   onMore,
   onRetry,
   onSelect,
@@ -260,6 +278,7 @@ export function MarketResults({
             key={item.id}
             item={item}
             disabled={disabled}
+            expanded={item.id === selectedId}
             onSelect={onSelect}
           />
         ))}

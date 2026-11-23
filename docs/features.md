@@ -52,6 +52,8 @@ manage skills from their cards.
   page for OpenClaw installation.
 - Skill cards show the source's published description. Toolroom fills in
   skills.sh and Anthropic descriptions as the cards come into view.
+- Click a package card or activate its title with the keyboard to open
+  details and available actions. Closing returns focus to the trigger.
 - Compare cards using reported installs, downloads and source-labelled
   stars. **По популярности** sorts the loaded cards within each source.
 - Install a compatible skill, HTTPS Streamable HTTP MCP server or

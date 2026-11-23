@@ -172,6 +172,7 @@ export function MarketplacePage({
               loadingPage={loadingPage}
               moreError={moreError}
               disabled={installing}
+              selectedId={selection?.id}
               onMore={() => {
                 void more();
               }}
