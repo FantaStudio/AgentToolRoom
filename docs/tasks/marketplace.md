@@ -758,10 +758,10 @@ original list. Screenshots and exact check results are logged in the
 
 ### ClawHub installation and ranking
 
-Product source `1e98708`. Tested on macOS arm64 with Electron 45.3.4 and
+Product source `7e9f615`. Tested on macOS arm64 with Electron 45.3.4 and
 Node.js 24.22.3.
 
-- **AC-21.** The signed app installed the published `steipete/weather`
+- **AC-21 passed.** The signed app installed the published `steipete/weather`
   version 1.0.0 into an isolated Codex home on November 24, 2026. The
   installed definition's SHA-256 matched the exact ClawHub version
   manifest, and the library linked to the ClawHub publisher page. The
@@ -769,8 +769,11 @@ Node.js 24.22.3.
   search hit that omitted the version, previewed a resource, cancelled
   without writing, and confirmed without a second ZIP request. Unit
   tests rejected a wrong publisher, mismatched contents and nonportable
-  paths before any local write.
-- **AC-22.** The signed app ranked live cards by downloads and stars and
+  paths before any local write. Review retests preserved the bytes of a
+  publisher-owned `_meta.json` and a resource under that directory. The
+  search fixture showed details for a source-only handoff and kept the
+  install action for a hosted listing that omitted its version.
+- **AC-22 passed.** The signed app ranked live cards by downloads and stars and
   applied both minima. Anonymous `GET /api/v1/skills` requests with
   `limit=20` and `nonSuspiciousOnly=true` returned HTTP 200 for both pages
   of each order in about 1.0–1.4 seconds per request. All 40 counts in
@@ -779,7 +782,15 @@ Node.js 24.22.3.
   and missing counts, text search scope, keyboard focus, Escape and
   outside-click dismissal. The controls fit at 400 px and 1040 px.
 
-`CHOKIDAR_USEPOLLING=1 npm run check` passed 77 unit tests and 0.23% line
+Independent acceptance on the same product revision passed 12 controlled
+Electron scenarios and four live ones. It installed `spclaudehome/skill-vetter`
+1.0.0 from the public API and matched both installed files to the manifest.
+It verified same-slug publishers, unavailable archives, conflicts, exact
+source links, archive metadata owned by a publisher and a source-only
+search result. It repeated both live rankings across 40 displayed cards
+per order. Acceptance evidence is under `.local/clawhub-proof/independent/`.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed 79 unit tests and 0.23% line
 duplication. All 26 Electron tests passed after initializing an older
 file-open test's asynchronous log before it is first read. React Doctor
 scanned 153 files with zero diagnostics. Standalone Sonar CLI 6.3.0
@@ -787,4 +798,6 @@ via `workflow.py sonar check --repo "$PWD" --base 2544716 --format json`
 covered all 22 supported changed files with matching SHA-256 hashes and
 zero findings. Markdown and JSON are outside that invocation's supported
 languages. The signed archive matched all 14 production build files.
-Live, desktop and analyzer evidence is under `.local/clawhub-proof/`.
+Both local app copies have the same signed archive. The normal build opened
+an active 1728 × 999 window. Live, desktop, analyzer and launch evidence is
+under `.local/clawhub-proof/`.
