@@ -145,7 +145,9 @@ the same application. Support discovery by topic as well as type and name.
   description, show and translate the selected verified package's published
   description when available. Queue requests during normal rapid selection
   within a bounded limit. Use an anonymous free service for English-to-Russian
-  translation.
+  translation. Older searches must never replace the text of a newer listing
+  with the same identifier. Keep descriptions whose language is uncertain
+  in their original form, including localized descriptions with borrowed terms.
 
 ## Decisions and reasons
 
@@ -440,8 +442,10 @@ give the gallery and package list the available width.
   failed translation, rapid selection changes and a late response. Confirm
   a third English request completes after a slot frees. Verify a published
   agent with a display name different from its listing slug can still show
-  and translate its verified description. Confirm local library descriptions
-  and unsupported languages keep their text.
+  and translate its verified description. Return two searches for the same
+  listing out of order and verify the translation uses the newer search.
+  Confirm local library descriptions and unsupported languages keep their
+  text, including localized phrases that contain English technical terms.
 
 ## Verification
 

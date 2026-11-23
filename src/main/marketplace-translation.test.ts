@@ -43,16 +43,15 @@ it('translates English once, observing the UTF-8 byte limit, and preserves other
       return Promise.resolve(translatedReply());
     });
   const translator = new MarketplaceTranslations();
-  await expect(
-    translator.read(
-      'Этот навык проверяет выполненные задачи и помогает писать понятные отчёты.',
-    ),
-  ).resolves.toEqual({ state: 'original' });
-  await expect(
-    translator.read(
-      'Este complemento ayuda a revisar los cambios y mejorar la calidad de los documentos.',
-    ),
-  ).resolves.toEqual({ state: 'original' });
+  for (const description of [
+    'Этот навык проверяет выполненные задачи и помогает писать понятные отчёты.',
+    'Este complemento ayuda a revisar los cambios y mejorar la calidad de los documentos.',
+    'Outil pour code review',
+    'Recetas para code review',
+  ])
+    await expect(translator.read(description)).resolves.toEqual({
+      state: 'original',
+    });
   expect(fetcher).not.toHaveBeenCalled();
 
   const description = Array.from({ length: 9 }, () => english).join(' ');
@@ -62,6 +61,23 @@ it('translates English once, observing the UTF-8 byte limit, and preserves other
   expect(sent.length).toBeGreaterThan(1);
   expect(sent.join(' ')).toBe(description);
   expect(translator.read(description)).toBe(first);
+});
+
+it('translates recognized English technical titles without a full sentence', async () => {
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(() => Promise.resolve(translatedReply()));
+  const translator = new MarketplaceTranslations();
+  for (const description of [
+    'Code review.',
+    'PDF tools',
+    'Continuous deployment',
+  ])
+    await expect(translator.read(description)).resolves.toMatchObject({
+      state: 'translated',
+      original: description,
+    });
+  expect(fetcher).toHaveBeenCalledTimes(3);
 });
 
 it('queues a third short English description while two requests are active', async () => {

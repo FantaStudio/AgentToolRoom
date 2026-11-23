@@ -14,8 +14,8 @@ const original: MarketTranslation = { state: 'original' };
 const unavailable: MarketTranslation = { state: 'unavailable' };
 const englishOpening =
   /^(?:checks|verifies|reviews|writes|runs|helps|provides|creates|generates|converts|explains|validates)\b/iu;
-const englishTerms =
-  /\b(?:best practices|code review|test summaries|release notes)\b/iu;
+const englishTitle =
+  /^(?:best practices|code review|test summaries|release notes|continuous deployment|pdf tools)[.!?]?$/iu;
 
 function isEnglish(description: string) {
   const [detected] = detectAll(description);
@@ -25,7 +25,7 @@ function isEnglish(description: string) {
     /\p{Script=Cyrillic}/u.test(description)
   )
     return false;
-  return englishOpening.test(description) || englishTerms.test(description);
+  return englishOpening.test(description) || englishTitle.test(description);
 }
 
 function segments(description: string) {

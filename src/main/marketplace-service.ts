@@ -114,7 +114,10 @@ export class MarketplaceService {
   private readonly discovery = new MarketplaceDiscovery();
   private readonly metadata = new MarketplaceMetadata();
   private readonly translations = new MarketplaceTranslations();
-  private readonly listings = new Map<string, MarketListing>();
+  private readonly listings = new Map<
+    string,
+    { listing: MarketListing; sequence: number }
+  >();
   private readonly packages = new Map<string, ResolvedPackage>();
   private readonly plans = new Map<
     string,
@@ -122,6 +125,7 @@ export class MarketplaceService {
   >();
   private pending: Promise<MarketInstallResult> | null = null;
   private stopping = false;
+  private browseSequence = 0;
 
   constructor(
     private readonly catalogue: CatalogueService,
@@ -132,14 +136,18 @@ export class MarketplaceService {
   ) {}
 
   async browse(input: MarketBrowse): Promise<MarketBrowseResult> {
+    const sequence = ++this.browseSequence;
     const { listings, ...result } = await this.discovery.browse(input);
-    for (const listing of listings)
-      remember(this.listings, listing.item.id, listing, 12_000);
+    for (const listing of listings) {
+      const { id } = listing.item;
+      if ((this.listings.get(id)?.sequence ?? 0) <= sequence)
+        remember(this.listings, id, { listing, sequence }, 12_000);
+    }
     return { ...result, items: listings.map(({ item }) => item) };
   }
 
   async describe(id: string): Promise<string | null> {
-    const listing = this.listings.get(id);
+    const listing = this.listings.get(id)?.listing;
     if (listing?.item.description) return listing.item.description;
     const target = listing?.metadata;
     return target
@@ -148,7 +156,7 @@ export class MarketplaceService {
   }
 
   async popularity(id: string): Promise<MarketPopularity | null> {
-    const listing = this.listings.get(id);
+    const listing = this.listings.get(id)?.listing;
     if (listing?.item.source !== 'skills' || listing.asset.kind !== 'skill')
       return null;
     const [skill, repo] = await Promise.all([
@@ -252,7 +260,7 @@ export class MarketplaceService {
 
   async openSource(id: string, target?: 'catalogue'): Promise<boolean> {
     if (target === 'catalogue') {
-      const listing = this.listings.get(id);
+      const listing = this.listings.get(id)?.listing;
       if (!listing) return false;
       const url =
         listing.metadata?.format === 'skill-page'
@@ -260,7 +268,8 @@ export class MarketplaceService {
           : catalogueHomes[listing.item.source];
       return url ? openExternal(url) : false;
     }
-    const item = this.packages.get(id)?.view ?? this.listings.get(id)?.item;
+    const item =
+      this.packages.get(id)?.view ?? this.listings.get(id)?.listing.item;
     if (item) return openExternal(item.url);
     const { entries } = await this.catalogue.read();
     const url = entries.find((entry) => entry.id === id)?.installation?.url;
@@ -281,7 +290,7 @@ export class MarketplaceService {
   }
 
   private async resolveKnown(id: string) {
-    const listing = this.listings.get(id);
+    const listing = this.listings.get(id)?.listing;
     return listing
       ? resolveMarketListing(listing)
       : ({ state: 'invalid' } as const);
