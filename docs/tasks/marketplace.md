@@ -639,3 +639,44 @@ acceptance. Both local app copies were updated, and the standard app opened
 a visible window in the ordinary profile. Logs and live screenshot are in
 `.local/market-card-evidence/`. The independent report and reproduction
 details are in `.local/market-card-independent/report-current.md`.
+
+### Inspector popularity, source help and translated descriptions
+
+Product source revision `98f81c0`. **AC-18 and AC-19 passed** in 11
+independent scenarios on Electron 45.3.4 with isolated homes and profiles.
+The inspector kept verified catalogue metrics when a different file was
+selected. Unmatched or invalid weekly data stayed out of the inspector.
+The source link exposed one tooltip on hover and keyboard focus at desktop
+width and at 400 px. Escape dismissed it. Enter sent the paired catalogue
+URL to the external-open fixture. The inspector kept the original text during translation
+and service failures. The switch restored the exact original without a
+second request. Acceptance also exercised a verified agent's short English
+description, localized descriptions with borrowed English terms, three
+rapidly opened descriptions and out-of-order replies for the same ID.
+
+On November 23, 2026, the signed app opened the live Vercel result for
+`vercel-react-best-practices`. It showed 923,956 installs, 34,771 GitHub
+repository stars and the eight published weekly buckets. The last bucket
+contained 21,289 installs. The anonymous MyMemory request produced Russian
+text, and the original switch and catalogue tooltip both worked. Short or
+mixed descriptions can be difficult to classify. The source text is kept
+available for every translation.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 55 unit tests and 0.24%
+duplication by line. The native `playwright test` run passed all 20
+regression scenarios. The scoped idiom audit and the full React Doctor
+0.9.23 scan passed with zero diagnostics. The local `workflow.py sonar check
+--repo "$PWD" --base 944ea59 --format json` command used standalone Sonar
+CLI 6.3.0. It covered all 23 changed supported source and test files with
+matching SHA-256 hashes and zero findings. Markdown and JSON are outside
+the analyzer's supported languages in this run. The review reproduced
+earlier issues with queueing, verified descriptions, stale replies and
+language detection. The final review and regression tests confirmed the
+fixes.
+
+The signed archive matched all 13 tested build files. Both local copies
+have the same verified archive. The standard build opened an active window
+in the ordinary desktop profile. The previous bundles were preserved.
+The final independent report is
+`.local/market-detail-independent/report-98f81c0.md`. The live screenshots,
+local check logs and launch evidence are in `.local/market-detail-evidence/`.
