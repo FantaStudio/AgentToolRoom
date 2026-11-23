@@ -277,10 +277,10 @@ export function matchesGitSkillFiles(
   const expected = new Map(upstream.map((file) => [file.relative, file]));
   return local.every(({ relative, executable, sha, lfSha }) => {
     const git = expected.get(relative);
+    const gitSha = git?.sha;
     return (
-      git !== undefined &&
-      (process.platform === 'win32' || git.executable === executable) &&
-      (git.sha === sha || git.sha === lfSha)
+      (gitSha === sha || gitSha === lfSha) &&
+      (process.platform === 'win32' || git?.executable === executable)
     );
   });
 }
