@@ -121,6 +121,14 @@ export async function readMarketplaceDescription(id: string) {
   return desktop().readMarketplaceDescription(id);
 }
 
+export async function readMarketplacePopularity(id: string) {
+  return desktop().readMarketplacePopularity(id);
+}
+
+export async function translateMarketplaceDescription(id: string) {
+  return desktop().translateMarketplaceDescription(id);
+}
+
 export async function resolveMarketplacePackage(reference: MarketReference) {
   return desktop().resolveMarketplacePackage(reference);
 }
@@ -136,8 +144,8 @@ export async function installMarketplacePackage(ticket: string) {
   return desktop().installMarketplacePackage(ticket);
 }
 
-export async function openMarketplaceSource(id: string) {
-  return desktop().openMarketplaceSource(id);
+export async function openMarketplaceSource(id: string, target?: 'catalogue') {
+  return desktop().openMarketplaceSource(id, target);
 }
 
 export async function openMarketplaceEditor(id: string) {

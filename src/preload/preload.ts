@@ -29,6 +29,8 @@ import {
   marketplaceChannels,
   marketBrowseResultSchema,
   marketDescriptionSchema,
+  marketPopularitySchema,
+  marketTranslationSchema,
   marketResolveResultSchema,
   marketPlanResultSchema,
   marketInstallResultSchema,
@@ -205,6 +207,20 @@ const toolroom: ToolroomApi = {
     );
     return marketDescriptionSchema.parse(response);
   },
+  async readMarketplacePopularity(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.popularity,
+      id,
+    );
+    return marketPopularitySchema.parse(response);
+  },
+  async translateMarketplaceDescription(id) {
+    const response: unknown = await ipcRenderer.invoke(
+      marketplaceChannels.translation,
+      id,
+    );
+    return marketTranslationSchema.parse(response);
+  },
   async resolveMarketplacePackage(reference) {
     const response: unknown = await ipcRenderer.invoke(
       marketplaceChannels.resolve,
@@ -227,10 +243,11 @@ const toolroom: ToolroomApi = {
     );
     return marketInstallResultSchema.parse(response);
   },
-  async openMarketplaceSource(id) {
+  async openMarketplaceSource(id, target) {
     const response: unknown = await ipcRenderer.invoke(
       marketplaceChannels.source,
       id,
+      target,
     );
     return openSkillSourceResultSchema.parse(response);
   },

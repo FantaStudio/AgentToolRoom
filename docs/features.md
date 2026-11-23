@@ -58,6 +58,10 @@ manage skills from their cards.
   the trigger.
 - Compare cards using reported installs, downloads and source-labelled
   stars. **По популярности** sorts the loaded cards within each source.
+  The inspector shows exact popularity figures and weekly skills.sh data
+  when available. Hover or focus the catalogue name to learn what it is.
+- English public listings in the Russian inspector can be read in Russian
+  using MyMemory. Switch off **Перевод на русский** to read the original.
 - Install a compatible skill, HTTPS Streamable HTTP MCP server or
   provider-native agent into personal settings or an attached project.
   Select a provider and review the exact file paths before confirming.

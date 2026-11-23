@@ -34,6 +34,7 @@ The MIT terms above also apply to these components and dependencies.
 - aria-hidden, react-remove-scroll, react-style-singleton, use-callback-ref and
   use-sidecar — Copyright (c) 2017 Anton Korzunov
 - get-nonce — Copyright (c) 2020 Anton Korzunov
+- tinyld — Copyright (c) 2021 Komodo
 
 ### Lucide React
 

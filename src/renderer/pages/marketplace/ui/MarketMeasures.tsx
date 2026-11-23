@@ -12,16 +12,27 @@ const icons = {
 
 export function MarketMeasures({
   measures,
-}: Readonly<{ measures: readonly MarketMeasure[] }>) {
+  exact = false,
+}: Readonly<{ measures: readonly MarketMeasure[]; exact?: boolean }>) {
   return (
-    <ul className={styles.measures} aria-label="Популярность">
+    <ul
+      className={styles.measures}
+      data-exact={exact}
+      aria-label="Популярность"
+    >
       {measures.map((measure) => {
         const Icon = icons[measure.kind];
         return (
           <li key={measure.kind} data-measure={measure.kind}>
             <Icon aria-hidden="true" />
-            <span aria-hidden="true">{marketMeasureText(measure)}</span>
-            <span className="sr-only">{marketMeasureText(measure, true)}</span>
+            <span aria-hidden={!exact}>
+              {marketMeasureText(measure, exact)}
+            </span>
+            {!exact && (
+              <span className="sr-only">
+                {marketMeasureText(measure, true)}
+              </span>
+            )}
           </li>
         );
       })}

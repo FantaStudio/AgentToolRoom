@@ -1,5 +1,5 @@
 import { afterEach, expect, it, jest } from '@jest/globals';
-import { MarketplaceDescriptions } from './marketplace-descriptions';
+import { MarketplaceMetadata } from './marketplace-public-metadata';
 import { MarketplaceDiscovery } from './marketplace-sources';
 
 afterEach(() => {
@@ -33,19 +33,22 @@ it('reads only descriptions scoped to the selected skill and coalesces requests'
         ),
       ),
     );
-  const metadata = new MarketplaceDescriptions();
+  const metadata = new MarketplaceMetadata();
   const listing = { url, format: 'skill-page' } as const;
   const reads = await Promise.all([
     metadata.read(listing),
     metadata.read(listing),
   ]);
-  expect(reads).toEqual(['Published description', 'Published description']);
+  expect(reads.map((item) => item?.description)).toEqual([
+    'Published description',
+    'Published description',
+  ]);
   expect(fetcher).toHaveBeenCalledTimes(1);
   const file =
     'https://raw.githubusercontent.com/anthropics/skills/main/skills/pdf/SKILL.md';
   await expect(
     metadata.read({ url: file, format: 'skill-file' }),
-  ).resolves.toBe('From the skill file');
+  ).resolves.toEqual({ description: 'From the skill file' });
   fetcher.mockResolvedValueOnce(new Response(jsonLd(url, 'The wrong package')));
   await expect(
     metadata.read({ ...listing, url: `${url}-other` }),
@@ -60,7 +63,7 @@ it('limits description reads across simultaneous visible cards', async () => {
         resolvers.push(resolve);
       }),
   );
-  const metadata = new MarketplaceDescriptions();
+  const metadata = new MarketplaceMetadata();
   const requests = Array.from({ length: 5 }, (_, index) =>
     metadata.read({
       url: `https://www.skills.sh/test/repo/${String(index)}`,
@@ -82,6 +85,67 @@ it('limits description reads across simultaneous visible cards', async () => {
     null,
     null,
   ]);
+});
+
+it('accepts weekly counts only on the matched skill page and validates repo identity', async () => {
+  const url = 'https://www.skills.sh/fixture/skills/sample';
+  const html = [
+    '<script type="application/ld+json">',
+    JSON.stringify({
+      '@type': 'SoftwareApplication',
+      url,
+      interactionStatistic: {
+        interactionType: 'https://schema.org/InstallAction',
+        userInteractionCount: 4700,
+      },
+    }),
+    '</script>',
+  ].join('');
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(
+      new Response(
+        html + '<svg aria-label="Weekly installs: 0, 1,420, 22"></svg>',
+      ),
+    )
+    .mockResolvedValueOnce(
+      new Response(
+        html + '<svg aria-label="Weekly installs: 12,30, 44"></svg>',
+      ),
+    )
+    .mockResolvedValueOnce(
+      new Response(html + '<svg aria-label="Weekly installs: 1, 2"></svg>'),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ full_name: 'Fixture/Skills', stargazers_count: 0 }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ full_name: 'elsewhere/other', stargazers_count: 45 }),
+    );
+  const page = { url, format: 'skill-page' } as const;
+  await expect(new MarketplaceMetadata().read(page)).resolves.toMatchObject({
+    installs: 4700,
+    weeklyInstalls: [0, 1420, 22],
+  });
+  await expect(new MarketplaceMetadata().read(page)).resolves.toMatchObject({
+    installs: 4700,
+    weeklyInstalls: undefined,
+  });
+  await expect(
+    new MarketplaceMetadata().read({ ...page, url: url + '-other' }),
+  ).resolves.toBeNull();
+  const repo = {
+    url: 'https://api.github.com/repos/fixture/skills',
+    format: 'repository',
+  } as const;
+  const metadata = new MarketplaceMetadata();
+  await expect(metadata.read(repo)).resolves.toMatchObject({
+    repositoryStars: 0,
+  });
+  await expect(
+    metadata.read({ ...repo, url: repo.url + '-other' }),
+  ).resolves.toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(5);
 });
 
 it('matches source totals to the visible scope and validates popularity values', async () => {

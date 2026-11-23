@@ -8,8 +8,10 @@ import type {
   MarketInstallResult,
   MarketItem,
   MarketPlanResult,
+  MarketPopularity,
   MarketReference,
   MarketResolveResult,
+  MarketTranslation,
 } from '../contracts/marketplace';
 import { displayPath, SourceAccessError } from '../local-files/metadata';
 import { cataloguePath, CatalogueFilesBusy } from './catalogue-files';
@@ -25,7 +27,7 @@ import {
 } from './marketplace-config';
 import type { InstalledFiles } from './marketplace-config';
 import { applyInstall, prepareInstall } from './marketplace-installer';
-import { MarketplaceDescriptions } from './marketplace-descriptions';
+import { MarketplaceMetadata } from './marketplace-public-metadata';
 import type { InstallPlan } from './marketplace-installer';
 import {
   resolveMarketListing,
@@ -34,6 +36,7 @@ import {
 import type { ResolvedPackage } from './marketplace-packages';
 import type { MarketListing } from './marketplace-feed';
 import { MarketplaceDiscovery } from './marketplace-sources';
+import { MarketplaceTranslations } from './marketplace-translation';
 import type { SkillAutoUpdates } from './skill-auto-updates';
 import { InvalidSkillPackage } from './skill-package';
 
@@ -99,9 +102,18 @@ const hostGuides: Partial<Record<MarketItem['source'], string>> = {
   gemini: 'https://geminicli.com/docs/extensions/',
 };
 
+const catalogueHomes: Partial<Record<MarketItem['source'], string>> = {
+  skills: 'https://www.skills.sh/',
+  skillsmp: 'https://skillsmp.com/',
+  clawhub: 'https://clawhub.ai/',
+  registry: 'https://registry.modelcontextprotocol.io/',
+  'github-mcp': 'https://github.com/mcp',
+};
+
 export class MarketplaceService {
   private readonly discovery = new MarketplaceDiscovery();
-  private readonly descriptions = new MarketplaceDescriptions();
+  private readonly metadata = new MarketplaceMetadata();
+  private readonly translations = new MarketplaceTranslations();
   private readonly listings = new Map<string, MarketListing>();
   private readonly packages = new Map<string, ResolvedPackage>();
   private readonly plans = new Map<
@@ -126,11 +138,40 @@ export class MarketplaceService {
     return { ...result, items: listings.map(({ item }) => item) };
   }
 
-  describe(id: string): Promise<string | null> {
+  async describe(id: string): Promise<string | null> {
     const listing = this.listings.get(id);
-    return listing?.description
-      ? this.descriptions.read(listing.description)
-      : Promise.resolve(listing?.item.description ?? null);
+    if (listing?.item.description) return listing.item.description;
+    const target = listing?.metadata;
+    return target
+      ? ((await this.metadata.read(target))?.description ?? null)
+      : null;
+  }
+
+  async popularity(id: string): Promise<MarketPopularity | null> {
+    const listing = this.listings.get(id);
+    if (listing?.item.source !== 'skills' || listing.asset.kind !== 'skill')
+      return null;
+    const [skill, repo] = await Promise.all([
+      listing.metadata ? this.metadata.read(listing.metadata) : null,
+      this.metadata.read({
+        format: 'repository',
+        url: `https://api.github.com/repos/${listing.asset.repository}`,
+      }),
+    ]);
+    return skill || repo
+      ? {
+          installs: skill?.installs,
+          weeklyInstalls: skill?.weeklyInstalls,
+          repositoryStars: repo?.repositoryStars,
+        }
+      : null;
+  }
+
+  async translateDescription(id: string): Promise<MarketTranslation> {
+    const description = await this.describe(id);
+    return description
+      ? this.translations.read(description)
+      : { state: 'original' };
   }
 
   async resolve(reference: MarketReference): Promise<MarketResolveResult> {
@@ -208,7 +249,16 @@ export class MarketplaceService {
     return this.pending;
   }
 
-  async openSource(id: string): Promise<boolean> {
+  async openSource(id: string, target?: 'catalogue'): Promise<boolean> {
+    if (target === 'catalogue') {
+      const listing = this.listings.get(id);
+      if (!listing) return false;
+      const url =
+        listing.metadata?.format === 'skill-page'
+          ? listing.metadata.url
+          : catalogueHomes[listing.item.source];
+      return url ? openExternal(url) : false;
+    }
     const item = this.packages.get(id)?.view ?? this.listings.get(id)?.item;
     if (item) return openExternal(item.url);
     const { entries } = await this.catalogue.read();

@@ -1466,6 +1466,224 @@ test('opens marketplace details from the card, title and footer action', async (
   ).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
+test('shows catalogue insights, source help and switchable public translations', async ({
+  desktop,
+}, testInfo) => {
+  const openedSources = testInfo.outputPath('market-insights-links.txt');
+  await mockMarketplace(desktop, openedSources);
+  const english =
+    'This skill helps review React application code and write reliable implementation notes.';
+  const russian =
+    'Этот навык помогает проверять приложение и писать понятные технические отчёты.';
+  const failed =
+    'This utility helps write thorough package documentation and run reliable unit tests.';
+  const translationLog = testInfo.outputPath('translation-requests.txt');
+  await desktop.evaluate(
+    ({ app }, { english, russian, failed, translationLog }) => {
+      const upstream = globalThis.fetch;
+      const translated = new Promise<void>((resolve) => {
+        const events: NodeJS.EventEmitter = app;
+        events.once('toolroom-description-translated', resolve);
+      });
+      globalThis.fetch = async (input, init) => {
+        if (!(input instanceof URL)) return upstream(input, init);
+        const { hostname, pathname, searchParams } = input;
+        if (
+          hostname === 'skills.sh' &&
+          searchParams.get('q') === 'detail-proof'
+        )
+          return Response.json({
+            skills: [
+              { name: 'catalogue-helper', description: english },
+              { name: 'russian-guide', description: russian },
+              { name: 'translation-unavailable', description: failed },
+            ].map((skill) => ({
+              ...skill,
+              id: `fixture/release-tools/${skill.name}`,
+              source: 'fixture/release-tools',
+              installs: 924463,
+            })),
+          });
+        if (hostname === 'www.skills.sh')
+          return new Response(
+            [
+              '<script type="application/ld+json">',
+              JSON.stringify({
+                '@type': 'SoftwareApplication',
+                url: input.href,
+              }),
+              '</script><svg aria-label="Weekly installs: 2,100, 0, 21,289"></svg>',
+            ].join(''),
+          );
+        if (
+          hostname === 'api.github.com' &&
+          pathname === '/repos/fixture/release-tools'
+        )
+          return Response.json({
+            full_name: 'fixture/release-tools',
+            stargazers_count: 34731,
+          });
+        if (hostname === 'api.mymemory.translated.net') {
+          const requested = searchParams.get('q');
+          if (requested === english) {
+            await process
+              .getBuiltinModule('node:fs/promises')
+              .appendFile(translationLog, 'english\n');
+            await translated;
+            return Response.json({
+              responseStatus: 200,
+              responseData: {
+                translatedText:
+                  'Навык помогает проверять код React и писать заметки.',
+              },
+            });
+          }
+          return Response.json({
+            responseStatus: requested === failed ? 429 : 400,
+          });
+        }
+        if (
+          hostname === 'clawhub.ai' &&
+          searchParams.get('q') === 'detail-proof'
+        )
+          return Response.json({
+            results: [
+              {
+                slug: 'sample',
+                ownerHandle: 'fixture',
+                displayName: 'Public guide',
+                summary: russian,
+                stats: { downloads: 0, stars: 8 },
+              },
+            ],
+          });
+        return upstream(input, init);
+      };
+    },
+    { english, russian, failed, translationLog },
+  );
+
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
+  await page
+    .getByRole('tablist', { name: 'Тип пакета' })
+    .getByRole('tab', { name: 'Скиллы' })
+    .click();
+  await chooseMarketSource(page, 'skills.sh');
+  await marketSearch(page, 'detail-proof');
+  const panel = page.getByRole('complementary', { name: 'Сведения о пакете' });
+  const description = panel.getByRole('region', { name: 'Описание пакета' });
+  const language = description.getByRole('switch', {
+    name: 'Перевод на русский',
+  });
+  const openEnglish = page.getByRole('button', {
+    name: 'catalogue-helper, fixture/release-tools',
+    exact: true,
+  });
+  await openEnglish.click();
+  await expect(description.getByText(english)).toBeVisible();
+  await expect.poll(() => readFile(translationLog, 'utf8')).toBe('english\n');
+  await page
+    .getByRole('button', {
+      name: 'russian-guide, fixture/release-tools',
+      exact: true,
+    })
+    .click();
+  await desktop.evaluate(({ app }) => {
+    const events: NodeJS.EventEmitter = app;
+    events.emit('toolroom-description-translated');
+  });
+  await expect(description.getByText(russian)).toBeVisible();
+  await expect(language).toHaveCount(0);
+  await openEnglish.click();
+  await expect(
+    description.getByText(
+      'Навык помогает проверять код React и писать заметки.',
+    ),
+  ).toBeVisible();
+  await expect(language).toBeChecked();
+  await language.press('Space');
+  await expect(description.getByText(english)).toBeVisible();
+  await expect(language).not.toBeChecked();
+  await language.click();
+  await expect(language).toBeChecked();
+  expect(await readFile(translationLog, 'utf8')).toBe('english\n');
+
+  await chooseFieldOption(
+    panel.getByRole('combobox', { name: 'Пакет в репозитории' }),
+    'test-guide (skills/test-guide/SKILL.md)',
+  );
+  await expect(
+    panel.getByRole('heading', { name: 'catalogue-helper' }),
+  ).toBeVisible();
+
+  const metrics = panel.getByRole('list', {
+    name: 'Популярность',
+    exact: true,
+  });
+  await expect(metrics.getByText(/924\s463 установки/u)).toBeVisible();
+  await expect(
+    metrics.getByText(/34\s731 звезда репозитория GitHub/u),
+  ).toBeVisible();
+  await expect(panel.getByText(/21\s289 установок/u)).toBeVisible();
+  await expect(
+    panel.getByRole('img', { name: /^Установки по неделям/u }),
+  ).toBeVisible();
+  const label = panel.getByText('skills.sh', { exact: true });
+  const help = page.getByRole('tooltip', {
+    name: 'Каталог скиллов для ИИ-агентов от Vercel.',
+  });
+  await label.hover();
+  await expect(help).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await page.mouse.move(0, 0);
+  await label.focus();
+  await expect(help).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await expect(label).toBeFocused();
+  await label.press('Enter');
+  await expect
+    .poll(() => readFile(openedSources, 'utf8'))
+    .toContain('https://www.skills.sh/fixture/release-tools/catalogue-helper');
+  await page.screenshot({ path: testInfo.outputPath('package-insights.png') });
+
+  await desktop.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 720),
+  );
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  await metrics.scrollIntoViewIfNeeded();
+  await expect(metrics).toBeInViewport({ ratio: 1 });
+  await expect(language).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('package-insights-narrow.png'),
+  });
+
+  await page
+    .getByRole('button', {
+      name: 'translation-unavailable, fixture/release-tools',
+      exact: true,
+    })
+    .click();
+  await expect(description.getByText(failed)).toBeVisible();
+  await expect(description.getByRole('status')).toHaveText(
+    'Перевод недоступен',
+  );
+  await expect(language).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await chooseMarketSource(page, 'ClawHub');
+  await page
+    .getByRole('button', { name: 'Public guide, fixture', exact: true })
+    .click();
+  await expect(metrics.getByText('0 скачиваний')).toBeVisible();
+  await expect(metrics.getByText('8 звёзд ClawHub')).toBeVisible();
+  await expect(
+    panel.getByRole('img', { name: /^Установки по неделям/u }),
+  ).toHaveCount(0);
+});
+
 test('opens link import without reflow and restores focus on dismissal', async ({
   desktop,
 }, testInfo) => {
@@ -1718,6 +1936,8 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'trashSkillFiles',
       'browseMarketplace',
       'readMarketplaceDescription',
+      'readMarketplacePopularity',
+      'translateMarketplaceDescription',
       'resolveMarketplacePackage',
       'planMarketplaceInstall',
       'installMarketplacePackage',

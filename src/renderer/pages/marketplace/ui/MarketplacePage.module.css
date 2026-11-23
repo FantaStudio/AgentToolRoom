@@ -140,6 +140,79 @@
   color: #895905;
 }
 
+.descriptionHeader,
+.descriptionHeader label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.descriptionHeader {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-weight: 650;
+}
+
+.descriptionHeader label,
+.packageDescription output,
+.weeklyInstalls figcaption {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.packageDescription,
+.packagePopularity {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.packagePopularity {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--background);
+}
+
+.packagePopularity .measures {
+  margin-block-start: 0;
+  font-size: 12px;
+}
+
+.packagePopularity .measures li {
+  white-space: normal;
+}
+
+.weeklyInstalls {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 7px;
+  border-block-start: 1px solid var(--border);
+}
+
+.weeklyInstalls strong {
+  color: var(--foreground);
+}
+
+.weeklyChart {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  block-size: 22px;
+  border-block-end: 1px solid var(--border);
+}
+
+.weeklyChart span {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary);
+  opacity: 0.45;
+}
+
+.weeklyChart span:last-child {
+  opacity: 1;
+}
+
 .more,
 .nativeInstall {
   display: grid;

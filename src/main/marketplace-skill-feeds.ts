@@ -94,7 +94,7 @@ export const readSkillsSh: FeedReader = async (read, request) => {
       if (!skill.success) return [];
       const { id, source, skillId, name, description, installs } = skill.data;
       const summary = marketText(description ?? '', 2048);
-      const detailUrl = summary ? null : skillsShPage(source, id);
+      const detailUrl = skillsShPage(source, id);
       return [
         {
           item: {
@@ -103,7 +103,7 @@ export const readSkillsSh: FeedReader = async (read, request) => {
             category: marketCategory(name, summary),
             name: marketText(name, 256) ?? source,
             description: summary,
-            ...(detailUrl ? { loadDescription: true } : {}),
+            ...(!summary && detailUrl ? { loadDescription: true } : {}),
             measures: marketMeasures({ installs }),
             source: 'skills',
             origin: source,
@@ -112,7 +112,7 @@ export const readSkillsSh: FeedReader = async (read, request) => {
             setup: 'ready',
           },
           ...(detailUrl
-            ? { description: { url: detailUrl, format: 'skill-page' } }
+            ? { metadata: { url: detailUrl, format: 'skill-page' } }
             : {}),
           asset: {
             kind: 'skill',

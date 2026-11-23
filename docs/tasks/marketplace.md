@@ -130,6 +130,19 @@ the same application. Support discovery by topic as well as type and name.
   Keep keyboard focus if the source link is focused when resolution ends.
   Report the outcome of the latest link action. Installation still requires
   confirmation.
+- **R21** Show the selected catalogue listing's category and popularity in
+  its inspector, including when an installation file is selected. Use exact
+  installs, downloads and clearly labelled skill or repository stars when
+  available. Show weekly skills.sh install activity when published and
+  omit unavailable data. Explain unfamiliar catalogues with the kit's
+  hover and keyboard tooltip on their names. These names link to the
+  matching public catalogue.
+- **R22** On the Russian interface, automatically translate English public
+  catalogue descriptions in the inspector. Keep the original visible while
+  waiting, after translation failure and when the user switches off the
+  translation. Keep the original description and translations distinct and
+  keep late results scoped to the opened listing. Use an anonymous free
+  service for the English-to-Russian translation of the public description.
 
 ## Decisions and reasons
 
@@ -285,6 +298,19 @@ the same application. Support discovery by topic as well as type and name.
   metadata in the inspector while the existing resolver checks the GitHub
   repository. Replace it with the selected package's verified details after
   resolution and any required file choice.
+- Keep popularity tied to the published listing and show the complete
+  figures using the existing measure labels. Read the weekly series from
+  the labeled chart on the matching [skills.sh listing](https://www.skills.sh/vercel-labs/agent-skills/vercel-react-best-practices)
+  through the bounded metadata cache and read repository stars from the
+  official public GitHub repository endpoint. Request this extra evidence
+  only in the inspector. Distinguish weekly installs from total downloads.
+- Use [MyMemory's anonymous API](https://mymemory.translated.net/doc/usagelimits.php)
+  for English-to-Russian descriptions. Identify English locally and cache
+  translated public descriptions within the app session. The main process
+  takes descriptions only from already known public listings. The renderer
+  passes a listing ID, and the service receives only its published words.
+  Retain the current Russian interface and localize the catalogue description
+  on demand in the inspector.
 
 ## Navigation decision
 
@@ -396,6 +422,17 @@ give the gallery and package list the available width.
   card while its inspector is open and activate it again to reveal the
   inspector. Delay the first source-link response until a later link action
   has reported a failure, then verify its message remains visible.
+- **AC-18** covers R21. Open skills.sh and another measured source. Verify
+  the exact counts, category, zero values and star attribution. Check
+  the weekly series from a matching listing and the fallback for an
+  unavailable or malformed response. Select a file in a repository and
+  verify the statistics are still attributed to the selected listing.
+  Open the catalogue tooltip by hover and focus and dismiss it with Escape.
+- **AC-19** covers R22. Open an English description and observe Russian
+  output while keeping the source available. Toggle to the exact original
+  and back without a second request. Open a Russian description and simulate
+  failed translation, rapid selection changes and a late response. Confirm
+  local library descriptions and unsupported languages keep their text.
 
 ## Verification
 

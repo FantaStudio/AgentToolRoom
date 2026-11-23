@@ -117,6 +117,24 @@ export const marketBrowseResultSchema = z.strictObject({
     .check(z.maxLength(marketFeedSchema.options.length)),
 });
 export const marketDescriptionSchema = z.nullable(descriptionSchema);
+export const marketWeeklyInstallsSchema = z
+  .array(marketCountSchema)
+  .check(z.minLength(2), z.maxLength(16));
+export const marketPopularitySchema = z.nullable(
+  z.strictObject({
+    installs: z.optional(marketCountSchema),
+    repositoryStars: z.optional(marketCountSchema),
+    weeklyInstalls: z.optional(marketWeeklyInstallsSchema),
+  }),
+);
+export const marketTranslationSchema = z.discriminatedUnion('state', [
+  z.strictObject({
+    state: z.literal('translated'),
+    text: z.string().check(z.minLength(1), z.maxLength(4096)),
+  }),
+  z.strictObject({ state: z.literal('original') }),
+  z.strictObject({ state: z.literal('unavailable') }),
+]);
 export const marketResolveResultSchema = z.strictObject({
   state: z.enum([
     'ready',
@@ -162,6 +180,8 @@ export const marketInstallResultSchema = z.strictObject({
 export const marketplaceChannels = {
   browse: 'toolroom:marketplace:browse',
   description: 'toolroom:marketplace:description',
+  popularity: 'toolroom:marketplace:popularity',
+  translation: 'toolroom:marketplace:translation',
   resolve: 'toolroom:marketplace:resolve',
   plan: 'toolroom:marketplace:plan',
   install: 'toolroom:marketplace:install',
@@ -175,11 +195,19 @@ export const marketPlanArguments = z.tuple([
   marketDestinationSchema,
 ]);
 export const marketIdArguments = z.tuple([skillIdSchema]);
+export const marketSourceArguments = z.tuple([
+  skillIdSchema,
+  z.optional(z.literal('catalogue')),
+]);
 
 export type MarketKind = z.infer<typeof marketKindSchema>;
 export type MarketCategory = z.infer<typeof marketCategorySchema>;
 export type MarketItem = z.infer<typeof marketItemSchema>;
 export type MarketMeasure = z.infer<typeof marketMeasureSchema>;
+export type MarketPopularity = NonNullable<
+  z.infer<typeof marketPopularitySchema>
+>;
+export type MarketTranslation = z.infer<typeof marketTranslationSchema>;
 export type MarketPackage = z.infer<typeof marketPackageSchema>;
 export type MarketBrowse = z.infer<typeof marketBrowseSchema>;
 export type MarketReference = z.infer<typeof marketReferenceSchema>;

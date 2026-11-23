@@ -18,8 +18,11 @@ import {
   marketSourceLabels,
   resolutionMessages,
 } from '../model/marketplaceView';
-import { MarketDescription } from './MarketDescription';
+import { MarketCatalogueName } from './MarketCatalogueName';
+import { MarketCategoryLabel } from './MarketCategoryLabel';
 import { MarketInstallForm } from './MarketInstallForm';
+import { MarketPackageDescription } from './MarketPackageDescription';
+import { MarketPackagePopularity } from './MarketPackagePopularity';
 import { CatalogueKindBadge } from '../../../shared/ui/catalogue';
 import styles from './MarketplacePage.module.css';
 
@@ -70,74 +73,127 @@ function AgentInfo({
   );
 }
 
-function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
+type PackageDetails = Readonly<{
+  view: MarketItem | MarketPackage;
+  listing: MarketItem | undefined;
+}>;
+type PackageLink = 'source' | 'catalogue' | 'editor';
+
+function PackageFacts({
+  view,
+  listing,
+  onOpen,
+}: PackageDetails &
+  Readonly<{
+    onOpen: (target: PackageLink) => void;
+  }>) {
+  const resolved = 'endpoint' in view ? view : null;
+
+  return (
+    <dl className={styles.facts}>
+      <div>
+        <dt>Источник</dt>
+        <dd>
+          <Button
+            role="link"
+            variant="link"
+            className={styles.sourceLink}
+            onClick={() => {
+              onOpen('source');
+            }}
+          >
+            {view.source === 'clawhub'
+              ? `${view.origin} в ClawHub`
+              : view.origin}
+            <SquareArrowOutUpRight aria-hidden="true" />
+          </Button>
+        </dd>
+      </div>
+      {listing && (
+        <div>
+          <dt>Каталог</dt>
+          <dd>
+            <MarketCatalogueName
+              source={listing.source}
+              onOpen={() => {
+                onOpen('catalogue');
+              }}
+            />
+          </dd>
+        </div>
+      )}
+      {view.version && (
+        <div>
+          <dt>Версия</dt>
+          <dd>
+            <code>{view.version}</code>
+          </dd>
+        </div>
+      )}
+      {resolved?.endpoint && (
+        <div>
+          <dt>Адрес MCP</dt>
+          <dd>
+            <code>{resolved.endpoint}</code>
+          </dd>
+        </div>
+      )}
+      {resolved?.agent && <AgentInfo agent={resolved.agent} />}
+    </dl>
+  );
+}
+
+function PackageInfo({
+  view,
+  listing,
+  active,
+}: PackageDetails & Readonly<{ active: boolean }>) {
   const [failedLink, setFailedLink] = useState<string | null>(null);
   const linkAttempt = useRef(0);
   const resolved = 'endpoint' in view ? view : null;
   const installAction =
     resolved?.setup === 'editor' ? nativeActions[view.source] : undefined;
 
-  async function open(editor: boolean) {
+  async function open(target: PackageLink) {
     const attempt = ++linkAttempt.current;
+    const catalogue = target === 'catalogue' ? target : undefined;
+    const id = catalogue ? (listing?.id ?? view.id) : view.id;
     const result = await (
-      editor ? openMarketplaceEditor(view.id) : openMarketplaceSource(view.id)
+      target === 'editor'
+        ? openMarketplaceEditor(id)
+        : openMarketplaceSource(id, catalogue)
     ).catch(() => false);
-    if (attempt === linkAttempt.current) setFailedLink(result ? null : view.id);
+    if (attempt === linkAttempt.current) setFailedLink(result ? null : id);
   }
 
   return (
     <>
       <div className={styles.packageMeta}>
         <CatalogueKindBadge kind={view.kind} />
-        <span>{marketSourceLabels[view.source]}</span>
+        {listing ? (
+          <MarketCategoryLabel category={listing.category} />
+        ) : (
+          <span>{marketSourceLabels[view.source]}</span>
+        )}
       </div>
-      <h3 className={styles.packageName}>{view.name}</h3>
-      {view.description ? (
-        <p>{view.description}</p>
+      <h3 className={styles.packageName}>{listing?.name ?? view.name}</h3>
+      {listing ? (
+        <MarketPackageDescription
+          item={listing}
+          active={active}
+          fallback={view.name === listing.name ? view.description : null}
+        />
       ) : (
-        view.loadDescription && (
-          <p>
-            <MarketDescription id={view.id} />
-          </p>
-        )
+        view.description && <p>{view.description}</p>
       )}
-      <dl className={styles.facts}>
-        <div>
-          <dt>Источник</dt>
-          <dd>
-            <Button
-              role="link"
-              variant="link"
-              className={styles.sourceLink}
-              onClick={() => {
-                void open(false);
-              }}
-            >
-              {view.source === 'clawhub'
-                ? `${view.origin} в ClawHub`
-                : view.origin}
-              <SquareArrowOutUpRight aria-hidden="true" />
-            </Button>
-          </dd>
-        </div>
-        {view.version && (
-          <div>
-            <dt>Версия</dt>
-            <dd>
-              <code>{view.version}</code>
-            </dd>
-          </div>
-        )}
-        {resolved?.endpoint && (
-          <div>
-            <dt>Адрес MCP</dt>
-            <dd>
-              <code>{resolved.endpoint}</code>
-            </dd>
-          </div>
-        )}
-        {resolved?.agent && <AgentInfo agent={resolved.agent} />}
-      </dl>
+      {listing && <MarketPackagePopularity item={listing} active={active} />}
+      <PackageFacts
+        view={view}
+        listing={listing}
+        onOpen={(target) => {
+          void open(target);
+        }}
+      />
       {resolved?.setup === 'configuration' && (
         <p className={styles.notice}>
           Для этого MCP-сервера нужна ручная настройка. Параметры, авторизация и
@@ -149,7 +205,7 @@ function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
           <Button
             variant="outline"
             onClick={() => {
-              void open(true);
+              void open('editor');
             }}
           >
             <SquareArrowOutUpRight aria-hidden="true" />
@@ -157,7 +213,9 @@ function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
           </Button>
         </div>
       )}
-      {failedLink === view.id && <p role="alert">Не удалось открыть ссылку.</p>}
+      {(failedLink === view.id || failedLink === listing?.id) && (
+        <p role="alert">Не удалось открыть ссылку.</p>
+      )}
     </>
   );
 }
@@ -248,7 +306,12 @@ export function MarketPackageSelection({
     : packages[0];
   const visible = view ?? listing;
   const info = visible && (
-    <PackageInfo key={listing?.id ?? visible.id} view={visible} />
+    <PackageInfo
+      key={listing?.id ?? visible.id}
+      view={visible}
+      listing={listing}
+      active={active}
+    />
   );
 
   return (

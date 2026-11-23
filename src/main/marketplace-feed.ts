@@ -19,7 +19,7 @@ export type GitAsset = {
 
 export type MarketListing = {
   item: MarketItem;
-  description?: { url: string; format: 'skill-page' | 'skill-file' };
+  metadata?: { url: string; format: 'skill-page' | 'skill-file' };
   asset:
     | GitAsset
     | { kind: 'skill-link' }

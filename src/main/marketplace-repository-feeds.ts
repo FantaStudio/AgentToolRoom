@@ -205,7 +205,7 @@ export const readAnthropicSkills: FeedReader = async (read, request) => {
             version: null,
             setup: 'ready',
           },
-          description: {
+          metadata: {
             format: 'skill-file',
             url: rawManifest(anthropicRepository, 'main', file).href,
           },

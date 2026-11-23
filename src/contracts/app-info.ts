@@ -5,8 +5,10 @@ import type {
   MarketDestination,
   MarketInstallResult,
   MarketPlanResult,
+  MarketPopularity,
   MarketReference,
   MarketResolveResult,
+  MarketTranslation,
 } from './marketplace';
 import type {
   CatalogueFileRef,
@@ -70,6 +72,8 @@ export interface ToolroomApi {
   trashSkillFiles(references: CatalogueFileRef[]): Promise<TrashSkillsResult>;
   browseMarketplace(input: MarketBrowse): Promise<MarketBrowseResult>;
   readMarketplaceDescription(id: string): Promise<string | null>;
+  readMarketplacePopularity(id: string): Promise<MarketPopularity | null>;
+  translateMarketplaceDescription(id: string): Promise<MarketTranslation>;
   resolveMarketplacePackage(
     reference: MarketReference,
   ): Promise<MarketResolveResult>;
@@ -78,6 +82,6 @@ export interface ToolroomApi {
     destination: MarketDestination,
   ): Promise<MarketPlanResult>;
   installMarketplacePackage(ticket: string): Promise<MarketInstallResult>;
-  openMarketplaceSource(id: string): Promise<boolean>;
+  openMarketplaceSource(id: string, target?: 'catalogue'): Promise<boolean>;
   openMarketplaceEditor(id: string): Promise<boolean>;
 }

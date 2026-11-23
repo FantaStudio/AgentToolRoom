@@ -6,6 +6,7 @@ import {
   marketplaceChannels,
   marketPlanArguments,
   marketResolveArguments,
+  marketSourceArguments,
 } from '../contracts/marketplace';
 import type { MarketplaceService } from './marketplace-service';
 
@@ -24,6 +25,20 @@ export function registerMarketplaceIpc(
       return marketplace.describe(...marketIdArguments.parse(args));
     },
   );
+  ipcMain.handle(
+    marketplaceChannels.popularity,
+    (event, ...args: unknown[]) => {
+      authorize(event);
+      return marketplace.popularity(...marketIdArguments.parse(args));
+    },
+  );
+  ipcMain.handle(
+    marketplaceChannels.translation,
+    (event, ...args: unknown[]) => {
+      authorize(event);
+      return marketplace.translateDescription(...marketIdArguments.parse(args));
+    },
+  );
   ipcMain.handle(marketplaceChannels.resolve, (event, ...args: unknown[]) => {
     authorize(event);
     return marketplace.resolve(...marketResolveArguments.parse(args));
@@ -38,7 +53,7 @@ export function registerMarketplaceIpc(
   });
   ipcMain.handle(marketplaceChannels.source, (event, ...args: unknown[]) => {
     authorize(event);
-    return marketplace.openSource(...marketIdArguments.parse(args));
+    return marketplace.openSource(...marketSourceArguments.parse(args));
   });
   ipcMain.handle(marketplaceChannels.editor, (event, ...args: unknown[]) => {
     authorize(event);
