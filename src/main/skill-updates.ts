@@ -8,6 +8,7 @@ import type {
   SkillUpdateState,
 } from '../contracts/skill-management';
 import { mapLimited } from '../local-files/concurrency';
+import { impeccableLauncherBytes } from './impeccable-package';
 import {
   gitBlobHash,
   InvalidSkillPackage,
@@ -17,9 +18,8 @@ import {
   maxPackageBytes,
   maxPackageFiles,
   maxSkillMarkdownBytes,
-  skillBlobFingerprint,
 } from './skill-package';
-import type { SkillFile } from './skill-package';
+import type { SkillBlob, SkillFile } from './skill-package';
 
 const treeSchema = z.object({
   sha: gitShaSchema,
@@ -276,7 +276,7 @@ export async function checkSkillUpdates(
   };
 }
 
-type RecordedFolder = { hash: string; fingerprint: string | null };
+type RecordedFolder = { hash: string; files: readonly SkillBlob[] | null };
 export type SkillVersion = {
   state: 'ready';
   commit: string;
@@ -332,7 +332,11 @@ async function downloadAsset(
     { size, sha },
     signal,
   );
-  return { relative, bytes, executable };
+  return {
+    relative,
+    bytes: impeccableLauncherBytes(repository, relative, bytes),
+    executable,
+  };
 }
 
 export class GitHubBlobUnavailable extends Error {
@@ -470,7 +474,7 @@ async function recordedFolder(
 ): Promise<RecordedFolder | null> {
   const isTree = revision.kind === 'tree';
   if (isTree && (!verifyLocal || revision.hash === latest))
-    return { hash: revision.hash, fingerprint: null };
+    return { hash: revision.hash, files: null };
   const baseline = await readGitHubTree(
     { repository: revision.repository, ref: revision.hash },
     signal,
@@ -481,11 +485,9 @@ async function recordedFolder(
   const hash = folderSha(baseline.tree, file);
   if (!hash) return null;
   try {
-    const fingerprint =
-      verifyLocal && hash !== latest
-        ? skillBlobFingerprint(packageFiles(baseline.tree, file))
-        : null;
-    return { hash, fingerprint };
+    const files =
+      verifyLocal && hash !== latest ? packageFiles(baseline.tree, file) : null;
+    return { hash, files };
   } catch {
     return null;
   }

@@ -28,8 +28,9 @@ import {
 } from './skill-lock-write';
 import {
   hasSkillName,
+  matchesGitSkillFiles,
+  observedSkillBlobs,
   readSkillPackage,
-  skillGitFingerprints,
   skillPackageFingerprint,
 } from './skill-package';
 import type { SkillFile } from './skill-package';
@@ -66,7 +67,7 @@ type Prepared = {
   entry: CatalogueEntry;
   file: string;
   record: TrackedSkillFolder;
-  gitFingerprints: string[];
+  blobs: ReturnType<typeof observedSkillBlobs>;
 };
 type GroupRun = {
   state: SkillAutoRun['state'];
@@ -404,7 +405,7 @@ export class SkillAutoUpdates {
           entry,
           file,
           record,
-          gitFingerprints: skillGitFingerprints(bundle),
+          blobs: observedSkillBlobs(bundle),
         };
       } catch {
         return null;
@@ -545,19 +546,24 @@ export class SkillAutoUpdates {
       return { state: summarize(0, locations - ready.length), records };
     if (latest.state !== 'ready') return { state: 'unavailable', records };
 
-    let completed = 0;
-    report({ phase: 'applying', completed, total: ready.length });
     try {
       await prepareImpeccableEngine(
         this.home,
         first.record.revision.repository,
         latest.files,
-        signal,
+        {
+          signal,
+          onPrepare: () => {
+            report({ phase: 'preparing-engine' });
+          },
+        },
       );
     } catch {
       return { state: 'runtime-unavailable', records };
     }
     const checksum = skillPackageFingerprint(latest.files);
+    let completed = 0;
+    report({ phase: 'applying', completed, total: ready.length });
     const applied = await mapLimited(ready, 1, async (target) => {
       try {
         const updated = await this.apply(key, target, latest, checksum, signal);
@@ -595,7 +601,7 @@ export class SkillAutoUpdates {
 
   private async apply(
     key: string,
-    { entry, file, record, gitFingerprints }: Prepared,
+    { entry, file, record, blobs }: Prepared,
     latest: SkillVersion,
     checksum: string,
     signal: AbortSignal,
@@ -605,8 +611,7 @@ export class SkillAutoUpdates {
     const before = latest.baselines.get(revisionKey(record.revision));
     if (before?.hash === latest.folderHash)
       return record.fingerprint === checksum ? 'current' : 'skipped';
-    if (!before?.fingerprint || !gitFingerprints.includes(before.fingerprint))
-      return 'skipped';
+    if (!matchesGitSkillFiles(blobs, before?.files)) return 'skipped';
     if (record.fingerprint === checksum) return 'current';
     const install = entry.skill?.origin === 'installed' ? entry.skill : null;
     const lock = install

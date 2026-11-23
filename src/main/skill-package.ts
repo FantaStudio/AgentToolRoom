@@ -248,41 +248,41 @@ export function gitBlobHash(bytes: Buffer) {
   return hash('sha1', Buffer.concat([header, bytes]));
 }
 
-type SkillBlob = Pick<SkillFile, 'relative' | 'executable'> & { sha: string };
+export type SkillBlob = Pick<SkillFile, 'relative' | 'executable'> & {
+  sha: string;
+};
+type ObservedSkillBlob = SkillBlob & { lfSha: string | null };
 
-export function skillBlobFingerprint(files: readonly SkillBlob[]) {
-  const digest = createHash('sha256');
-  const ordered = [...files].sort((a, b) =>
-    Buffer.compare(Buffer.from(a.relative), Buffer.from(b.relative)),
-  );
-  for (const { relative, sha, executable } of ordered) {
-    const mode = executable && process.platform !== 'win32' ? 'x' : '-';
-    digest.update(`${relative}\0${mode}${sha}`);
-  }
-  return digest.digest('hex');
-}
-
-export function skillGitFingerprints(files: readonly SkillFile[]) {
-  const exact: SkillBlob[] = [];
-  const checkedOut: SkillBlob[] = [];
-  let converted = false;
-  for (const { relative, executable, bytes } of files) {
-    const file = { relative, executable, sha: gitBlobHash(bytes) };
+export function observedSkillBlobs(
+  files: readonly SkillFile[],
+): ObservedSkillBlob[] {
+  return files.map(({ relative, executable, bytes }) => {
     const normalized = /\.(?:cmd|bat)$/iu.test(relative)
       ? lineFeeds(bytes)
       : bytes;
-    exact.push(file);
-    if (normalized === bytes) {
-      checkedOut.push(file);
-      continue;
-    }
-    converted = true;
-    checkedOut.push({ ...file, sha: gitBlobHash(normalized) });
-  }
-  const fingerprint = skillBlobFingerprint(exact);
-  return converted
-    ? [fingerprint, skillBlobFingerprint(checkedOut)]
-    : [fingerprint];
+    return {
+      relative,
+      executable,
+      sha: gitBlobHash(bytes),
+      lfSha: normalized === bytes ? null : gitBlobHash(normalized),
+    };
+  });
+}
+
+export function matchesGitSkillFiles(
+  local: readonly ObservedSkillBlob[],
+  upstream: readonly SkillBlob[] | null | undefined,
+) {
+  if (!upstream || local.length !== upstream.length) return false;
+  const expected = new Map(upstream.map((file) => [file.relative, file]));
+  return local.every(({ relative, executable, sha, lfSha }) => {
+    const git = expected.get(relative);
+    return (
+      git !== undefined &&
+      (process.platform === 'win32' || git.executable === executable) &&
+      (git.sha === sha || git.sha === lfSha)
+    );
+  });
 }
 
 export function skillPackageFingerprint(files: readonly SkillFile[]) {

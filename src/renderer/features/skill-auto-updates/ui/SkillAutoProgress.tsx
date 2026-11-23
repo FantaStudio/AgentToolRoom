@@ -5,6 +5,7 @@ import {
   CloudDownload,
   HardDriveDownload,
   Search,
+  Wrench,
 } from 'lucide-react';
 import type {
   SkillAutoActivity,
@@ -26,6 +27,7 @@ export const skillAutoOutcomeLabels: Record<SkillAutoRun['state'], string> = {
 const phases = {
   checking: { label: 'Проверяем версию', Icon: Search },
   downloading: { label: 'Загружаем файлы', Icon: CloudDownload },
+  'preparing-engine': { label: 'Готовим движок', Icon: Wrench },
   applying: { label: 'Обновляем папки', Icon: HardDriveDownload },
 };
 

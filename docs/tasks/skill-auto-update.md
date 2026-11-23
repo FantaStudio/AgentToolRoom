@@ -19,9 +19,9 @@ follow an automatic run from a bottom activity bar, as with downloads in Steam.
   aliases and linked provider copies. Preserve local edits made before or after
   opt-in, unrelated same-name folders and folders whose recorded upstream
   version cannot be verified. Keep the previous copy of each replaced folder.
-  Match Windows batch scripts from a standard Git checkout or archive when
-  their CRLF-to-LF form matches the recorded Git blob. Keep the local
-  byte fingerprint for detecting edits after opt-in.
+  Match each Windows batch script's original bytes or CRLF-to-LF form
+  to its recorded Git blob. Keep the local byte fingerprint for detecting
+  edits after opt-in.
 - **R4** Show one row per upstream source in the manager, including enabled rows
   with unavailable installations. Search by skill or repository, filter to
   enabled rows, and turn updates on and off inline. Show the last result.
@@ -45,7 +45,9 @@ follow an automatic run from a bottom activity bar, as with downloads in Steam.
   A due subscription shows that a check is pending. Keep the existing interval
   and retry behavior. The schedule applies while the application runs.
 - **R10** Prepare the official Impeccable engine once for the entire
-  update group before replacing folders. On a preparation failure, show
+  update group before replacing folders. Show **Готовим движок** with
+  indeterminate progress while preparing the cache. Start folder progress
+  when processing the destinations begins. On a preparation failure, show
   the reason and follow the unavailable-source retry schedule. Disabling
   the group cancels a pending engine download like a skill file download.
   [Skill runtime requirements and scenarios](skill-actions.md#acceptance-scenarios)

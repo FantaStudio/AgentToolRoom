@@ -45,6 +45,7 @@ const skillAutoActivitySchema = z.strictObject({
   stage: z.discriminatedUnion('phase', [
     z.strictObject({ phase: z.literal('checking') }),
     z.strictObject({ phase: z.literal('downloading'), ...progressFields }),
+    z.strictObject({ phase: z.literal('preparing-engine') }),
     z.strictObject({ phase: z.literal('applying'), ...progressFields }),
     z.strictObject({
       phase: z.literal('finished'),

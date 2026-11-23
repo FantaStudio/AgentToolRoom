@@ -1,20 +1,26 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { hash } from 'node:crypto';
+import { constants } from 'node:fs';
 import {
+  access,
+  chmod,
   mkdir,
   mkdtemp,
   readFile,
   realpath,
   rm,
   stat,
+  truncate,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  impeccableEngineRelease,
   ImpeccableEngineUnavailable,
   prepareImpeccableEngine,
 } from './impeccable-engine';
+import { impeccableLauncherBytes } from './impeccable-package';
 import type { SkillFile } from './skill-package';
 
 const version = '0.3.2';
@@ -112,6 +118,64 @@ it('keeps existing bytes on checksum failure and repairs a damaged cache on retr
   await expect(readFile(enginePath(), 'utf8')).resolves.toBe(publisherEngine);
 });
 
+it('replaces an oversized regular cache file without reading its contents', async () => {
+  await seedEngine('incomplete cache');
+  await truncate(enginePath(), 64 * 1024 * 1024 + 1);
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(publisherEngine));
+  await prepareImpeccableEngine(directory, repository, files);
+  await expect(readFile(enginePath(), 'utf8')).resolves.toBe(publisherEngine);
+});
+
+it('restores execute access for a verified cached engine without re-downloading it', async () => {
+  if (windows) return;
+  await seedEngine(publisherEngine);
+  await chmod(enginePath(), 0o600);
+  const fetcher = jest.spyOn(globalThis, 'fetch');
+  await prepareImpeccableEngine(directory, repository, files);
+  await expect(access(enginePath(), constants.X_OK)).resolves.toBeUndefined();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('uses the published x64 engine when Windows ARM64 lacks a native asset', () => {
+  const checksumPath = 'scripts/engine-checksums.txt';
+  const windowsFiles = [
+    ...files.filter(({ relative }) => relative !== checksumPath),
+    {
+      relative: checksumPath,
+      bytes: Buffer.from(`${version} impeccable-windows-x64.exe ${digest}\n`),
+      executable: false,
+    },
+  ];
+  const release = impeccableEngineRelease(windowsFiles, 'win32', 'arm64');
+  expect(release.url.pathname).toBe(
+    `/${repository}/releases/download/engine-v${version}/impeccable-windows-x64.exe`,
+  );
+  expect(release.binary).toBe('impeccable.exe');
+  expect(release.digest).toBe(digest);
+});
+
+it('preserves the publisher checkout format of the Windows batch launcher', () => {
+  const gitBytes = Buffer.from('call :label\n:label\r\nexit /b 0\n');
+  expect(
+    impeccableLauncherBytes(
+      repository,
+      'scripts/impeccable.cmd',
+      gitBytes,
+      'win32',
+    ).toString(),
+  ).toBe('call :label\r\n:label\r\nexit /b 0\r\n');
+  expect(
+    impeccableLauncherBytes(
+      'other/impeccable',
+      'scripts/impeccable.cmd',
+      gitBytes,
+      'win32',
+    ),
+  ).toEqual(gitBytes);
+});
+
 it('blocks redirects outside the publisher delivery hosts', async () => {
   const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response(null, {
@@ -129,17 +193,17 @@ it('blocks redirects outside the publisher delivery hosts', async () => {
 it('discards a verified response if setup was cancelled while downloading', async () => {
   const started = Promise.withResolvers<boolean>();
   const response = Promise.withResolvers<Response>();
+  const onPrepare = jest.fn();
   jest.spyOn(globalThis, 'fetch').mockImplementation(() => {
+    expect(onPrepare).toHaveBeenCalledTimes(1);
     started.resolve(true);
     return response.promise;
   });
   const cancel = new AbortController();
-  const preparing = prepareImpeccableEngine(
-    directory,
-    repository,
-    files,
-    cancel.signal,
-  );
+  const preparing = prepareImpeccableEngine(directory, repository, files, {
+    signal: cancel.signal,
+    onPrepare,
+  });
   await started.promise;
   cancel.abort();
   response.resolve(new Response(publisherEngine));

@@ -7,7 +7,8 @@ import {
   currentRevision,
   InvalidSkillPackage,
   readSkillPackage,
-  skillGitFingerprints,
+  matchesGitSkillFiles,
+  observedSkillBlobs,
 } from './skill-package';
 
 const fixtures: string[] = [];
@@ -68,20 +69,26 @@ it.each(['auth.json', 'id_ecdsa_sk', 'id_ed25519_sk', 'id_dsa'])(
   },
 );
 
-it('matches Git checkout endings for batch scripts while preserving content and mode checks', () => {
-  const relative = 'scripts/run.cmd';
-  const files = (text: string, executable = false) => [
-    { relative, bytes: Buffer.from(text), executable },
-  ];
-  const [git] = skillGitFingerprints(files('@echo off\necho public\n'));
-  expect(skillGitFingerprints(files('@echo off\r\necho public\r\n'))).toContain(
-    git,
-  );
-  expect(
-    skillGitFingerprints(files('@echo off\r\necho changed\r\n')),
-  ).not.toContain(git);
+it('matches line endings per Git blob and rejects edited contents and modes', () => {
+  const file = (relative: string, text: string, executable = false) => ({
+    relative,
+    bytes: Buffer.from(text),
+    executable,
+  });
+  const literal = file('scripts/literal.bat', '@echo off\r\necho literal\r\n');
+  const published = observedSkillBlobs([
+    literal,
+    file('scripts/run.cmd', '@echo off\necho public\n'),
+  ]);
+  const checkout = (message: string, executable = false) =>
+    observedSkillBlobs([
+      literal,
+      file('scripts/run.cmd', `@echo off\r\necho ${message}\r\n`, executable),
+    ]);
+  expect(matchesGitSkillFiles(checkout('public'), published)).toBe(true);
+  expect(matchesGitSkillFiles(checkout('changed'), published)).toBe(false);
   if (process.platform !== 'win32')
-    expect(
-      skillGitFingerprints(files('@echo off\r\necho public\r\n', true)),
-    ).not.toContain(git);
+    expect(matchesGitSkillFiles(checkout('public', true), published)).toBe(
+      false,
+    );
 });

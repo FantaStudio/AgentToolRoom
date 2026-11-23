@@ -62,6 +62,9 @@ Scheduled updates follow the [automatic update specification](skill-auto-update.
   matching cache entry is missing or damaged. If preparation fails,
   report the engine error and preserve the previous skill and journal.
   Other packages keep the portable-file installation contract.
+  For Windows packages, use the publisher's x64 release when an ARM64
+  release is absent and restore publisher-specified CRLF in the batch
+  launcher after verifying its Git blob.
 
 ## Decisions and reasons
 
