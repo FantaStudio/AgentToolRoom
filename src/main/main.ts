@@ -46,6 +46,8 @@ import {
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
 import { readLaunchAtLogin, setLaunchAtLogin } from './launch-at-login';
+import { skillCatalogueCacheFile } from './marketplace-catalogue-cache';
+import { SkillCatalogueUpdater } from './marketplace-catalogue-updater';
 import { registerMarketplaceIpc } from './marketplace-ipc';
 import { MarketplaceService } from './marketplace-service';
 import { SkillActions } from './skill-actions';
@@ -108,8 +110,9 @@ async function start() {
     callback(false);
   });
 
-  registerIpc(origin);
+  const catalogueUpdates = registerIpc(origin);
   await openWindow(entry);
+  catalogueUpdates.start();
   function activate() {
     if (!mainWindow) {
       void openWindow(entry).catch(handleStartupFailure);
@@ -124,6 +127,8 @@ async function start() {
 
 function registerIpc(origin: string) {
   const userData = app.getPath('userData');
+  const catalogueFile = skillCatalogueCacheFile(userData);
+  const catalogueUpdates = new SkillCatalogueUpdater(catalogueFile);
   const home = homedir();
   const catalogue = new CatalogueService(
     home,
@@ -154,6 +159,7 @@ function registerIpc(origin: string) {
     automation,
     home,
     notifyCatalogueChanged,
+    catalogueFile,
   );
   const skills = new SkillActions(
     catalogue,
@@ -177,9 +183,11 @@ function registerIpc(origin: string) {
   void automation.start();
   let drainingFileChanges = false;
   app.on('before-quit', (event) => {
-    const pending = [automation.stop(), marketplace.stop()].filter(
-      (operation) => operation !== null && operation !== undefined,
-    );
+    const pending = [
+      automation.stop(),
+      marketplace.stop(),
+      catalogueUpdates.stop(),
+    ].filter((operation) => operation !== null && operation !== undefined);
     if (pending.length === 0) return;
     event.preventDefault();
     if (drainingFileChanges) return;
@@ -375,6 +383,7 @@ function registerIpc(origin: string) {
       return catalogue.mutate({ type: 'remove-source', id });
     },
   );
+  return catalogueUpdates;
 }
 
 function handleStartupFailure(error: unknown) {
@@ -383,7 +392,6 @@ function handleStartupFailure(error: unknown) {
 }
 
 function launchDesktop() {
-  app.setName('Agent Toolroom');
   app.enableSandbox();
   registerAppScheme();
   app.on('window-all-closed', () => {
@@ -394,6 +402,7 @@ function launchDesktop() {
   } else app.quit();
 }
 
+app.setName('Agent Toolroom');
 if (app.commandLine.hasSwitch(toolroomMcpFlag)) {
   void startMcpMode().catch(() => {
     process.stderr.write('Agent Toolroom could not start its MCP server.\n');

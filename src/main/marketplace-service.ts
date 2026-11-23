@@ -111,7 +111,7 @@ const catalogueHomes: Partial<Record<MarketItem['source'], string>> = {
 };
 
 export class MarketplaceService {
-  private readonly discovery = new MarketplaceDiscovery();
+  private readonly discovery: MarketplaceDiscovery;
   private readonly metadata = new MarketplaceMetadata();
   private readonly translations = new MarketplaceTranslations();
   private readonly listings = new Map<
@@ -133,7 +133,10 @@ export class MarketplaceService {
     private readonly automation: SkillAutoUpdates,
     private readonly home: string,
     private readonly notify: () => void,
-  ) {}
+    catalogueFile?: string,
+  ) {
+    this.discovery = new MarketplaceDiscovery(catalogueFile);
+  }
 
   async browse(input: MarketBrowse): Promise<MarketBrowseResult> {
     const sequence = ++this.browseSequence;

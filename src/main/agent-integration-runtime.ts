@@ -12,6 +12,7 @@ import {
   agentIntegrationText,
   toolroomMcpFlag,
 } from './agent-integration-context';
+import { skillCatalogueCacheFile } from './marketplace-catalogue-cache';
 
 const cleanupAfterExit = `attempt=0
 while kill -0 "$1" 2>/dev/null
@@ -76,6 +77,7 @@ export function registerAgentIntegrationIpc(
 }
 
 export async function startMcpMode() {
+  const catalogueFile = skillCatalogueCacheFile(app.getPath('userData'));
   const profile = mkdtempSync(path.join(tmpdir(), 'agent-toolroom-mcp-'));
   app.once('quit', () => {
     reclaimProfile(profile);
@@ -85,7 +87,7 @@ export async function startMcpMode() {
   if (process.platform === 'darwin') app.setActivationPolicy('prohibited');
   const { connectToolroomMcp } = await import('./agent-mcp-server');
   await app.whenReady();
-  connectToolroomMcp(app.getVersion(), () => {
+  connectToolroomMcp(app.getVersion(), catalogueFile, () => {
     app.quit();
   });
 }

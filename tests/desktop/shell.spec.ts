@@ -13,6 +13,12 @@ import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import type { ToolroomApi } from '../../src/contracts/app-info';
+import { bundledSkillCatalogue } from '../../src/main/marketplace-catalogue';
+import {
+  readSkillCatalogueCache,
+  skillCatalogueCacheFile,
+  writeSkillCatalogueCache,
+} from '../../src/main/marketplace-catalogue-cache';
 
 async function fixture(home: string, relative: string, text: string) {
   const file = path.join(home, relative);
@@ -333,6 +339,10 @@ const test = base.extend<{
   },
   desktop: async ({ home }, use, testInfo) => {
     const profile = testInfo.outputPath('profile');
+    await writeSkillCatalogueCache(skillCatalogueCacheFile(profile), {
+      nextCheck: Date.now() + 86_400_000,
+      snapshot: null,
+    });
     const desktop = await launchDesktop(home, profile);
     const child = desktop.process();
     try {
@@ -1209,6 +1219,134 @@ test('searches and pages the bundled skill catalogue with external feeds offline
     results.getByText('Каталог ограничил число запросов.'),
   ).toBeVisible();
   expect((await readTraffic()).hosts).toContain('skillsmp.com');
+});
+
+test('automatically refreshes the installed catalogue and keeps open pages on their original snapshot', async ({
+  home,
+}, testInfo) => {
+  const seed = bundledSkillCatalogue;
+  const author = seed?.repositories[0];
+  if (!seed || !author) throw new Error('Missing catalogue fixture source');
+  const name = 'auto-refreshed-local-fixture';
+  const added = marketBlob(
+    `skills/${name}/SKILL.md`,
+    `---\nname: ${name}\ndescription: Published after installation.\n---\n`,
+  );
+  const commit = 'f'.repeat(40);
+  const repositories = seed.repositories.map((repo) => ({
+    repository: repo.repository,
+    commit: repo === author ? commit : repo.commit,
+    stars: repo.repositoryStars ?? 0,
+    tree: repo.skills.map((skill) => ({
+      path: skill.path,
+      sha: skill.blob,
+      type: 'blob',
+      mode: '100644',
+      size: 64,
+    })),
+  }));
+  const profile = testInfo.outputPath('auto-catalogue-profile');
+  const cache = skillCatalogueCacheFile(profile);
+  const application = await launchDesktop(home, profile);
+  const releaseRefresh = () =>
+    application.evaluate(() => {
+      const runtime: NodeJS.EventEmitter = process;
+      runtime.emit('release-catalogue-fixture');
+    });
+  try {
+    await application.evaluate(
+      (_, data) => {
+        const resume = Promise.withResolvers<boolean>();
+        const runtime: NodeJS.EventEmitter = process;
+        runtime.once('release-catalogue-fixture', () => {
+          resume.resolve(true);
+        });
+        const treeHash = 'e'.repeat(40);
+        globalThis.fetch = (input) => {
+          if (!(input instanceof URL))
+            return Promise.resolve(new Response(null, { status: 503 }));
+          const repo = data.repositories.find(
+            ({ repository }) =>
+              input.pathname === `/repos/${repository}` ||
+              input.pathname.startsWith(`/repos/${repository}/`),
+          );
+          if (repo && input.hostname === 'api.github.com') {
+            if (input.pathname.endsWith('/commits/HEAD'))
+              return resume.promise.then(() =>
+                Response.json({
+                  sha: repo.commit,
+                  commit: { tree: { sha: treeHash } },
+                }),
+              );
+            if (input.pathname.includes('/git/trees/')) {
+              const entries =
+                repo.repository === data.author
+                  ? [...repo.tree, data.added]
+                  : repo.tree;
+              return Promise.resolve(
+                Response.json({
+                  sha: treeHash,
+                  truncated: false,
+                  tree: entries,
+                }),
+              );
+            }
+            return Promise.resolve(
+              Response.json({ stargazers_count: repo.stars }),
+            );
+          }
+          if (
+            input.hostname === 'raw.githubusercontent.com' &&
+            input.pathname.endsWith(`/${data.added.path}`)
+          )
+            return Promise.resolve(new Response(data.added.text));
+          return Promise.resolve(new Response(null, { status: 503 }));
+        };
+      },
+      { author: author.repository, added, repositories },
+    );
+    const page = await application.firstWindow();
+    await skipGuide(page);
+    await page.getByRole('tab', { name: 'Маркетплейс' }).click();
+    await chooseMarketSource(page, 'Каталог Toolroom');
+    const results = page.getByRole('region', { name: 'Результаты поиска' });
+    const count = results.getByRole('status').first();
+    const seedTotal = repositories.reduce(
+      (total, repository) => total + repository.tree.length,
+      0,
+    );
+    await expect(count).toHaveText(
+      `Показано 30 из ${String(seedTotal)} пакетов`,
+    );
+    await expect
+      .poll(async () => (await readSkillCatalogueCache(cache))?.nextCheck ?? 0)
+      .toBeGreaterThan(Date.now());
+    await releaseRefresh();
+    await expect
+      .poll(
+        async () =>
+          (await readSkillCatalogueCache(cache))?.snapshot?.repositories[0]
+            ?.commit,
+      )
+      .toBe(commit);
+    await results.getByRole('button', { name: 'Показать ещё' }).click();
+    await expect(count).toHaveText(
+      `Показано 60 из ${String(seedTotal)} пакетов`,
+    );
+    await marketSearch(page, name);
+    await expect(
+      results.getByRole('button', {
+        name: `${name}, ${author.repository}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      results.getByText('Published after installation.', { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await releaseRefresh().catch(() => undefined);
+    await application.close();
+  }
 });
 
 test('shows source totals, published descriptions and popularity on marketplace cards', async ({

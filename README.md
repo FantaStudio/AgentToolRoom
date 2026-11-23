@@ -33,11 +33,13 @@ Use **Скопировать контекст** to share the product guide in a 
 
 ## Refresh the bundled skill catalogue
 
-The marketplace source **Каталог Toolroom** searches the snapshot shipped
-with the app. Skill-only MCP search uses the same data by default. To update
-the source snapshot, run `npm run catalogue:refresh`, review
-`catalogue/catalogue.json` and rebuild. The refresh uses the public repositories
-in `catalogue/skill-sources.json` and reuses metadata for unchanged Git blobs.
+The marketplace source **Каталог Toolroom** starts with the supplied snapshot.
+The installed app checks the public repositories in the background every day
+while it runs, and saves successful refreshes to its app profile. Skill-only
+MCP search uses the same saved data. To refresh the seed for future builds,
+maintainers run `npm run catalogue:refresh` and review
+`catalogue/catalogue.json`. Both paths use `catalogue/skill-sources.json`
+and reuse metadata for unchanged Git blobs.
 [Bundled catalogue specification](docs/tasks/bundled-skill-catalogue.md)
 
 ## Checks

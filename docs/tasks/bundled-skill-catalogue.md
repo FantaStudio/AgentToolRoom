@@ -37,13 +37,35 @@ the same snapshot for the marketplace and MCP. Keep delivery local.
   `kind: all`. `source: all` searches the usual mixed sources. `source:
 skillsmp` opts in to that public feed. Search returns original links and
   the matching snapshot count. The exported Toolroom guide explains this use.
+- **R6** The installed desktop app checks the configured public GitHub
+  collections in the background after startup. After a successful check it
+  checks again after 24 hours while Toolroom is running. On failure it retains
+  the last usable data and retries after at least one hour, honoring a longer
+  upstream delay observed before active requests settle. Persist the due time
+  across desktop restarts. Allow one
+  refresh at a time and cancel and drain it on quit.
+- **R7** Write validated catalogue metadata atomically to the ordinary local
+  application profile. Start with the built-in snapshot while there is no
+  usable local copy. A newer built-in snapshot or a changed source list can
+  replace an older cached index. Use the latest usable data on a new search.
+  Keep an existing continuation on the snapshot for its first page and keep
+  the original revision for actions on an older card.
+- **R8** Stdio MCP reads the same catalogue cache for the corresponding
+  desktop profile, including when the desktop app is closed. The desktop
+  process owns periodic checks and writes. MCP retains its separate temporary
+  Electron runtime profile and bundled fallback. Installing the app is
+  sufficient for this flow. There is no maintainer command on the user path.
 
 ## Decisions and reasons
 
 - A versioned JSON snapshot serves the renderer through the existing typed IPC
   and shares the same discovery adapter with stdio MCP. Search works with the
-  installed snapshot, without a hosted service. A maintainer refreshes the
-  source snapshot and rebuilds for this first version.
+  installed snapshot, without a hosted service. Following the user's
+  November 23, 2026 correction, the desktop refreshes into its own profile
+  independently of the build. The maintainer command refreshes the shipped
+  seed for future installers. Ordinary catalogue checks go directly to the
+  configured public GitHub collections. [Electron application data](https://www.electronjs.org/docs/latest/api/app#appgetpathname),
+  [GitHub REST limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
 - Reuse the existing GitHub tree, blob verification, YAML and installer
   logic. Keep skill instructions and package files at the publisher. The
   installation recipe pins the snapshot commit and its origin tracks the
@@ -81,6 +103,21 @@ skillsmp` opts in to that public feed. Search returns original links and
   confirmation. Verify the exact commit used for installation, the recorded
   upstream default-branch tracking, and the resulting library entry in an
   isolated profile. Package and reopen the ordinary local app.
+- **AC-05** Start the desktop app on a disposable profile with a controlled
+  GitHub source update and see the built-in index while the refresh is pending.
+  Verify changed records on a new search without restarting or rebuilding, and
+  the original version on the next page of a search already started. Restart
+  before the cached check is due and verify no background GitHub call. Simulate
+  time passing to the daily deadline and verify another background check.
+- **AC-06** Simulate a connection failure, an upstream limit, a corrupt cache
+  and a quit with requests still running. Verify fallback, retained good bytes,
+  the persisted hourly or upstream retry deadline and drained requests. Verify
+  that a request's longer retry delay survives a parallel failure. Verify a
+  newer built-in snapshot and a changed source list are adopted when present.
+- **AC-07** Query packaged MCP after the desktop has saved a newer catalogue to
+  its disposable profile. Query again with the desktop and network stopped.
+  Verify fresh names and pinned links, no cache writes and a separate
+  disposable MCP runtime profile. Verify bundled fallback on absent cache.
 
 ## Verification
 
@@ -125,3 +162,35 @@ CLI. The signed desktop archive and bundled snapshot are byte-identical to
 the independently tested candidate. The reviewer rechecked both findings and
 tested recovery after SIGKILL. On that forced stop, the CLI reported the stale
 lock location and refreshed normally after removal in the disposable fixture.
+
+### Automatic refresh verification
+
+- **AC-05 passed.** An isolated native Electron window searched the shipped
+  67 entries during a controlled refresh. It continued the first page against
+  the same 67 entries after a commit and listing were saved. New searches
+  found the refreshed index and its descriptions. Independent verification
+  checked the old card's exact commit, pre-deadline restart, the next daily
+  check and the window while its catalogue was refreshing.
+- **AC-06 passed.** Controlled fixtures checked an hourly retry, a two-hour
+  GitHub tree limit, a three-hour blob limit, a retained good cache and
+  cancellation before quit. Quality review reproduced a shorter retry after
+  concurrent failures. The fix preserves the longest observed delay even if
+  the app quits during drain. A corrupt or source-mismatched cache falls back
+  to the bundle, and a newer built-in snapshot wins over an older cache.
+  The maintainer CLI's incremental and interrupted refresh fixtures passed
+  with the shared builder.
+- **AC-07 passed.** Both native MCP protocol paths read a fixture written
+  after the desktop was closed. The final signed desktop checked live GitHub
+  after startup with fresh app data, saved 19 Anthropic, 39 OpenAI and 9 Vercel
+  entries and scheduled the next check 24 hours later. With the desktop
+  stopped and outbound connections denied, the final signed MCP read the
+  marked copy of that profile. Independent acceptance verified exact pinned
+  links, an unchanged cache and bundled fallback without any profile writes.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed 68 Jest tests and reported 0.24%
+line duplication. Full React Doctor 0.9.23 reported zero diagnostics. Local
+Sonar CLI 6.3.0 analyzed all 15 changed TypeScript files against `7925337`
+without findings, and the analyzed file hashes matched final source. The
+macOS arm64 app passed strict signature verification. All 14 files matched
+the signed archive, including the 10 renderer and preload files accepted by
+independent QA. Evidence is in `.local/catalogue-auto/`.

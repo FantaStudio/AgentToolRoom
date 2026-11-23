@@ -1,8 +1,13 @@
 import { spawn } from 'node:child_process';
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { _electron, expect, test } from '@playwright/test';
 import * as z from 'zod/mini';
+import { bundledSkillCatalogue } from '../../src/main/marketplace-catalogue';
+import {
+  skillCatalogueCacheFile,
+  writeSkillCatalogueCache,
+} from '../../src/main/marketplace-catalogue-cache';
 
 const replyId = z.object({ id: z.int() });
 const legacy = '2025-11-25';
@@ -13,6 +18,9 @@ for (const version of [legacy, current]) {
     const home = info.outputPath('home');
     const profile = info.outputPath('profile');
     await mkdir(home, { recursive: true });
+    const cache = skillCatalogueCacheFile(profile);
+    const nextCheck = Date.now() + 86_400_000;
+    await writeSkillCatalogueCache(cache, { nextCheck, snapshot: null });
     const env = { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home };
     const desktop = await _electron.launch({
       args: ['.', `--user-data-dir=${profile}`],
@@ -31,6 +39,7 @@ for (const version of [legacy, current]) {
     mcp.stderr.resume();
     const replies = new Map<number, unknown>();
     const unexpected: string[] = [];
+    let desktopClosed = false;
     createInterface({ input: mcp.stdout }).on('line', (line) => {
       try {
         const reply: unknown = JSON.parse(line);
@@ -153,6 +162,51 @@ for (const version of [legacy, current]) {
           search({ kind: 'mcp', source: 'toolroom' }),
         ).resolves.toMatchObject({ result: { isError: true } });
       }
+      const page = await desktop.firstWindow();
+      await expect(page).toHaveURL('toolroom://app/');
+      await desktop.close();
+      desktopClosed = true;
+      const seed = bundledSkillCatalogue;
+      const source = seed?.repositories[0];
+      if (!seed || !source) throw new Error('Missing catalogue fixture source');
+      const newName = 'mcp-auto-catalogue-fixture';
+      const newSkill = {
+        name: newName,
+        description: 'Saved by the desktop.',
+        path: `skills/${newName}/SKILL.md`,
+        blob: 'a'.repeat(40),
+      };
+      await writeSkillCatalogueCache(cache, {
+        nextCheck,
+        snapshot: {
+          ...seed,
+          generatedAt: new Date(
+            Date.parse(seed.generatedAt) + 1000,
+          ).toISOString(),
+          repositories: [
+            { ...source, skills: [...source.skills, newSkill] },
+            ...seed.repositories.slice(1),
+          ],
+        },
+      });
+      const saved = await readFile(cache);
+      await expect(
+        search({ query: newName, kind: 'skill' }),
+      ).resolves.toMatchObject({
+        result: {
+          structuredContent: {
+            state: 'ready',
+            total: 1,
+            packages: [
+              {
+                name: newName,
+                source: 'toolroom',
+                url: `https://github.com/${source.repository}/blob/${source.commit}/${newSkill.path}`,
+              },
+            ],
+          },
+        },
+      });
       expect(unexpected).toEqual([]);
       mcp.stdin.end();
       await expect(exited.promise).resolves.toBe(0);
@@ -163,11 +217,10 @@ for (const version of [legacy, current]) {
           ),
         )
         .toEqual([]);
-      const page = await desktop.firstWindow();
-      await expect(page).toHaveURL('toolroom://app/');
+      expect(await readFile(cache)).toEqual(saved);
     } finally {
       if (mcp.exitCode === null && mcp.signalCode === null) mcp.kill('SIGTERM');
-      await desktop.close();
+      if (!desktopClosed) await desktop.close();
     }
   });
 }

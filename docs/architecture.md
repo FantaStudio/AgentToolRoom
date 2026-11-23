@@ -72,17 +72,20 @@ An MCP client can run the packaged executable with `--toolroom-mcp`. That mode
 starts a stdio server with the official TypeScript SDK, a temporary Electron
 profile and an independent lifecycle. It exposes the generic product guide
 and public marketplace queries. The desktop window, desktop single-instance
-lock and inventory worker are outside this startup path. Marketplace search
+lock and inventory worker are outside this startup path. The MCP runtime
+opens only the public catalogue cache under the corresponding desktop profile,
+then uses its own disposable Chromium profile. Marketplace search
 uses the same public discovery adapters as the app. The weekly query ranks
 publisher-provided charts from the public skills.sh page in a bounded read.
 The client owns the process and closes it at the end of the connection.
 [Agent integration](tasks/agent-integration.md)
 
-The main process and the stdio MCP server also use the bundled skill snapshot
-through that discovery adapter. `npm run catalogue:refresh` collects and
-validates public metadata in a separate TypeScript build step. It projects
-listing facts from pinned GitHub files, reuses unchanged blob entries and
-atomically replaces the snapshot on success. The renderer receives ordinary
+The windowed process owns one background catalogue writer. It checks its due
+time after startup and persists both the latest successful catalogue and the
+next check in the app's user data. A refresh reuses unchanged Git blobs and
+atomically saves metadata from verified public files. `npm run catalogue:refresh`
+uses the same builder for the shipped seed. MCP reads the local snapshot with
+the same source validation and bundled fallback. The renderer receives ordinary
 marketplace DTOs. Install preview and skill update tracking use the existing
 GitHub resource verification and local confirmation paths.
 [Bundled skill catalogue](tasks/bundled-skill-catalogue.md)

@@ -6,8 +6,16 @@ import type {
   MarketFeed,
   MarketKind,
 } from '../contracts/marketplace';
-import { readToolroomSkills } from './marketplace-catalogue';
-import { feedRetryDeadline, uniqueListings } from './marketplace-feed';
+import { toolroomSkillListings } from './marketplace-catalogue';
+import {
+  latestSkillCatalogue,
+  readSkillCatalogueCache,
+} from './marketplace-catalogue-cache';
+import {
+  feedRetryDeadline,
+  pageListings,
+  uniqueListings,
+} from './marketplace-feed';
 import type {
   FeedPage,
   FeedReader,
@@ -41,6 +49,7 @@ type Feed = {
   cursor: string | null;
   total: number | null;
   document?: SourceDocument;
+  localListings?: MarketListing[];
 };
 type ReadPage = { feed: Feed; page: FeedPage };
 type Continuation = {
@@ -56,8 +65,7 @@ type BrowsePage = Omit<MarketBrowseResult, 'items'> & {
 };
 
 const readCopilotPlugins = readManifestPlugins('copilot');
-const readers: Record<MarketFeed, FeedReader> = {
-  toolroom: readToolroomSkills,
+const readers: Record<Exclude<MarketFeed, 'toolroom'>, FeedReader> = {
   skills: readSkillsSh,
   registry: readMcpRegistry('registry'),
   copilot: readRepositoryAgents('copilot'),
@@ -151,6 +159,8 @@ export class MarketplaceDiscovery {
     { until: number; state: Failures[number]['state'] }
   >();
 
+  constructor(private readonly catalogueFile?: string) {}
+
   browse(input: MarketBrowse): Promise<BrowsePage> {
     const { kind, category, source, query, cursor } = input;
     const scope = JSON.stringify([kind, category, source, query]);
@@ -229,10 +239,43 @@ export class MarketplaceDiscovery {
   ): Promise<ReadPage> {
     const completed = continuation?.completed.get(feed);
     if (completed) return completed;
+    const result =
+      feed.source === 'toolroom'
+        ? await this.readLocalPage(feed, request)
+        : await this.readPublicPage(feed, request, feed.source);
+    if (result.page.state === 'ready')
+      continuation?.completed.set(feed, result);
+    return result;
+  }
+
+  private async readLocalPage(
+    feed: Feed,
+    request: FeedRequest,
+  ): Promise<ReadPage> {
+    let listings = feed.localListings;
+    if (!listings) {
+      const cached = this.catalogueFile
+        ? await readSkillCatalogueCache(this.catalogueFile)
+        : null;
+      const catalogue = latestSkillCatalogue(cached?.snapshot ?? null);
+      if (!catalogue) return { feed, page: { state: 'unavailable' } };
+      listings = toolroomSkillListings(catalogue);
+    }
+    return {
+      feed: { ...feed, localListings: listings },
+      page: pageListings(listings, request),
+    };
+  }
+
+  private async readPublicPage(
+    feed: Feed,
+    request: FeedRequest,
+    source: keyof typeof readers,
+  ): Promise<ReadPage> {
     const reader =
-      feed.kind === 'plugin' && feed.source === 'copilot'
+      feed.kind === 'plugin' && source === 'copilot'
         ? readCopilotPlugins
-        : readers[feed.source];
+        : readers[source];
     let document = feed.document;
     const scopedRead: PublicRead = async (url, policy) => {
       if (document?.url === url.href) return document.result;
@@ -248,9 +291,7 @@ export class MarketplaceDiscovery {
     const page = await reader(scopedRead, request).catch((): FeedPage => ({
       state: 'unavailable',
     }));
-    const readPage = { feed: document ? { ...feed, document } : feed, page };
-    if (page.state === 'ready') continuation?.completed.set(feed, readPage);
-    return readPage;
+    return { feed: document ? { ...feed, document } : feed, page };
   }
 
   private readonly read: PublicRead = (url, cache) => {

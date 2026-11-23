@@ -158,7 +158,7 @@ async function readGitHubTree(
   );
   try {
     const response = await publicRequest(url, maxResponseBytes, signal);
-    if ('state' in response) return { state: response.state };
+    if ('state' in response) return response;
     const input: unknown = JSON.parse(response.bytes.toString('utf8'));
     const tree = treeSchema.safeParse(input);
     return tree.success && !tree.data.truncated
@@ -331,6 +331,12 @@ async function downloadAsset(
   return { relative, bytes, executable };
 }
 
+export class GitHubBlobUnavailable extends Error {
+  constructor(readonly retryAfterMs: number | undefined) {
+    super('SKILL_ASSET_UNAVAILABLE');
+  }
+}
+
 export async function readGitHubBlob(
   repository: string,
   commit: string,
@@ -343,7 +349,8 @@ export async function readGitHubBlob(
     `https://raw.githubusercontent.com/${repository}/${commit}/${encoded}`,
   );
   const response = await publicRequest(remote, size, signal);
-  if (!('bytes' in response)) throw new Error('SKILL_ASSET_UNAVAILABLE');
+  if (!('bytes' in response))
+    throw new GitHubBlobUnavailable(response.retryAfterMs);
   const { bytes } = response;
   // Bind the HTTPS response to the Git blob advertised by the pinned tree.
   if (bytes.length !== size || gitBlobHash(bytes) !== sha)

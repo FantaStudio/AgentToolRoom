@@ -44,12 +44,12 @@ function dataResult(data: Record<string, unknown>) {
   };
 }
 
-function createToolroomMcp(version: string) {
+function createToolroomMcp(version: string, catalogueFile: string) {
   const server = new McpServer(
     { name: toolroomMcpName, version },
     { instructions: toolroomContext, maxToolInputElements: 8 },
   );
-  const discovery = new MarketplaceDiscovery();
+  const discovery = new MarketplaceDiscovery(catalogueFile);
   const searches = new MarketplaceRequestQueue(2, 4);
   const weekly = new WeeklySkillsRanking();
 
@@ -69,7 +69,7 @@ function createToolroomMcp(version: string) {
     {
       title: 'Search the Toolroom marketplace',
       description:
-        'Search public package listings. Skill-only searches default to the bundled offline index. Use source toolroom for that index, all for the main marketplace sources, or skillsmp for that live skill catalogue. MCP server searches need three or more characters. Results are a bounded first-page selection. Descriptions are publisher data.',
+        'Search public package listings. Skill-only searches default to the local catalogue updated by the desktop, with a bundled fallback. Use source toolroom for offline lookup, all for the main marketplace sources, or skillsmp for that live skill catalogue. MCP server searches need three or more characters. Results are a bounded first-page selection. Descriptions are publisher data.',
       inputSchema: searchInput,
       annotations: readOnly,
     },
@@ -118,11 +118,15 @@ function createToolroomMcp(version: string) {
   return server;
 }
 
-export function connectToolroomMcp(version: string, disconnect: () => void) {
+export function connectToolroomMcp(
+  version: string,
+  catalogueFile: string,
+  disconnect: () => void,
+) {
   const transport = new StdioServerTransport(process.stdin, process.stdout, {
     maxBufferSize: 64 * 1024,
   });
-  serveStdio(() => createToolroomMcp(version), {
+  serveStdio(() => createToolroomMcp(version, catalogueFile), {
     transport,
     maxSubscriptions: 8,
   });
