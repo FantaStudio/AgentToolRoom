@@ -19,6 +19,8 @@ manage skills from their cards.
 
 ## Browse the catalogue
 
+- The window opens at the full width and height of the primary display's
+  work area, with native controls for resizing. [Window and gallery layout](tasks/catalogue.md#catalogue-layout)
 - Search by name, description or path. Filter by tool type, editor or provider
   and sort by name or file modification date. **Cmd+F** or **Ctrl+F** focuses
   search.

@@ -290,8 +290,15 @@ catalogue. Native folder selection, automatic refresh and source diagnostics
 remain connected to the Electron bridge.
 The gallery spans the available window width and adds columns as the window
 grows. Cards retain their column width when filtering leaves few results.
-Electron opens at the work-area width of the primary display, with regular
-window controls and resizing.
+On startup, the standard Electron window fills the primary display's work
+area in both dimensions. It aligns with the work-area origin so system menus
+and the Dock remain available. Native window controls and resizing remain
+available, with a minimum size of 400 × 430 px.
+
+The November 23, 2026 correction removes the previous 720 px startup height
+limit. The reported wide, short window occurred because width followed the
+display while height had a fixed cap. The Electron work area supplies a single
+rectangle for available position and size. [Electron Display](https://www.electronjs.org/docs/latest/api/structures/display)
 
 The gallery uses the official shadcn/ui Radix Nova registry components, an
 Agent Toolroom theme and the original index-tray artwork from the selected
@@ -312,6 +319,12 @@ previous layout.
 - [x] Verify tooltips, inspector focus, keyboard activation and focus return
       in Electron. Check the packaged application and run independent local
       acceptance.
+- [x] **AC-Window** Launch a new app window on a display with a taller work
+      area than 720 px. Its outer rectangle matches the primary work area,
+      with normal window controls. Resize to 400 × 430 px and verify that
+      the library remains usable. Reopen the signed app and check its startup
+      size in the ordinary desktop profile. The automated height assertion
+      allows two logical pixels for the Dock settling between samples.
 
 ### Gallery verification
 
@@ -347,6 +360,36 @@ Application source verified at `f0094bd8f6f800fe257f88a768df5d1efcc2fb19`.
   the packaged gallery had five columns and 32 px padding on either side.
   The packaged app was also launched with ordinary local discovery. Evidence
   screenshots use the isolated synthetic sources.
+
+### Window startup verification
+
+The expanded startup assertion reproduced the reported 1728 × 720 px
+window on base `a127233`. The native work area measured 1728 × 999 px.
+All 23 Electron tests passed with the correction, including narrow library
+interactions and the MCP subprocess scenarios. Independent acceptance observed
+a one-point Dock adjustment during load. The final test allows two points for
+the sampled height difference and passed three focused repeats. The rendered
+gallery is recorded under `.local/window-work-area/desktop/` with synthetic
+data. The quality review found no actionable issues.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 61 unit tests and 0.23%
+line duplication. Full React Doctor 0.9.23 reported zero diagnostics in 141
+files. `workflow.py sonar check --repo "$PWD" --base a127233 --format json`
+ran standalone Sonar CLI 6.3.0 on both changed TypeScript files with zero
+findings. Markdown is outside the Sonar analyzer's scope.
+
+The packaged macOS arm64 app passed strict code signature verification. All
+14 distribution files matched the archive. Compared with the previous
+package, only the compiled main entry changed. Independent signed launches
+matched the OS work area at 1728 × 999 and 1728 × 1001. At 400 × 430, the
+native Electron harness with the same compiled assets verified search,
+Settings and focus return. Signed-window dragging remained unverified because
+the native probe lacks Accessibility permission.
+
+The normal packaged app opened after replacing the two standard local
+copies. Its window measured 1728 × 998 at the work-area origin. The sampled
+work area was 1728 × 999. The logs, signed archive and independent report are
+under `.local/window-work-area/`.
 
 ### Previous layout
 

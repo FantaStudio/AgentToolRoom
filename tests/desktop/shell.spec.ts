@@ -1982,16 +1982,27 @@ test('shows the gallery and preserves the restricted application bridge', async 
   desktop,
   project,
 }, testInfo) => {
-  const windowInfo = await desktop.evaluate(
-    ({ app, BrowserWindow, screen }) => ({
-      version: app.getVersion(),
-      width: BrowserWindow.getAllWindows().at(0)?.getBounds().width,
-      workAreaWidth: screen.getPrimaryDisplay().workAreaSize.width,
-    }),
-  );
-  expect(windowInfo.width).toBe(windowInfo.workAreaWidth);
-
   const page = await desktop.firstWindow();
+  const windowInfo = await desktop.evaluate(
+    ({ app, BrowserWindow, screen }) => {
+      const window = BrowserWindow.getAllWindows().at(0);
+      return {
+        version: app.getVersion(),
+        bounds: window?.getBounds(),
+        workArea: screen.getPrimaryDisplay().workArea,
+        fullScreen: window?.isFullScreen(),
+        resizable: window?.isResizable(),
+      };
+    },
+  );
+  const { height, ...workAreaPositionAndWidth } = windowInfo.workArea;
+  expect(windowInfo.bounds).toMatchObject(workAreaPositionAndWidth);
+  // The Dock can change the work-area height while the window is loading.
+  expect(windowInfo.bounds?.height).toBeGreaterThanOrEqual(height - 2);
+  expect(windowInfo.bounds?.height).toBeLessThanOrEqual(height + 2);
+  expect(windowInfo.fullScreen).toBe(false);
+  expect(windowInfo.resizable).toBe(true);
+
   await skipGuide(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => {

@@ -57,11 +57,9 @@ import { getRendererLocation } from './renderer-location';
 let mainWindow: BrowserWindow | undefined;
 
 async function openWindow(entry: string) {
-  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   const window = new BrowserWindow({
     title: app.name,
-    width,
-    height: Math.min(height, 720),
+    ...screen.getPrimaryDisplay().workArea,
     minWidth: 400,
     minHeight: 430,
     backgroundColor: '#f7f6f2',
