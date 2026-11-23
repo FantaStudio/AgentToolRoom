@@ -687,3 +687,17 @@ in the ordinary desktop profile. The previous bundles were preserved.
 The final independent report is
 `.local/market-detail-independent/report-98f81c0.md`. The live screenshots,
 local check logs and launch evidence are in `.local/market-detail-evidence/`.
+
+### Popularity ordering and feedback
+
+**AC-20 passed** for product source `eba8ee0`. Native tests and independent
+acceptance checked the order at the card level for installs, downloads and
+repository stars. They verified ties, zero and missing counts, positions of
+mixed sources, pagination, and feedback for an already matching order and
+insufficient measurements. The keyboard menu and result header fit 400 px.
+
+The signed app searched for `vercel-react-best-practices` from skills.sh on
+November 23, 2026. All 30 loaded cards followed the exact install counts
+after popularity was selected. Switching to catalogue order restored the
+original list. Screenshots and exact check results are logged in the
+[agent integration verification](agent-integration.md#verification).

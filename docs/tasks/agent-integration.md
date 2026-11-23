@@ -93,4 +93,46 @@ delegated the integration and interface choices. See the existing
 
 ## Verification
 
-Pending implementation and acceptance.
+Product source `eba8ee0`, compared with `0627bf0`. Tests used macOS arm64,
+Electron 45.3.4, the pinned Node 24.22.3 and isolated application profiles.
+
+- **AC-01 passed.** Four native copy paths round-tripped a path with spaces,
+  an apostrophe, ampersand and parentheses. The 400 × 430 sheet scrolled
+  with its controls inside the integration card. Keyboard selection and
+  focus return worked. The product guide matched the MCP response and named
+  all three tools. The independently exercised renderer and preload files
+  matched the final bundle. An isolated Codex CLI configuration accepted
+  and listed the exact stdio command. Cursor, VS Code and Claude Code
+  setup formats were verified through the native UI and vendor contracts.
+- **AC-02 passed.** The signed server worked with and without a desktop
+  window. The native suite verified both legacy and current MCP sessions,
+  current-version retry on the same pipe, validation of short MCP search
+  input, protocol-only stdout, and shutdown with the desktop unaffected.
+  Repeated EOF and normal signal probes removed generated profiles after
+  exit. Under load, a forced signal fallback can bypass graceful shutdown
+  and leave the generated temporary directory. This was observed in the
+  separate forced-stop probe.
+- **AC-03 passed.** Controlled data verified exact weekly order, missing and
+  zero values, source errors and a leading chart past row 250. The live
+  result compared 182 public skills.sh charts and gave the published week
+  bucket and a listing link for each result. Direct comparison matched the
+  initial all-time page. Detail pages can publish counts from a different
+  snapshot, even when fetched in the same minute.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed with 61 unit tests and 0.23%
+line duplication. `playwright test` passed all 23 native scenarios on the
+unchanged product with the test fixture correction from `293ed6a`. Earlier
+runs recorded an unexpected character in a search input, a narrow-window
+viewport assertion, and a missing link journal before its first asynchronous
+write. The final run passed the three assertions with the journal initialized.
+React Doctor 0.9.23 had zero diagnostics. Standalone
+Sonar CLI 6.3.0 analyzed all 21 changed supported files without findings.
+`workflow.py sonar check --repo "$PWD" --base 0627bf0 --format json` was
+verified against their exact SHA-256 hashes. Markdown and JSON are outside
+the analyzer's supported languages. All 14 distribution files matched
+the signed archive. Local evidence is in `.local/agent-integration/evidence/`
+and independent acceptance is in `.local/agent-integration-independent/`.
+
+Both standard local copies now contain the verified signed archive. Agent
+Toolroom opened an active window in the usual desktop profile. The previous
+bundles were preserved. See `launch.log` in the local evidence directory.
