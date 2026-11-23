@@ -1,6 +1,7 @@
-import { detect } from 'tinyld';
+import { detectAll } from 'tinyld';
 import * as z from 'zod/mini';
 import type { MarketTranslation } from '../contracts/marketplace';
+import { MarketplaceRequestQueue } from './marketplace-request-queue';
 import { readPublicJson } from './skill-updates';
 
 const responseSchema = z.object({
@@ -11,6 +12,19 @@ const translatedTextSchema = z.object({ translatedText: z.string() });
 const maxBytes = 500;
 const original: MarketTranslation = { state: 'original' };
 const unavailable: MarketTranslation = { state: 'unavailable' };
+
+function isEnglish(description: string) {
+  const [detected] = detectAll(description);
+  if (detected?.lang === 'en') return true;
+  if (
+    (detected?.accuracy ?? 0) >= 0.2 ||
+    /\p{Script=Cyrillic}/u.test(description)
+  )
+    return false;
+  return /^(?:checks|verifies|reviews|writes|runs|helps|provides|creates|generates|converts|explains|validates)\b|\b(?:best practices|code review|test summaries|release notes)\b/iu.test(
+    description,
+  );
+}
 
 function segments(description: string) {
   const values: string[] = [];
@@ -33,24 +47,27 @@ function segments(description: string) {
 
 export class MarketplaceTranslations {
   private readonly cache = new Map<string, Promise<MarketTranslation>>();
-  private active = 0;
+  private readonly queue = new MarketplaceRequestQueue(2, 8);
   private blockedUntil = 0;
 
   read(description: string): Promise<MarketTranslation> {
     const cached = this.cache.get(description);
     if (cached) return cached;
-    if (detect(description) !== 'en') return Promise.resolve(original);
-    if (this.active >= 2 || this.blockedUntil > Date.now())
-      return Promise.resolve(unavailable);
+    if (!isEnglish(description)) return Promise.resolve(original);
+    if (this.blockedUntil > Date.now()) return Promise.resolve(unavailable);
 
-    const request = this.translate(description).then((outcome) => {
-      if (
-        outcome.state !== 'translated' &&
-        this.cache.get(description) === request
-      )
-        this.cache.delete(description);
-      return outcome;
-    });
+    const scheduled = this.queue.start(() => this.translate(description));
+    if (!scheduled) return Promise.resolve(unavailable);
+    const request = scheduled
+      .catch(() => unavailable)
+      .then((outcome) => {
+        if (
+          outcome.state !== 'translated' &&
+          this.cache.get(description) === request
+        )
+          this.cache.delete(description);
+        return outcome;
+      });
     this.cache.set(description, request);
     if (this.cache.size > 128) {
       const oldest = this.cache.keys().next().value;
@@ -60,22 +77,18 @@ export class MarketplaceTranslations {
   }
 
   private async translate(description: string): Promise<MarketTranslation> {
-    this.active += 1;
-    try {
-      const signal = AbortSignal.timeout(10_000);
-      const parts: string[] = [];
-      for (const part of segments(description)) {
-        const translation = await this.translateSegment(part, signal);
-        if (!translation) return unavailable;
-        parts.push(translation);
-      }
-      const text = parts.join(' ');
-      return text.length <= 4096 && /\p{Script=Cyrillic}/u.test(text)
-        ? { state: 'translated', text }
-        : unavailable;
-    } finally {
-      this.active -= 1;
+    const signal = AbortSignal.timeout(10_000);
+    const parts: string[] = [];
+    for (const part of segments(description)) {
+      if (signal.aborted || this.blockedUntil > Date.now()) return unavailable;
+      const translation = await this.translateSegment(part, signal);
+      if (!translation) return unavailable;
+      parts.push(translation);
     }
+    const text = parts.join(' ');
+    return text.length <= 4096 && /\p{Script=Cyrillic}/u.test(text)
+      ? { state: 'translated', text, original: description }
+      : unavailable;
   }
 
   private async translateSegment(part: string, signal: AbortSignal) {

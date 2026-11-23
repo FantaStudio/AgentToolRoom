@@ -1538,6 +1538,13 @@ test('shows catalogue insights, source help and switchable public translations',
               },
             });
           }
+          if (requested === 'Verifies feature acceptance.')
+            return Response.json({
+              responseStatus: 200,
+              responseData: {
+                translatedText: 'Проверяет готовность задачи к приёмке.',
+              },
+            });
           return Response.json({
             responseStatus: requested === failed ? 429 : 400,
           });
@@ -1566,10 +1573,8 @@ test('shows catalogue insights, source help and switchable public translations',
   const page = await desktop.firstWindow();
   await skipGuide(page);
   await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
-  await page
-    .getByRole('tablist', { name: 'Тип пакета' })
-    .getByRole('tab', { name: 'Скиллы' })
-    .click();
+  const types = page.getByRole('tablist', { name: 'Тип пакета' });
+  await types.getByRole('tab', { name: 'Скиллы' }).click();
   await chooseMarketSource(page, 'skills.sh');
   await marketSearch(page, 'detail-proof');
   const panel = page.getByRole('complementary', { name: 'Сведения о пакете' });
@@ -1660,6 +1665,23 @@ test('shows catalogue insights, source help and switchable public translations',
   await page.screenshot({
     path: testInfo.outputPath('package-insights-narrow.png'),
   });
+
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await types.getByRole('tab', { name: 'Агенты' }).click();
+  await marketSearch(page, 'qa');
+  await page.getByRole('button', { name: 'Установить qa-companion' }).click();
+  await expect(description.getByText('Описание файла')).toBeVisible();
+  await expect(
+    description.getByText('Проверяет готовность задачи к приёмке.'),
+  ).toBeVisible();
+  await language.press('Space');
+  await expect(
+    description.getByText('Verifies feature acceptance.'),
+  ).toBeVisible();
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await types.getByRole('tab', { name: 'Скиллы' }).click();
+  await chooseMarketSource(page, 'skills.sh');
+  await marketSearch(page, 'detail-proof');
 
   await page
     .getByRole('button', {

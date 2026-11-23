@@ -131,6 +131,7 @@ export const marketTranslationSchema = z.discriminatedUnion('state', [
   z.strictObject({
     state: z.literal('translated'),
     text: z.string().check(z.minLength(1), z.maxLength(4096)),
+    original: descriptionSchema,
   }),
   z.strictObject({ state: z.literal('original') }),
   z.strictObject({ state: z.literal('unavailable') }),

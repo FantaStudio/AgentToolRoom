@@ -168,7 +168,8 @@ export class MarketplaceService {
   }
 
   async translateDescription(id: string): Promise<MarketTranslation> {
-    const description = await this.describe(id);
+    const description =
+      (await this.describe(id)) ?? this.packages.get(id)?.view.description;
     return description
       ? this.translations.read(description)
       : { state: 'original' };

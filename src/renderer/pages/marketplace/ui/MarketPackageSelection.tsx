@@ -181,7 +181,7 @@ function PackageInfo({
         <MarketPackageDescription
           item={listing}
           active={active}
-          fallback={view.name === listing.name ? view.description : null}
+          verified={resolved}
         />
       ) : (
         view.description && <p>{view.description}</p>

@@ -11,6 +11,7 @@ import {
 import { frontMatter } from '../local-files/yaml-metadata';
 import { feedRetryDeadline, marketText } from './marketplace-feed';
 import type { MarketListing } from './marketplace-feed';
+import { MarketplaceRequestQueue } from './marketplace-request-queue';
 import { readPublicText } from './skill-updates';
 
 type Target =
@@ -111,16 +112,19 @@ const readers = {
 export class MarketplaceMetadata {
   private readonly cache = new Map<string, Entry>();
   private readonly backoff = new Map<string, number>();
-  private readonly waiting: (() => void)[] = [];
-  private active = 0;
+  private readonly queue = new MarketplaceRequestQueue(
+    maxConcurrent,
+    maxQueued,
+  );
 
   read(target: Target): Promise<PublicMetadata | null> {
     const previous = this.cache.get(target.url);
     if (previous && previous.expires > Date.now()) return previous.result;
-    if (this.waiting.length >= maxQueued) return Promise.resolve(null);
+    const scheduled = this.queue.start(() => this.load(target));
+    if (!scheduled) return Promise.resolve(null);
 
     const entry: Entry = {
-      result: this.load(target)
+      result: scheduled
         .catch(() => null)
         .then((details) => {
           entry.expires = Date.now() + (details ? 30 * 60_000 : 60_000);
@@ -138,31 +142,19 @@ export class MarketplaceMetadata {
   }
 
   private async load({ url: address, format }: Target) {
-    if (this.active >= maxConcurrent)
-      await new Promise<void>((resolve) => {
-        this.waiting.push(resolve);
-      });
-    else this.active += 1;
+    const url = new URL(address);
+    if ((this.backoff.get(url.origin) ?? 0) > Date.now()) return null;
+    const response = await readPublicText(
+      url,
+      format === 'skill-page' ? 1024 * 1024 : 256 * 1024,
+    );
+    if ('value' in response) return readers[format](response.value, url);
 
-    try {
-      const url = new URL(address);
-      if ((this.backoff.get(url.origin) ?? 0) > Date.now()) return null;
-      const response = await readPublicText(
-        url,
-        format === 'skill-page' ? 1024 * 1024 : 256 * 1024,
-      );
-      if ('value' in response) return readers[format](response.value, url);
-
-      const until = feedRetryDeadline(
-        response,
-        this.backoff.get(url.origin) ?? 0,
-      );
-      if (until) this.backoff.set(url.origin, until);
-      return null;
-    } finally {
-      const next = this.waiting.shift();
-      if (next) next();
-      else this.active -= 1;
-    }
+    const until = feedRetryDeadline(
+      response,
+      this.backoff.get(url.origin) ?? 0,
+    );
+    if (until) this.backoff.set(url.origin, until);
+    return null;
   }
 }

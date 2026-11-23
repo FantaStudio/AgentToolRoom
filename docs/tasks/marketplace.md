@@ -141,8 +141,11 @@ the same application. Support discovery by topic as well as type and name.
   catalogue descriptions in the inspector. Keep the original visible while
   waiting, after translation failure and when the user switches off the
   translation. Keep the original description and translations distinct and
-  keep late results scoped to the opened listing. Use an anonymous free
-  service for the English-to-Russian translation of the public description.
+  keep late results scoped to the opened listing. When the catalogue has no
+  description, show and translate the selected verified package's published
+  description when available. Queue requests during normal rapid selection
+  within a bounded limit. Use an anonymous free service for English-to-Russian
+  translation.
 
 ## Decisions and reasons
 
@@ -296,8 +299,9 @@ the same application. Support discovery by topic as well as type and name.
   gives the whole surface a click target with native keyboard support while
   leaving footer buttons independently reachable. Show public catalogue
   metadata in the inspector while the existing resolver checks the GitHub
-  repository. Replace it with the selected package's verified details after
-  resolution and any required file choice.
+  repository. Add the chosen package's verified version and setup details
+  after resolution and any required file choice. Keep the public description,
+  category and counts attached to the listing they describe.
 - Keep popularity tied to the published listing and show the complete
   figures using the existing measure labels. Read the weekly series from
   the labeled chart on the matching [skills.sh listing](https://www.skills.sh/vercel-labs/agent-skills/vercel-react-best-practices)
@@ -307,8 +311,10 @@ the same application. Support discovery by topic as well as type and name.
 - Use [MyMemory's anonymous API](https://mymemory.translated.net/doc/usagelimits.php)
   for English-to-Russian descriptions. Identify English locally and cache
   translated public descriptions within the app session. The main process
-  takes descriptions only from already known public listings. The renderer
-  passes a listing ID, and the service receives only its published words.
+  takes descriptions from already known public listings and verified packages.
+  The renderer passes a known ID, and the service receives only the published
+  description. Cover short English technical summaries with a conservative
+  vocabulary fallback when the local language result is uncertain.
   Retain the current Russian interface and localize the catalogue description
   on demand in the inspector.
 
@@ -432,7 +438,10 @@ give the gallery and package list the available width.
   output while keeping the source available. Toggle to the exact original
   and back without a second request. Open a Russian description and simulate
   failed translation, rapid selection changes and a late response. Confirm
-  local library descriptions and unsupported languages keep their text.
+  a third English request completes after a slot frees. Verify a published
+  agent with a display name different from its listing slug can still show
+  and translate its verified description. Confirm local library descriptions
+  and unsupported languages keep their text.
 
 ## Verification
 
