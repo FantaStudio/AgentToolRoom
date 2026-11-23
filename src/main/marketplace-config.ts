@@ -17,6 +17,7 @@ export class MarketplaceConflict extends Error {}
 export class MarketplaceUnsupported extends Error {}
 export class MarketplaceStale extends Error {}
 export class MarketplaceUnavailable extends Error {}
+export class MarketplaceRateLimited extends Error {}
 export class MarketplaceCopilotCliFormat extends Error {}
 export class MarketplaceRecovery extends Error {
   constructor(

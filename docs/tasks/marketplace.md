@@ -93,8 +93,8 @@ the same application. Support discovery by topic as well as type and name.
   its continuation is unavailable.
 - **R15** Reuse the verified GitHub installer for public skills and supported
   standalone agents. Use provider setup or package pages for host-managed
-  Claude, Codex, Copilot, Cursor and Gemini plugins and ClawHub skills.
-  Retain the HTTPS MCP configuration preview rules for both registries.
+  Claude, Codex, Copilot, Cursor and Gemini plugins. Retain the HTTPS MCP
+  configuration preview rules for both registries.
 - **R16** Open **Добавить по ссылке** in a centered modal that contains URL
   input, package choice, destination, preview and install result. Keep the
   catalogue at its current layout and position. Focus the URL input on open.
@@ -122,6 +122,27 @@ the same application. Support discovery by topic as well as type and name.
   filters and pagination when sorting. Keep source positions in the mixed
   gallery. When popularity is selected, report the metric, whether the
   source order already matches, or that the sample has too few measures.
+- **R19a** When **Источник → ClawHub** is selected, let users choose the
+  publisher's default order, **По скачиваниям** or **По звёздам ClawHub**.
+  Sort the browse index at the source, highest first, and retain that order
+  through pagination. Text search ranks only the results returned by the
+  relevance API and identifies that scope in the interface. Add optional
+  minimum downloads and minimum stars with an apply and reset action. Apply
+  both thresholds to every page, including loaded results of text search,
+  before displaying cards. A missing metric fails its configured minimum;
+  zero is a valid reported value. Preserve the order and selected criteria
+  when paging and bind continuations to the complete active criteria.
+- **R15a** Public native ClawHub skill cards with a downloadable version
+  offer **Установить**. Resolve the author-qualified package and its published
+  version, including search results that omit the version. Reuse provider and
+  destination selection, preview, explicit confirmation and the existing
+  portable skill installation workflow. Preview shows the exact local paths
+  and resources. Check the archive against the same version's manifest and
+  reject invalid, blocked, oversized and conflicting packages. Keep the
+  author-qualified ClawHub page available in details and in the library's
+  installation evidence. GitHub handoffs without a hosted version are
+  handled through the public ClawHub page. ClawHub versions use their own
+  installation evidence and are outside GitHub update checks.
 - **R20** Open the selected package's details from its marketplace card.
   Clicking the title or card surface opens the existing inspector, including
   on narrow windows. The title is a keyboard-operable button. Footer
@@ -269,8 +290,15 @@ the same application. Support discovery by topic as well as type and name.
 - [SkillsMP](https://skillsmp.com/developers) uses anonymous keyword search.
   A supported GitHub skill location resolves through the existing verified
   installer. [ClawHub](https://github.com/openclaw/clawhub/blob/main/docs/http-api.md)
-  uses the documented filtered skill index and shows the original package
-  page for host installation. The [GitHub MCP Registry](https://github.com/mcp)
+  uses public version metadata and the owner-qualified exact-version
+  download. Read the ZIP in main without extracting it to disk. Only named
+  regular portable files matching the manifest by path, size and SHA-256
+  enter the existing writer. Ignore the registry-generated `_meta.json`
+  envelope after checking its identity. Use the existing file-count and
+  byte limits, drop executable modes and retain the previewed bytes for the
+  short-lived confirmation. ClawHub decides download availability. Toolroom
+  can display the source page when the registry supplies no hosted version.
+  The [GitHub MCP Registry](https://github.com/mcp)
   uses the registry's public versioned API. Catalogue queries only send
   the active search text and public pagination/filter parameters. Package
   code runs in the external host.
@@ -401,7 +429,7 @@ give the gallery and package list the available width.
   repeated searches and backoff with synthetic public responses.
 - **AC-12** covers R15. Preview a SkillsMP GitHub result and an Anthropic skill
   at a pinned revision and a VoltAgent definition for Claude Code. Check
-  that ClawHub and host-managed plugin actions open the expected public pages.
+  that host-managed plugin actions open the expected public pages.
   Verify compatible and setup-only results from GitHub MCP Registry.
 - **AC-13** covers R16. Open link import at wide and minimum window sizes.
   Verify unchanged gallery bounds, initial URL focus, readable dialog and
@@ -461,6 +489,23 @@ give the gallery and package list the available width.
   actual card order, feedback and the original order after switching back.
   Mix sources that use installs, downloads and stars and confirm each source
   retains its gallery positions. Verify keyboard operation and narrow layout.
+- **AC-21** covers R15a. Find a ClawHub entry with a version and a text
+  result without a version. Use two authors with the same slug. Open
+  **Установить**, choose a provider and preview the exact version's files.
+  Cancel and check that no files were written. Reopen, confirm and verify
+  exact bytes, the ClawHub source in the library and no second download on
+  confirmation. Try an unavailable archive, a wrong-author response, a
+  mismatched file hash, unsafe paths and an existing skill. Verify a
+  visible failure and intact existing files. Open the public page from
+  the inspector, including for a listing with no hosted version.
+- **AC-22** covers R19a. Open ClawHub and choose each sort with differentiated
+  counts. Verify order across two pages, then apply both minima, try zero
+  and missing values, follow a sparse continuation and reset. Switch to
+  text search and verify that only the returned results are ranked and that
+  the scope is visible. Reject a continuation from different criteria.
+  At 400 px and desktop width, verify the controls are reachable, the
+  thresholds are readable, Escape and outside click cancel draft changes,
+  and the mixed-source sort still works when changing source.
 
 ## Verification
 

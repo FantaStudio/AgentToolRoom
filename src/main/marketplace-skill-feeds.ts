@@ -10,7 +10,6 @@ import {
   marketIdentity,
   marketMeasures,
   marketText,
-  nextFeedCursor,
   pageListings,
   uniqueListings,
 } from './marketplace-feed';
@@ -46,30 +45,6 @@ const skillsMpRow = z.object({
   githubUrl: skillWebSourceSchema,
   stars: z.optional(z.unknown()),
 });
-const clawSearch = z.object({ results: rows });
-const clawIndex = z.object({ items: rows, nextCursor: z.nullable(z.string()) });
-const clawSegment = z
-  .string()
-  .check(z.regex(/^[A-Za-z\d][A-Za-z\d_.-]{0,127}$/u));
-const clawRow = z.object({
-  ownerHandle: clawSegment,
-  slug: clawSegment,
-  displayName: z.string(),
-  summary: z.optional(z.nullable(z.string())),
-  description: z.optional(z.nullable(z.string())),
-  version: z.optional(z.nullable(z.string())),
-  latestVersion: z.optional(z.nullable(z.object({ version: z.string() }))),
-  stats: z.optional(z.unknown()),
-  native: z.optional(z.unknown()),
-  downloads: z.optional(z.unknown()),
-});
-const clawStats = z.object({
-  downloads: z.optional(z.unknown()),
-  installs: z.optional(z.unknown()),
-  stars: z.optional(z.unknown()),
-});
-const clawNative = z.object({ skill: z.object({ stats: clawStats }) });
-
 function skillsShPage(source: string, id: string) {
   if (!id.toLowerCase().startsWith(`${source.toLowerCase()}/`)) return null;
   const slug = id.slice(source.length + 1);
@@ -181,78 +156,4 @@ export const readSkillsMp: FeedReader = async (read, request) => {
     count >= skills.length &&
     (request.cursor || next || count === skills.length);
   return feedPage(listings, request, next, matchingTotal ? count : null);
-};
-
-function clawListing(row: unknown): MarketListing | null {
-  const parsed = clawRow.safeParse(row);
-  if (!parsed.success) return null;
-  const {
-    ownerHandle,
-    slug,
-    displayName,
-    summary,
-    description,
-    version,
-    latestVersion,
-    stats,
-    native,
-    downloads,
-  } = parsed.data;
-  const name = marketText(displayName, 256) ?? slug;
-  const overview = marketText(summary ?? description ?? '', 2048);
-  const measures =
-    clawStats.safeParse(stats).data ??
-    clawNative.safeParse(native).data?.skill.stats;
-  return {
-    item: {
-      id: marketIdentity(['clawhub', ownerHandle, slug]),
-      kind: 'skill',
-      category: marketCategory(`${name} ${slug}`, overview),
-      name,
-      description: overview,
-      measures: marketMeasures({
-        installs: measures?.installs,
-        downloads: measures?.downloads ?? downloads,
-        stars: measures?.stars,
-      }),
-      source: 'clawhub',
-      origin: ownerHandle,
-      url: `https://clawhub.ai/${ownerHandle}/skills/${slug}`,
-      version: marketText(version ?? latestVersion?.version, 256),
-      setup: 'editor',
-    },
-    asset: { kind: 'host' },
-  };
-}
-
-export const readClawHub: FeedReader = async (read, request) => {
-  const { query, cursor, limit } = request;
-  if (query.length === 1) return feedPage([], request);
-  const url = new URL(
-    query
-      ? 'https://clawhub.ai/api/v1/search'
-      : 'https://clawhub.ai/api/v1/skills',
-  );
-  url.searchParams.set('limit', String(Math.min(limit, 20)));
-  url.searchParams.set('nonSuspiciousOnly', 'true');
-  if (query) url.searchParams.set('q', query);
-  else url.searchParams.set('sort', 'recommended');
-  if (cursor) url.searchParams.set('cursor', cursor);
-  const response = await read(url, 'search');
-  if ('state' in response) return response;
-  const parsed = query
-    ? clawSearch.safeParse(response.value).data
-    : clawIndex.safeParse(response.value).data;
-  if (!parsed) return { state: 'unavailable' };
-  const rows = 'results' in parsed ? parsed.results : parsed.items;
-  const next =
-    'nextCursor' in parsed ? nextFeedCursor(parsed.nextCursor, request) : null;
-  return feedPage(
-    rows
-      .slice(0, 120)
-      .map(clawListing)
-      .filter((row) => row !== null),
-    request,
-    next,
-  );
 };

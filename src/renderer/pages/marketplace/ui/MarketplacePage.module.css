@@ -46,11 +46,60 @@
   min-block-size: 57px;
 }
 
+.resultHeader:has(.resultControls) {
+  flex-wrap: wrap;
+}
+
+.resultControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-inline-start: auto;
+}
+
+.minimumTrigger {
+  block-size: 35px;
+  padding-inline: 10px;
+  background: var(--card);
+  font-weight: 590;
+}
+
+.minimumTrigger svg:last-child {
+  color: var(--muted-foreground);
+}
+
+.minimumPanel {
+  inline-size: min(246px, calc(100vw - 20px));
+  max-block-size: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.minimumPanel form,
+.minimumPanel label {
+  display: grid;
+  gap: 6px;
+}
+
+.minimumPanel form {
+  gap: 10px;
+}
+
+.minimumPanel label {
+  font-size: 12px;
+  font-weight: 620;
+}
+
 .sortFeedback {
   display: block;
   color: var(--muted-foreground);
   font-size: 11px;
   line-height: 1.25;
+}
+
+.sortFeedback span {
+  display: block;
 }
 
 .resultHeader button {

@@ -4,6 +4,8 @@ import type { MarketDestination } from '../contracts/marketplace';
 import { mapLimited } from '../local-files/concurrency';
 import { errorCode } from '../local-files/metadata';
 import { skillTargets } from '../local-files/skill-targets';
+import { frontMatter } from '../local-files/yaml-metadata';
+import { downloadClawHubSkill } from './marketplace-clawhub-package';
 import {
   fileIsCurrent,
   MarketplaceConflict,
@@ -41,12 +43,33 @@ import {
 
 const sharedCollection = '.agents/skills';
 type SkillRecipe = Extract<MarketRecipe, { kind: 'skill' }>;
+type SkillInstallationRecipe =
+  SkillRecipe | Extract<MarketRecipe, { kind: 'clawhub-skill' }>;
 type Lock = ReturnType<typeof installerLockSchema.parse>;
+
+type SkillLockSource = {
+  sourceType: 'github' | 'clawhub';
+  source: string;
+  sourceUrl: string;
+  skillPath: string;
+  ref: string | null;
+  hashField: 'skillFolderHash' | 'commit' | 'contentHash';
+  hash: string;
+};
+
+type SkillMaterial = {
+  fields: Record<string, unknown> | undefined;
+  source: SkillLockSource;
+  resources: string[];
+  readBundle: () => Promise<SkillFile[]>;
+};
 
 export type PreparedSkill = {
   name: string;
-  description: string | null;
-  recipe: SkillRecipe;
+  description: string;
+  source: SkillLockSource;
+  resources: string[];
+  readBundle: SkillMaterial['readBundle'];
   root: string;
   canonical: string;
   nativeCollection: string | null;
@@ -88,20 +111,18 @@ async function sharedSkillRevision(
   canonical: string,
   lock: Lock,
   name: string,
-  recipe: SkillRecipe,
+  expected: SkillLockSource,
 ) {
   const directoryExists = await exists(path.dirname(canonical));
   if (!directoryExists && !Object.hasOwn(lock.skills, name)) return null;
   const row = installerRowSchema.safeParse(lock.skills[name]);
   if (!directoryExists || !row.success) throw new MarketplaceConflict();
-  const recorded =
-    lock.version === 3 ? row.data.skillFolderHash : row.data.commit;
-  const expected = lock.version === 3 ? recipe.folderHash : recipe.commit;
   if (
-    row.data.source.toLowerCase() !== recipe.repository.toLowerCase() ||
-    row.data.skillPath !== recipe.file ||
-    (row.data.ref ?? null) !== recipe.ref ||
-    recorded !== expected
+    row.data.sourceType !== expected.sourceType ||
+    row.data.source.toLowerCase() !== expected.source.toLowerCase() ||
+    row.data.skillPath !== expected.skillPath ||
+    (row.data.ref ?? null) !== expected.ref ||
+    row.data[expected.hashField] !== expected.hash
   )
     throw new MarketplaceConflict();
   const revision = await currentRevision(canonical).catch(() => null);
@@ -114,15 +135,59 @@ async function ensureCollection(root: string, relative: string) {
     throw new MarketplaceConflict();
 }
 
+async function skillMaterial(
+  recipe: SkillInstallationRecipe,
+  personal: boolean,
+): Promise<SkillMaterial> {
+  if (recipe.kind === 'skill') {
+    return {
+      fields: await readMarketSkillDefinition(recipe),
+      source: {
+        sourceType: 'github',
+        source: recipe.repository,
+        sourceUrl: `https://github.com/${recipe.repository}`,
+        skillPath: recipe.file,
+        ref: recipe.ref,
+        hashField: personal ? 'skillFolderHash' : 'commit',
+        hash: personal ? recipe.folderHash : recipe.commit,
+      },
+      resources: recipe.resources,
+      readBundle: () => packageFiles(recipe),
+    };
+  }
+  const bundle = await downloadClawHubSkill(recipe);
+  const definition = bundle.find(({ relative }) => relative === 'SKILL.md');
+  return {
+    fields: definition && frontMatter(definition.bytes.toString('utf8')),
+    source: {
+      sourceType: 'clawhub',
+      source: `${recipe.owner}/${recipe.slug}`,
+      sourceUrl: `https://clawhub.ai/${recipe.owner}/skills/${recipe.slug}`,
+      skillPath: 'SKILL.md',
+      ref: recipe.version,
+      hashField: 'contentHash',
+      hash: skillPackageFingerprint(bundle),
+    },
+    resources: bundle
+      .map(({ relative }) => relative)
+      .filter((relative) => relative !== 'SKILL.md'),
+    readBundle: () => Promise.resolve(bundle),
+  };
+}
+
 export async function prepareSkill(
   root: string,
   destination: MarketDestination,
-  recipe: SkillRecipe,
+  recipe: SkillInstallationRecipe,
 ): Promise<PreparedSkill> {
-  const definition = skillDefinition(await readMarketSkillDefinition(recipe));
+  const personal = destination.project === null;
+  const { fields, source, resources, readBundle } = await skillMaterial(
+    recipe,
+    personal,
+  );
+  const definition = skillDefinition(fields);
   if (!definition) throw new MarketplaceUnsupported();
   const { name, description } = definition;
-  const personal = destination.project === null;
   const target =
     skillTargets[destination.provider][personal ? 'home' : 'project'];
   const nativeCollection = target === sharedCollection ? null : target;
@@ -132,7 +197,7 @@ export async function prepareSkill(
     canonical,
     lock,
     name,
-    recipe,
+    source,
   );
   if (sharedRevision && !nativeCollection) throw new MarketplaceConflict();
   const paths: string[] = [];
@@ -149,7 +214,9 @@ export async function prepareSkill(
   return {
     name,
     description,
-    recipe,
+    source,
+    resources,
+    readBundle,
     root,
     canonical,
     nativeCollection,
@@ -173,20 +240,18 @@ async function packageFiles(recipe: SkillRecipe) {
 }
 
 function installedLock(prepared: PreparedSkill, bundle: SkillFile[]) {
-  const { recipe, name, lock } = prepared;
+  const { source, name, lock } = prepared;
+  const { hashField, hash, ...origin } = source;
   const time = new Date().toISOString();
   const row = {
-    source: recipe.repository,
-    sourceType: 'github',
-    sourceUrl: `https://github.com/${recipe.repository}`,
-    skillPath: recipe.file,
+    ...origin,
     skillName: name,
-    ref: recipe.ref,
     installedAt: time,
     updatedAt: time,
-    ...(lock.version === 3
-      ? { skillFolderHash: recipe.folderHash }
-      : { commit: recipe.commit, computedHash: installedContentHash(bundle) }),
+    [hashField]: hash,
+    ...(hashField === 'commit'
+      ? { computedHash: installedContentHash(bundle) }
+      : {}),
   };
   return Buffer.from(
     serializeLock({ ...lock, skills: { ...lock.skills, [name]: row } }),
@@ -281,7 +346,7 @@ export async function installPreparedSkill(
 ) {
   const {
     root,
-    recipe,
+    readBundle,
     name,
     canonical,
     sharedRevision,
@@ -289,7 +354,7 @@ export async function installPreparedSkill(
     lockFile,
     before,
   } = prepared;
-  const bundle = await packageFiles(recipe);
+  const bundle = await readBundle();
   if (!hasSkillName(bundle, name)) throw new MarketplaceUnsupported();
   if (!(await fileIsCurrent(path.join(root, lockFile), before.revision)))
     throw new MarketplaceStale();

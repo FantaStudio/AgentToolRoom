@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type {
+  ClawHubBrowse,
   MarketBrowse,
   MarketBrowseResult,
   MarketItem,
@@ -29,6 +30,11 @@ import {
   marketCount,
   marketSourceLabels,
 } from '../model/marketplaceView';
+import {
+  ClawHubResultsControls,
+  ClawHubRankFeedback,
+  defaultClawHubBrowse,
+} from './ClawHubResultsControls';
 import { MarketCategoryLabel } from './MarketCategoryLabel';
 import { MarketDescription, unavailableDescription } from './MarketDescription';
 import { MarketMeasures } from './MarketMeasures';
@@ -117,7 +123,7 @@ function queryHint({ kind, query, source }: MarketBrowse) {
 
 function resultFeedback(
   result: MarketBrowseResult | null,
-  category: MarketBrowse['category'],
+  request: MarketBrowse,
   hint: string | null,
 ) {
   if (!result) return null;
@@ -126,10 +132,12 @@ function resultFeedback(
   if (result.state === 'unavailable')
     return { error: true, message: 'Каталог временно недоступен.' };
   if (result.items.length) return null;
-  const empty =
-    result.cursor && category !== 'all'
-      ? 'В загруженных страницах нет пакетов этой категории.'
-      : 'По этим условиям ничего не найдено.';
+  let empty = 'По этим условиям ничего не найдено.';
+  if (result.cursor)
+    empty =
+      request.source === 'clawhub' || request.category === 'all'
+        ? 'В просмотренных страницах пока нет совпадений.'
+        : 'В загруженных страницах нет пакетов этой категории.';
   return { error: false, message: hint ?? empty };
 }
 
@@ -173,6 +181,7 @@ type Props = Readonly<{
   request: MarketBrowse;
   order: MarketOrder;
   onOrder: (order: MarketOrder) => void;
+  onClawHub: (filters: ClawHubBrowse) => void;
   loadingPage: boolean;
   moreError: MarketBrowseResult['failures'] | null;
   disabled: boolean;
@@ -190,8 +199,12 @@ function MarketResultSummary({
   hideCount,
   order,
   onOrder,
+  onClawHub,
   onRetry,
-}: Pick<Props, 'result' | 'request' | 'order' | 'onOrder' | 'onRetry'> &
+}: Pick<
+  Props,
+  'result' | 'request' | 'order' | 'onOrder' | 'onClawHub' | 'onRetry'
+> &
   Readonly<{
     canSort: boolean;
     hideCount: boolean;
@@ -199,6 +212,10 @@ function MarketResultSummary({
   }>) {
   const preview = request.kind === 'all' && request.source === 'all';
   const count = result && !hideCount ? marketCount(result, preview) : null;
+  const clawHub =
+    request.source === 'clawhub'
+      ? (request.clawHub ?? defaultClawHubBrowse)
+      : null;
 
   return (
     <>
@@ -207,11 +224,17 @@ function MarketResultSummary({
           <CatalogueCount>
             {result ? count : 'Загружаем каталог…'}
           </CatalogueCount>
-          {canSort && (
+          {sortFeedback && (
             <output className={styles.sortFeedback}>{sortFeedback}</output>
           )}
+          {clawHub && (
+            <ClawHubRankFeedback filters={clawHub} query={request.query} />
+          )}
         </div>
-        {canSort && (
+        {clawHub && (
+          <ClawHubResultsControls filters={clawHub} onChange={onClawHub} />
+        )}
+        {canSort && !clawHub && (
           <CatalogueFilterMenu
             name="Сортировка загруженных"
             selected={order}
@@ -241,6 +264,7 @@ export function MarketResults({
   request,
   order,
   onOrder,
+  onClawHub,
   loadingPage,
   moreError,
   disabled,
@@ -250,11 +274,14 @@ export function MarketResults({
   onSelect,
 }: Props) {
   const hint = queryHint(request);
-  const feedback = resultFeedback(result, request.category, hint);
+  const feedback = resultFeedback(result, request, hint);
   const items = result?.items ?? [];
   const canSort = supportsPopularity(request);
   const popularity =
-    canSort && order === 'popular' && items.length
+    canSort &&
+    request.source !== 'clawhub' &&
+    order === 'popular' &&
+    items.length
       ? popularListings(items)
       : null;
   const displayed = popularity?.items ?? items;
@@ -269,6 +296,7 @@ export function MarketResults({
         hideCount={Boolean(feedback?.error || hint)}
         order={order}
         onOrder={onOrder}
+        onClawHub={onClawHub}
         onRetry={onRetry}
       />
       <CatalogueGallery

@@ -6,6 +6,7 @@ import type {
   MarketFeed,
   MarketKind,
 } from '../contracts/marketplace';
+import { readClawHub } from './marketplace-clawhub-feed';
 import { toolroomSkillListings } from './marketplace-catalogue';
 import {
   latestSkillCatalogue,
@@ -30,11 +31,7 @@ import {
   readManifestPlugins,
   readRepositoryAgents,
 } from './marketplace-repository-feeds';
-import {
-  readClawHub,
-  readSkillsMp,
-  readSkillsSh,
-} from './marketplace-skill-feeds';
+import { readSkillsMp, readSkillsSh } from './marketplace-skill-feeds';
 import { readPublicJson } from './skill-updates';
 import type { PublicJsonResult } from './skill-updates';
 
@@ -162,8 +159,16 @@ export class MarketplaceDiscovery {
   constructor(private readonly catalogueFile?: string) {}
 
   browse(input: MarketBrowse): Promise<BrowsePage> {
-    const { kind, category, source, query, cursor } = input;
-    const scope = JSON.stringify([kind, category, source, query]);
+    const { kind, category, source, query, cursor, clawHub } = input;
+    const scope = JSON.stringify([
+      kind,
+      category,
+      source,
+      query,
+      ...(source === 'clawhub'
+        ? [clawHub?.order, clawHub?.minDownloads, clawHub?.minStars]
+        : []),
+    ]);
     if (!cursor) {
       const search: Search = { scope, continuation: null };
       this.active = search;
@@ -188,7 +193,7 @@ export class MarketplaceDiscovery {
     search: Search,
     continuation?: Continuation,
   ): Promise<BrowsePage> {
-    const { kind, category, source, query } = input;
+    const { kind, category, source, query, clawHub } = input;
     const selected = feedsFor(input);
     const feeds = continuation?.feeds ?? selected;
     const preview = kind === 'all' && source === 'all';
@@ -197,7 +202,16 @@ export class MarketplaceDiscovery {
       feeds.map((feed) =>
         this.readPage(
           feed,
-          { query, category, cursor: feed.cursor, limit },
+          {
+            query,
+            category,
+            cursor: feed.cursor,
+            limit,
+            clawHub:
+              source === 'clawhub'
+                ? (clawHub ?? { order: 'recommended' })
+                : undefined,
+          },
           continuation,
         ),
       ),

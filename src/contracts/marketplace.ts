@@ -84,12 +84,20 @@ const marketPackageSchema = z.extend(marketItemSchema, {
   ),
 });
 
+const clawHubBrowseSchema = z.strictObject({
+  order: z.enum(['recommended', 'downloads', 'stars']),
+  minDownloads: z.optional(marketCountSchema),
+  minStars: z.optional(marketCountSchema),
+});
+export type ClawHubBrowse = z.infer<typeof clawHubBrowseSchema>;
+
 const marketBrowseSchema = z.strictObject({
   kind: z.enum(['all', ...marketKindSchema.options]),
   category: z.enum(['all', ...marketCategorySchema.options]),
   source: z.enum(['all', ...marketFeedSchema.options]),
   query: z.string().check(z.trim(), z.maxLength(128)),
   cursor: z.nullable(cursorSchema),
+  clawHub: z.optional(clawHubBrowseSchema),
 });
 const marketReferenceSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('id'), id: skillIdSchema }),
@@ -154,6 +162,7 @@ export const marketPlanResultSchema = z.strictObject({
     'unsupported',
     'copilot-cli-format',
     'unavailable',
+    'rate-limited',
     'stale',
   ]),
   ticket: z.nullable(skillIdSchema),

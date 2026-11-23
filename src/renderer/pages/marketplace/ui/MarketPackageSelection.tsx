@@ -200,6 +200,12 @@ function PackageInfo({
           запуск описаны у источника.
         </p>
       )}
+      {resolved?.setup === 'editor' && view.source === 'clawhub' && (
+        <p className={styles.notice}>
+          У ClawHub нет доступной версии для установки. Откройте страницу
+          скилла.
+        </p>
+      )}
       {installAction && (
         <div className={styles.nativeInstall}>
           <Button

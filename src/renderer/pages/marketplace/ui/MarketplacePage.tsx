@@ -169,6 +169,13 @@ export function MarketplacePage({
               request={request}
               order={order}
               onOrder={setOrder}
+              onClawHub={(clawHub) => {
+                setRequest((current) => ({
+                  ...current,
+                  clawHub,
+                  query: draft.trim(),
+                }));
+              }}
               loadingPage={loadingPage}
               moreError={moreError}
               disabled={installing}

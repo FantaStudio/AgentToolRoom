@@ -18,11 +18,18 @@ export type GitAsset = {
   agentProvider?: 'claude';
 };
 
+export type ClawHubSkill = {
+  owner: string;
+  slug: string;
+  version: string | null;
+};
+
 export type MarketListing = {
   item: MarketItem;
   metadata?: { url: string; format: 'skill-page' | 'skill-file' };
   asset:
     | GitAsset
+    | ({ kind: 'clawhub-skill' } & ClawHubSkill)
     | { kind: 'skill-link' }
     | { kind: 'mcp'; config: { key: string; endpoint: string } | null }
     | { kind: 'host' };
@@ -30,7 +37,7 @@ export type MarketListing = {
 
 export type FeedRequest = Pick<
   MarketBrowse,
-  'query' | 'category' | 'cursor'
+  'query' | 'category' | 'cursor' | 'clawHub'
 > & {
   limit: number;
 };

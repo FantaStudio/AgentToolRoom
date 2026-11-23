@@ -20,6 +20,7 @@ import type { CatalogueService } from './catalogue-service';
 import {
   MarketplaceConflict,
   MarketplaceCopilotCliFormat,
+  MarketplaceRateLimited,
   MarketplaceRecovery,
   MarketplaceStale,
   MarketplaceUnavailable,
@@ -226,11 +227,14 @@ export class MarketplaceService {
         shared: plan.shared,
         keepsBackup: plan.keepsBackup,
         resources:
-          plan.change.kind === 'skill' ? plan.change.data.recipe.resources : [],
+          plan.change.kind === 'skill' ? plan.change.data.resources : [],
         description: plan.view.description,
       };
     } catch (error) {
-      const state = failure(error);
+      const state =
+        error instanceof MarketplaceRateLimited
+          ? 'rate-limited'
+          : failure(error);
       return {
         state: state === 'failed' || state === 'busy' ? 'unavailable' : state,
         ticket: null,

@@ -62,7 +62,7 @@ export async function prepareInstall(
   const { provider, project } = destination;
   if (!recipe || !view.providers.includes(provider))
     throw new MarketplaceUnsupported();
-  if (recipe.kind === 'skill') {
+  if (recipe.kind === 'skill' || recipe.kind === 'clawhub-skill') {
     const data = await prepareSkill(root, destination, recipe);
     return {
       root,
@@ -158,12 +158,14 @@ export async function applyInstall(plan: InstallPlan, written: InstalledFiles) {
   const { change, root, view } = plan;
   if (change.kind === 'skill') {
     const copy = await installPreparedSkill(change.data, written);
-    const revision = copy ? await currentRevision(copy.copy) : null;
+    const definition =
+      copy?.copy ?? (view.source === 'clawhub' ? change.data.canonical : null);
+    const revision = definition && (await currentRevision(definition));
     return {
       copy,
       receipt:
-        copy && revision
-          ? receiptFor(plan, copy.copy, 'skill', '', revision)
+        definition && revision
+          ? receiptFor(plan, definition, 'skill', '', revision)
           : null,
     };
   }

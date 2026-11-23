@@ -20,6 +20,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Marketplace ZIP reader
+
+The MIT terms above also apply to the bundled ZIP reader and its dependency.
+
+- yauzl — Copyright (c) 2014 Josh Wolfe
+- pend — Copyright (c) 2014 Andrew Kelley
+
 ## Gallery renderer
 
 The MIT terms above also apply to these components and dependencies.

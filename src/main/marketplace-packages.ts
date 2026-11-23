@@ -20,7 +20,9 @@ import {
 import type { PinnedRepository } from './skill-updates';
 import { isSkillPath, maxSkillMarkdownBytes } from './skill-package';
 import { marketIdentity } from './marketplace-feed';
-import type { GitAsset, MarketListing } from './marketplace-feed';
+import type { ClawHubSkill, GitAsset, MarketListing } from './marketplace-feed';
+import { resolveClawHubVersion } from './marketplace-clawhub-package';
+import type { ClawHubRelease } from './marketplace-clawhub-package';
 
 type BlobInfo = { size: number; sha: string };
 
@@ -36,6 +38,7 @@ export type MarketRecipe =
       resources: string[];
     }
   | { kind: 'mcp'; key: string; endpoint: string }
+  | ({ kind: 'clawhub-skill' } & ClawHubRelease)
   | { kind: 'agent'; filename: string; bytes: Buffer };
 
 export type ResolvedPackage = {
@@ -428,6 +431,7 @@ export async function resolveMarketListing(
     return resolveGitPackage(asset, item.source);
   if (asset.kind === 'skill-link')
     return resolvePublicImport(item.url, 'skillsmp');
+  if (asset.kind === 'clawhub-skill') return resolveClawHubListing(item, asset);
   const recipe: MarketRecipe | null =
     asset.kind === 'mcp' && asset.config
       ? { kind: 'mcp', ...asset.config }
@@ -441,6 +445,41 @@ export async function resolveMarketListing(
           providers: recipe ? mcpProviders : [],
           endpoint: recipe?.endpoint ?? null,
           definitionPath: null,
+          agent: null,
+        },
+        recipe,
+      },
+    ],
+  };
+}
+
+async function resolveClawHubListing(
+  item: MarketItem,
+  skill: ClawHubSkill,
+): Promise<PackageResolution> {
+  const published = await resolveClawHubVersion(skill);
+  if ('state' in published) return published;
+  const { version } = published;
+  const recipe: MarketRecipe | null = version
+    ? { kind: 'clawhub-skill', owner: skill.owner, slug: skill.slug, version }
+    : null;
+  return {
+    state: 'ready',
+    packages: [
+      {
+        view: {
+          ...item,
+          id: marketIdentity([
+            'clawhub-release',
+            skill.owner,
+            skill.slug,
+            version,
+          ]),
+          providers: recipe ? providerIds : [],
+          setup: recipe ? 'ready' : 'editor',
+          version,
+          definitionPath: recipe ? 'SKILL.md' : null,
+          endpoint: null,
           agent: null,
         },
         recipe,

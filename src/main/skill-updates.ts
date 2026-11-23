@@ -135,6 +135,10 @@ export async function readPublicText(
 
 export type PublicJsonResult = GitHubFailure | { value: unknown };
 
+export function readPublicZip(url: URL, maximum: number, signal: AbortSignal) {
+  return publicRequest(url, maximum, signal, 'application/zip');
+}
+
 export async function readPublicJson(
   url: URL,
   signal = AbortSignal.timeout(10_000),

@@ -17,7 +17,7 @@ export const installerLockSchema = z.looseObject({
   skills: z.record(z.string(), z.unknown()),
 });
 export const installerRowSchema = z.looseObject({
-  sourceType: z.literal('github'),
+  sourceType: z.enum(['github', 'clawhub']),
   source: z.string(),
   skillPath: z.string(),
   ref: z.optional(z.nullable(z.string())),
@@ -77,7 +77,7 @@ export async function readInstalledLock(
   if (lock.version !== (personal ? 3 : 2)) return null;
   const name = path.basename(directory);
   const row = installerRowSchema.safeParse(lock.skills[name]);
-  if (!row.success) return null;
+  if (!row.success || row.data.sourceType !== 'github') return null;
   const hash = personal ? row.data.skillFolderHash : row.data.commit;
   if (
     row.data.source !== revision.repository ||

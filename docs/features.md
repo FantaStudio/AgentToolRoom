@@ -50,8 +50,10 @@ manage skills from their cards.
 - Find skills in skills.sh, SkillsMP, Anthropic Skills and ClawHub. Use
   **Добавить по ссылке** to open a modal for importing a skill or supported
   agent from public GitHub. It includes package selection, project
-  attachment and installation preview. ClawHub listings link to the package
-  page for OpenClaw installation.
+  attachment and installation preview. Install published ClawHub skill
+  versions from the card into a supported provider. The preview lists
+  destinations and resources. The library keeps the original ClawHub link.
+  Listings without a hosted version open the source page.
 - Select **Источник → Каталог Toolroom** to search bundled Anthropic,
   OpenAI and Vercel skills offline. Toolroom refreshes that catalogue in the
   background while it runs. New searches in the marketplace and MCP use the
@@ -70,6 +72,9 @@ manage skills from their cards.
   followed that order or supplied too little data to rank.
   The inspector shows exact popularity figures and weekly skills.sh data
   when available. Hover or focus the catalogue name to learn what it is.
+- Choose **Источник → ClawHub** to sort the live catalogue by downloads or
+  ClawHub stars and set lower bounds under **Пороги**. With text search, the
+  order and thresholds apply to the results returned by ClawHub search.
 - English public listings in the Russian inspector can be read in Russian
   using MyMemory. Switch off **Перевод на русский** to read the original.
 - Install a compatible skill, HTTPS Streamable HTTP MCP server or
@@ -84,7 +89,7 @@ manage skills from their cards.
   Claude Knowledge Work, Cursor and Gemini CLI. Bundled plugins provide
   native installation links or instructions. Cards identify the catalogue
   and publisher. A source failure is visible alongside the available results.
-- New skills retain the evidence needed for update checks and auto-update.
+- GitHub skills retain the evidence needed for update checks and auto-update.
   New MCP and agent entries show their recorded installation source in
   the library, with a clickable source and the selected provider.
 

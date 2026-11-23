@@ -19,6 +19,12 @@ import {
   skillCatalogueCacheFile,
   writeSkillCatalogueCache,
 } from '../../src/main/marketplace-catalogue-cache';
+import {
+  clawHubFiles,
+  clawHubManifest,
+  clawHubRelease,
+  clawHubZip,
+} from '../fixtures/clawhub-release';
 
 async function fixture(home: string, relative: string, text: string) {
   const file = path.join(home, relative);
@@ -1002,6 +1008,7 @@ test('filters public marketplace sources and opens source-specific install optio
               ownerHandle: 'fixture',
               slug: 'toolkit',
               displayName: 'Claw fixture',
+              latestVersion: null,
             },
           ],
           nextCursor: null,
@@ -3835,4 +3842,211 @@ test('filters by real provider origins and adds or disconnects a source using th
   await page.keyboard.press('Escape');
   await expect(record(page, 'external-kilo')).toHaveCount(0);
   expect((await stat(valid)).isFile()).toBe(true);
+});
+
+test('sorts and filters ClawHub, then installs the previewed publisher version', async ({
+  desktop,
+  home,
+}, testInfo) => {
+  const downloadLog = testInfo.outputPath('clawhub-downloads.txt');
+  await desktop.evaluate(
+    (_, { release, files, zip, downloadLog }) => {
+      const upstream = globalThis.fetch;
+      const { owner, slug, version } = release;
+      const skill = {
+        ownerHandle: owner,
+        slug,
+        displayName: 'Review kit',
+        summary: 'Проверяет заметки к выпуску.',
+        stats: { downloads: 800, stars: 24 },
+        latestVersion: { version },
+      };
+      const separatePublisher = {
+        ...skill,
+        ownerHandle: 'another-team',
+        displayName: 'Separate kit',
+        stats: { downloads: 1040, stars: 8 },
+      };
+      const third = {
+        ...skill,
+        slug: 'third',
+        displayName: 'Third result',
+        stats: { downloads: 200, stars: 10 },
+      };
+      globalThis.fetch = async (input, init) => {
+        if (!(input instanceof URL) || input.hostname !== 'clawhub.ai')
+          return upstream(input, init);
+        const { pathname, searchParams } = input;
+        if (pathname === '/api/v1/search')
+          return Response.json({
+            results: [
+              { ...separatePublisher, latestVersion: undefined, version: null },
+              { ...skill, latestVersion: undefined, version: null },
+            ],
+          });
+        if (pathname === '/api/v1/skills') {
+          const order = searchParams.get('sort');
+          const ranked =
+            order === 'stars'
+              ? [skill, third, separatePublisher]
+              : [separatePublisher, skill, third];
+          return Response.json(
+            searchParams.has('cursor')
+              ? { items: ranked.slice(2), nextCursor: null }
+              : { items: ranked.slice(0, 2), nextCursor: 'next' },
+          );
+        }
+        if (searchParams.get('ownerHandle') !== owner)
+          return new Response(null, { status: 404 });
+        if (pathname === `/api/v1/skills/${slug}`)
+          return Response.json({
+            owner: { handle: owner },
+            skill: { slug },
+            latestVersion: { version },
+          });
+        if (pathname === `/api/v1/skills/${slug}/versions/${version}`)
+          return Response.json({
+            skill: { slug },
+            version: { version, files },
+          });
+        if (
+          pathname !== '/api/v1/download' ||
+          searchParams.get('slug') !== slug ||
+          searchParams.get('version') !== version
+        )
+          return new Response(null, { status: 404 });
+        await process
+          .getBuiltinModule('node:fs/promises')
+          .appendFile(downloadLog, `${owner}@${version}\n`);
+        return new Response(Uint8Array.from(Buffer.from(zip, 'base64')));
+      };
+    },
+    {
+      release: clawHubRelease,
+      files: clawHubManifest,
+      zip: clawHubZip,
+      downloadLog,
+    },
+  );
+
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 560);
+  });
+  await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
+  await page.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  await chooseMarketSource(page, 'ClawHub');
+  const results = page.getByRole('region', { name: 'Результаты поиска' });
+  const cards = results.getByRole('heading', { level: 2 });
+  await expect(cards).toHaveText(['Separate kit', 'Review kit']);
+  const sort = results.getByRole('button', { name: /^Сортировка ClawHub:/u });
+  await sort.press('Enter');
+  await page.getByRole('menuitemradio', { name: 'По звёздам ClawHub' }).click();
+  await expect(cards).toHaveText(['Review kit', 'Third result']);
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(cards).toHaveText([
+    'Review kit',
+    'Third result',
+    'Separate kit',
+  ]);
+  await sort.click();
+  await page.getByRole('menuitemradio', { name: 'По скачиваниям' }).click();
+  await expect(cards).toHaveText(['Separate kit', 'Review kit']);
+
+  const thresholds = results.getByRole('button', { name: 'Пороги' });
+  const editor = page.getByRole('dialog', { name: 'Пороги популярности' });
+  const downloads = editor.getByRole('spinbutton', { name: 'Скачивания от' });
+  const stars = editor.getByRole('spinbutton', { name: 'Звёзды от' });
+  await thresholds.press('Enter');
+  await expect(downloads).toBeFocused();
+  await expectInsideWindow(editor);
+  await stars.fill('100');
+  await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+  await expect(thresholds).toBeFocused();
+  await thresholds.click();
+  await expect(stars).toHaveValue('');
+  await stars.fill('100');
+  await page.getByRole('textbox', { name: 'Поиск в маркетплейсе' }).click();
+  await expect(editor).toBeHidden();
+  await expect(cards).toHaveText(['Separate kit', 'Review kit']);
+
+  await thresholds.click();
+  await downloads.fill('500');
+  await stars.fill('10');
+  await editor.getByRole('button', { name: 'Применить' }).click();
+  await expect(cards).toHaveText(['Review kit']);
+  await expect(
+    results.getByText('Скачивания от 500, Звёзды от 10'),
+  ).toBeVisible();
+  await thresholds.click();
+  await editor.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(cards).toHaveText(['Separate kit', 'Review kit']);
+
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
+  });
+  await sort.click();
+  await page.getByRole('menuitemradio', { name: 'По звёздам ClawHub' }).click();
+  await marketSearch(page, 'kit');
+  await expect(
+    results.getByText('По результатам поиска ClawHub'),
+  ).toBeVisible();
+  await expect(cards).toHaveText(['Review kit', 'Separate kit']);
+
+  const openInstall = results.getByRole('button', {
+    name: 'Установить Review kit из fixture-team',
+  });
+  await openInstall.click();
+  const panel = page.getByRole('complementary', { name: 'Сведения о пакете' });
+  await expect(
+    panel.getByText(clawHubRelease.version, { exact: true }),
+  ).toBeVisible();
+  await chooseFieldOption(
+    panel.getByRole('combobox', { name: 'Провайдер' }),
+    'Codex',
+  );
+  const preview = panel.getByRole('button', { name: 'Предпросмотр установки' });
+  await preview.click();
+  await expect(
+    panel.getByText('refs/checklist.md', { exact: true }),
+  ).toBeVisible();
+  await panel.getByRole('button', { name: 'Отмена', exact: true }).click();
+  const folder = path.join(home, '.agents/skills', clawHubRelease.slug);
+  await expect(readFile(path.join(folder, 'SKILL.md'))).rejects.toMatchObject({
+    code: 'ENOENT',
+  });
+
+  await preview.click();
+  await confirmMarketInstall(panel);
+  for (const [relative, text] of Object.entries(clawHubFiles)) {
+    await expect(readFile(path.join(folder, relative), 'utf8')).resolves.toBe(
+      text,
+    );
+  }
+  const downloadsMade = (await readFile(downloadLog, 'utf8'))
+    .trim()
+    .split('\n');
+  expect(downloadsMade).toEqual(['fixture-team@1.2.3', 'fixture-team@1.2.3']);
+  await panel.getByRole('button', { name: 'В библиотеку' }).click();
+  const installed = await inspect(page, clawHubRelease.slug);
+  await expect(
+    installed.getByRole('link', { name: clawHubRelease.owner, exact: true }),
+  ).toBeVisible();
+  const entries = await page.evaluate(async (name) => {
+    const api = Reflect.get(window, 'toolroom') as ToolroomApi;
+    return (await api.getCatalogue()).entries.filter(
+      (entry) => entry.name === name,
+    );
+  }, clawHubRelease.slug);
+  expect(entries).toEqual([
+    expect.objectContaining({
+      installation: expect.objectContaining({
+        provider: 'codex',
+        url: 'https://clawhub.ai/fixture-team/skills/review-kit',
+        version: clawHubRelease.version,
+      }),
+    }),
+  ]);
 });
