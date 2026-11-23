@@ -5,6 +5,7 @@ import { mapLimited } from '../local-files/concurrency';
 import { errorCode } from '../local-files/metadata';
 import { skillTargets } from '../local-files/skill-targets';
 import { frontMatter } from '../local-files/yaml-metadata';
+import { prepareImpeccableEngine } from './impeccable-engine';
 import { downloadClawHubSkill } from './marketplace-clawhub-package';
 import {
   fileIsCurrent,
@@ -343,6 +344,7 @@ async function installSharedSkill(
 export async function installPreparedSkill(
   prepared: PreparedSkill,
   written: InstalledFiles,
+  home: string,
 ) {
   const {
     root,
@@ -356,6 +358,8 @@ export async function installPreparedSkill(
   } = prepared;
   const bundle = await readBundle();
   if (!hasSkillName(bundle, name)) throw new MarketplaceUnsupported();
+  if (prepared.source.sourceType === 'github')
+    await prepareImpeccableEngine(home, prepared.source.source, bundle);
   if (!(await fileIsCurrent(path.join(root, lockFile), before.revision)))
     throw new MarketplaceStale();
   if (

@@ -31,6 +31,8 @@ const messages: Record<SkillActionState, string> = {
   'changed-source': 'Запись в журнале установки изменилась. Обновите каталог.',
   unsupported: 'Пакет содержит неподдерживаемые, служебные файлы или ссылки.',
   unavailable: 'Не удалось получить новую версию из источника.',
+  'runtime-unavailable':
+    'Не удалось подготовить движок Impeccable. Повторите обновление.',
   'rate-limited': 'GitHub ограничил запросы. Повторите позже.',
   current: '',
   failed: 'Не удалось завершить операцию.',

@@ -19,6 +19,9 @@ follow an automatic run from a bottom activity bar, as with downloads in Steam.
   aliases and linked provider copies. Preserve local edits made before or after
   opt-in, unrelated same-name folders and folders whose recorded upstream
   version cannot be verified. Keep the previous copy of each replaced folder.
+  Match Windows batch scripts from a standard Git checkout or archive when
+  their CRLF-to-LF form matches the recorded Git blob. Keep the local
+  byte fingerprint for detecting edits after opt-in.
 - **R4** Show one row per upstream source in the manager, including enabled rows
   with unavailable installations. Search by skill or repository, filter to
   enabled rows, and turn updates on and off inline. Show the last result.
@@ -41,6 +44,11 @@ follow an automatic run from a bottom activity bar, as with downloads in Steam.
 - **R9** Show the next scheduled check for enabled subscriptions when known.
   A due subscription shows that a check is pending. Keep the existing interval
   and retry behavior. The schedule applies while the application runs.
+- **R10** Prepare the official Impeccable engine once for the entire
+  update group before replacing folders. On a preparation failure, show
+  the reason and follow the unavailable-source retry schedule. Disabling
+  the group cancels a pending engine download like a skill file download.
+  [Skill runtime requirements and scenarios](skill-actions.md#acceptance-scenarios)
 
 ## Decisions and reasons
 
@@ -75,6 +83,11 @@ follow an automatic run from a bottom activity bar, as with downloads in Steam.
   request, and include an unrelated same-name folder and an unavailable
   baseline. The edits, unrelated files and unverifiable version stay intact
   while the group reports the outcome.
+- **AC-02a** covers R3. Seed a published Impeccable revision from
+  `git archive` with the publisher's CRLF batch launcher. The original
+  and an unedited provider copy update normally. Alter a line in the
+  batch launcher of a separate provider copy and verify its old files
+  remain available after the scheduled run.
 - **AC-03** covers R1, R2 and R6. Verify opt-in persistence, an overdue restart,
   the daily interval and retry. Turn the setting off during a download. The
   old files remain live. When a replacement has already started, the result

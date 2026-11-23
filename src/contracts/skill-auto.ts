@@ -8,6 +8,7 @@ const outcomes = [
   'skipped',
   'partial',
   'unavailable',
+  'runtime-unavailable',
 ] as const;
 
 export const skillAutoRunSchema = z.strictObject({

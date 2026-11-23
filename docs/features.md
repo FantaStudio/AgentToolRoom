@@ -118,6 +118,9 @@ manage skills from their cards.
 - Open an update from **Обновления** and choose **Обновить**. After confirmation,
   the app installs the new version and shows the backup path for the previous
   skill folder.
+- Installation and updates of the official Impeccable skill prepare its
+  matching verified engine for first use in the editor. If engine preparation
+  fails, the app reports the failure before replacing the skill.
 - Turn on **Автообновление** in a skill card to update recorded installations
   and linked copies from the same public GitHub source. Toolroom checks when
   enabled and once a day while running. It backs up replaced folders and

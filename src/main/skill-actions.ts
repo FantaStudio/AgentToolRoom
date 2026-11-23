@@ -26,6 +26,10 @@ import {
 } from './catalogue-files';
 import type { CatalogueFiles } from './catalogue-files';
 import type { CatalogueService } from './catalogue-service';
+import {
+  ImpeccableEngineUnavailable,
+  prepareImpeccableEngine,
+} from './impeccable-engine';
 import type { SkillAutoUpdates } from './skill-auto-updates';
 import {
   hasInstallerRecord,
@@ -144,6 +148,11 @@ export class SkillActions {
       if (latest.state !== 'ready') return outcome(latest.state);
       if (!hasSkillName(latest.files, entry.name))
         return outcome('unsupported');
+      await prepareImpeccableEngine(
+        this.home,
+        installation.revision.repository,
+        latest.files,
+      );
       const result = await installSkillVersion(
         file,
         reference.sourceRevision,
@@ -184,6 +193,8 @@ export class SkillActions {
       });
     } catch (error) {
       if (error instanceof CatalogueFilesBusy) return outcome('busy');
+      if (error instanceof ImpeccableEngineUnavailable)
+        return outcome('runtime-unavailable');
       if (
         error instanceof InvalidSkillPackage ||
         error instanceof SourceAccessError

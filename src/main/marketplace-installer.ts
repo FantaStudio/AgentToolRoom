@@ -154,10 +154,14 @@ async function guardCopilotWorkspace(
     throw new MarketplaceCopilotCliFormat();
 }
 
-export async function applyInstall(plan: InstallPlan, written: InstalledFiles) {
+export async function applyInstall(
+  plan: InstallPlan,
+  written: InstalledFiles,
+  home: string,
+) {
   const { change, root, view } = plan;
   if (change.kind === 'skill') {
-    const copy = await installPreparedSkill(change.data, written);
+    const copy = await installPreparedSkill(change.data, written, home);
     const definition =
       copy?.copy ?? (view.source === 'clawhub' ? change.data.canonical : null);
     const revision = definition && (await currentRevision(definition));

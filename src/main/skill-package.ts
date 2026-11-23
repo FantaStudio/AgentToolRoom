@@ -222,6 +222,12 @@ export async function createSkillDirectory(
   }
 }
 
+function lineFeeds(bytes: Buffer) {
+  return bytes.includes(0) || !bytes.includes('\r\n')
+    ? bytes
+    : Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1');
+}
+
 export function installedContentHash(files: readonly SkillFile[]) {
   const hash = createHash('sha256');
   const ordered = files
@@ -230,12 +236,7 @@ export function installedContentHash(files: readonly SkillFile[]) {
       Buffer.compare(Buffer.from(a.relative), Buffer.from(b.relative)),
     );
   for (const { relative, bytes } of ordered) {
-    const content = bytes.includes(0)
-      ? bytes
-      : Buffer.from(
-          bytes.toString('latin1').replaceAll('\r\n', '\n'),
-          'latin1',
-        );
+    const content = lineFeeds(bytes);
     hash.update(`${relative}\0${String(content.length)}\0`).update(content);
   }
   return hash.digest('hex');
@@ -261,14 +262,27 @@ export function skillBlobFingerprint(files: readonly SkillBlob[]) {
   return digest.digest('hex');
 }
 
-export function skillGitFingerprint(files: readonly SkillFile[]) {
-  return skillBlobFingerprint(
-    files.map(({ relative, executable, bytes }) => ({
-      relative,
-      executable,
-      sha: gitBlobHash(bytes),
-    })),
-  );
+export function skillGitFingerprints(files: readonly SkillFile[]) {
+  const exact: SkillBlob[] = [];
+  const checkedOut: SkillBlob[] = [];
+  let converted = false;
+  for (const { relative, executable, bytes } of files) {
+    const file = { relative, executable, sha: gitBlobHash(bytes) };
+    const normalized = /\.(?:cmd|bat)$/iu.test(relative)
+      ? lineFeeds(bytes)
+      : bytes;
+    exact.push(file);
+    if (normalized === bytes) {
+      checkedOut.push(file);
+      continue;
+    }
+    converted = true;
+    checkedOut.push({ ...file, sha: gitBlobHash(normalized) });
+  }
+  const fingerprint = skillBlobFingerprint(exact);
+  return converted
+    ? [fingerprint, skillBlobFingerprint(checkedOut)]
+    : [fingerprint];
 }
 
 export function skillPackageFingerprint(files: readonly SkillFile[]) {

@@ -576,9 +576,9 @@ it('does not publish a new skill when the journal cannot fit its installation ro
     recipe,
   );
   const written = { paths: [], backup: null };
-  await expect(installPreparedSkill(plan, written)).rejects.toBeInstanceOf(
-    InvalidSkillPackage,
-  );
+  await expect(
+    installPreparedSkill(plan, written, root),
+  ).rejects.toBeInstanceOf(InvalidSkillPackage);
   expect(written).toEqual({ paths: [], backup: null });
   expect(await fs.readFile(lockFile, 'utf8')).toBe(original);
   await expect(fs.lstat(plan.canonical)).rejects.toMatchObject({
@@ -604,9 +604,9 @@ it('withdraws its new skill if another writer changes the journal during publica
     return move(source, target);
   });
   const written = { paths: [], backup: null };
-  await expect(installPreparedSkill(plan, written)).rejects.toBeInstanceOf(
-    MarketplaceStale,
-  );
+  await expect(
+    installPreparedSkill(plan, written, root),
+  ).rejects.toBeInstanceOf(MarketplaceStale);
   expect(written).toEqual({ paths: [], backup: null });
   expect(await fs.readFile(lockFile, 'utf8')).toBe(editorSave);
   await expect(fs.lstat(path.dirname(plan.canonical))).rejects.toMatchObject({

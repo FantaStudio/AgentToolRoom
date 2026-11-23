@@ -7,6 +7,7 @@ import {
   currentRevision,
   InvalidSkillPackage,
   readSkillPackage,
+  skillGitFingerprints,
 } from './skill-package';
 
 const fixtures: string[] = [];
@@ -66,3 +67,21 @@ it.each(['auth.json', 'id_ecdsa_sk', 'id_ed25519_sk', 'id_dsa'])(
     );
   },
 );
+
+it('matches Git checkout endings for batch scripts while preserving content and mode checks', () => {
+  const relative = 'scripts/run.cmd';
+  const files = (text: string, executable = false) => [
+    { relative, bytes: Buffer.from(text), executable },
+  ];
+  const [git] = skillGitFingerprints(files('@echo off\necho public\n'));
+  expect(skillGitFingerprints(files('@echo off\r\necho public\r\n'))).toContain(
+    git,
+  );
+  expect(
+    skillGitFingerprints(files('@echo off\r\necho changed\r\n')),
+  ).not.toContain(git);
+  if (process.platform !== 'win32')
+    expect(
+      skillGitFingerprints(files('@echo off\r\necho public\r\n', true)),
+    ).not.toContain(git);
+});

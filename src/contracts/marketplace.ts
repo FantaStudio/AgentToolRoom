@@ -181,6 +181,7 @@ export const marketInstallResultSchema = z.strictObject({
     'unavailable',
     'stale',
     'busy',
+    'runtime-unavailable',
     'failed',
     'partial',
   ]),

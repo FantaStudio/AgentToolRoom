@@ -17,6 +17,7 @@ import { displayPath, SourceAccessError } from '../local-files/metadata';
 import { cataloguePath, CatalogueFilesBusy } from './catalogue-files';
 import type { CatalogueFiles } from './catalogue-files';
 import type { CatalogueService } from './catalogue-service';
+import { ImpeccableEngineUnavailable } from './impeccable-engine';
 import {
   MarketplaceConflict,
   MarketplaceCopilotCliFormat,
@@ -318,7 +319,7 @@ export class MarketplaceService {
       return await this.files.change(async () => {
         if ((await this.root(plan.destination)) !== plan.root)
           throw new MarketplaceStale();
-        const { copy, receipt } = await applyInstall(plan, written);
+        const { copy, receipt } = await applyInstall(plan, written, home);
         const snapshot = receipt
           ? await this.catalogue.mutate({
               type: 'record-marketplace-install',
@@ -350,6 +351,8 @@ export class MarketplaceService {
         this.notify();
         return installResult('partial', home, written);
       }
+      if (error instanceof ImpeccableEngineUnavailable)
+        return installResult('runtime-unavailable', home);
       return installResult(failure(error), home);
     }
   }

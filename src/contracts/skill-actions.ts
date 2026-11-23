@@ -35,6 +35,7 @@ export const skillActionStates = [
   'changed-source',
   'unsupported',
   'unavailable',
+  'runtime-unavailable',
   'rate-limited',
   'current',
   'failed',

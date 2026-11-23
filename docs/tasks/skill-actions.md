@@ -53,6 +53,15 @@ Scheduled updates follow the [automatic update specification](skill-auto-update.
   selections eligible. Rescan and report the result without shifting
   the confirmation area. After **Готово**, return focus to the original
   control if the record is present, or to gallery search if it was removed.
+- **R8** A confirmed marketplace installation, manual update or automatic
+  update of the official GitHub Impeccable package with its engine launcher
+  prepares the matching platform engine before replacing any skill files.
+  Use the version and SHA-256 from the verified skill package and the
+  publisher's release. Reuse a valid executable from Impeccable's
+  versioned cache. Publish a verified replacement atomically when the
+  matching cache entry is missing or damaged. If preparation fails,
+  report the engine error and preserve the previous skill and journal.
+  Other packages keep the portable-file installation contract.
 
 ## Decisions and reasons
 
@@ -67,6 +76,16 @@ Scheduled updates follow the [automatic update specification](skill-auto-update.
 - Make deletion a path-by-path choice. Names help locate candidate copies,
   while the exact file and its origins let the user verify the affected
   editors before putting a definition in Trash.
+- Some published Impeccable versions contain a launcher and use a separate
+  executable. On first use the launcher may need both network access and
+  a write to `~/.impeccable/bin/<version>/`, which can fail in an agent
+  sandbox. Toolroom prepares the known publisher's engine in that standard
+  cache before publishing the verified skill files. The engine URL comes
+  from the publisher and the local platform, while its version and digest
+  come from the pinned package. Cache paths must stay within the user's
+  real home. Other versions remain available for earlier skills and
+  backups. Toolroom verifies bytes and leaves execution to the provider.
+  [Impeccable runtime documentation](https://github.com/pbakaus/impeccable#installation)
 
 ## Acceptance scenarios
 
@@ -107,6 +126,21 @@ Scheduled updates follow the [automatic update specification](skill-auto-update.
   computed content hash and installer timestamp advance.
   Confirm its earlier files are in the displayed backup and the independent
   copy and other journal entries preserve their bytes or values.
+- **AC-08** covers R8. On a clean profile, install the public Impeccable
+  package into Codex and exercise the installed launcher with network
+  disabled. Repeat from a genuinely earlier upstream version through
+  Toolroom's manual and automatic update. Verify the public commit's
+  resources and executable modes, verified matching engine, advanced lock,
+  retained backup, and the current skill in the real Codex skills list.
+  Run `engine-probe` and `context` in the isolated profile. Test a
+  damaged cached binary, a wrong download hash, a failed download and
+  interruption. Compare install and update input files and lock bytes
+  before and after a blocked attempt.
+- **AC-09** covers R1, R2, R8 and marketplace installation. Use real
+  published skills from the GitHub and ClawHub install paths and check
+  provider discovery after writing. Include another GitHub skill and a
+  second destination. Exercise package-specific commands only where the
+  publisher offers an isolated, bounded runtime check.
 
 ## Verification
 

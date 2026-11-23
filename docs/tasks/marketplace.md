@@ -95,6 +95,8 @@ the same application. Support discovery by topic as well as type and name.
   standalone agents. Use provider setup or package pages for host-managed
   Claude, Codex, Copilot, Cursor and Gemini plugins. Retain the HTTPS MCP
   configuration preview rules for both registries.
+  Complete the [skill runtime preparation](skill-actions.md#requirements)
+  for official Impeccable before reporting a successful installation.
 - **R15a** Public native ClawHub skill cards with a downloadable version
   offer **Установить**. Resolve the author-qualified package and its published
   version, including search results that omit the version. Reuse provider and

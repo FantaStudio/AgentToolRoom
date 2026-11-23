@@ -19,6 +19,8 @@ export const skillAutoOutcomeLabels: Record<SkillAutoRun['state'], string> = {
   skipped: 'Папки пропущены. Проверьте локальные файлы',
   partial: 'Обновлены доступные папки. Некоторые пропущены',
   unavailable: 'Не удалось получить обновление. Попробуем позже',
+  'runtime-unavailable':
+    'Не удалось подготовить движок Impeccable. Попробуем позже',
 };
 
 const phases = {

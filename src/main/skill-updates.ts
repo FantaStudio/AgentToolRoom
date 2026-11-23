@@ -68,7 +68,7 @@ function rateLimitResetMs(response: Response) {
   return Number.isSafeInteger(reset) ? Math.max(0, reset) : undefined;
 }
 
-async function responseBytes(response: Response, maximum: number) {
+export async function responseBytes(response: Response, maximum: number) {
   if (!response.body) throw new InvalidSkillPackage();
   const parts: Uint8Array[] = [];
   let bytes = 0;
