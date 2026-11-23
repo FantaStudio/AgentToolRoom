@@ -30,6 +30,22 @@ export function hasSkillName(files: readonly SkillFile[], name: string) {
 
 export class InvalidSkillPackage extends Error {}
 
+export function skillDefinition(fields: Record<string, unknown> | undefined) {
+  const name = fields?.name;
+  const description = fields?.description;
+  if (
+    typeof name !== 'string' ||
+    !/^[a-z\d]+(?:-[a-z\d]+)*$/u.test(name) ||
+    name.length > 64 ||
+    !isSkillPath(name) ||
+    name === 'constructor' ||
+    typeof description !== 'string'
+  )
+    return null;
+  const summary = description.trim().slice(0, 2048);
+  return summary ? { name, description: summary } : null;
+}
+
 export function isSkillPath(relative: string) {
   const parts = relative.split('/');
   return (

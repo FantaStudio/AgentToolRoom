@@ -31,6 +31,15 @@ Try asking the connected assistant «Покажи пять скиллов с н�
 Use **Скопировать контекст** to share the product guide in a chat.
 [MCP setup and weekly ranking scope](docs/tasks/agent-integration.md)
 
+## Refresh the bundled skill catalogue
+
+The marketplace source **Каталог Toolroom** searches the snapshot shipped
+with the app. Skill-only MCP search uses the same data by default. To update
+the source snapshot, run `npm run catalogue:refresh`, review
+`catalogue/catalogue.json` and rebuild. The refresh uses the public repositories
+in `catalogue/skill-sources.json` and reuses metadata for unchanged Git blobs.
+[Bundled catalogue specification](docs/tasks/bundled-skill-catalogue.md)
+
 ## Checks
 
 - `npm run check` runs strict TypeScript, typed ESLint with SonarJS, Prettier, Steiger,

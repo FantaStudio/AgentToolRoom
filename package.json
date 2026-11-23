@@ -13,6 +13,7 @@
   "scripts": {
     "start": "electron-vite dev --watch",
     "build": "electron-vite build",
+    "catalogue:refresh": "tsc --project tsconfig.catalogue.json && node .local/catalogue-builder/scripts/refresh-skill-catalogue.js",
     "package:dir": "npm run build && electron-builder --dir --publish never --config.electronDist=node_modules/electron/dist",
     "postinstall": "install-electron",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.renderer.json",

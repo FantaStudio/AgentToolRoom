@@ -27,6 +27,9 @@ delegated the integration and interface choices. See the existing
   package type with available source metrics, a link per result and source
   failures. Search for MCP servers requires at least three characters, as the
   registries require. Tool input cannot specify a path, command or URL to fetch.
+  Skill-only search defaults to the bundled index. An explicit source selects
+  the bundled index, the main mixed sources or SkillsMP. See the
+  [bundled skill catalogue](bundled-skill-catalogue.md) for the new scope.
 - **R4** The weekly tool ranks the entries with valid weekly charts on the
   initial public skills.sh all-time leaderboard page by the latest published
   weekly bucket. Return the publisher, installs, listing link, coverage,

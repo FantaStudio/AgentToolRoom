@@ -13,7 +13,10 @@ import {
   writeMarketplaceFile,
 } from './marketplace-config';
 import { prepareInstall } from './marketplace-installer';
-import { resolvePublicImport } from './marketplace-packages';
+import {
+  resolveMarketListing,
+  resolvePublicImport,
+} from './marketplace-packages';
 import { installPreparedSkill, prepareSkill } from './marketplace-skill';
 import { MarketplaceDiscovery } from './marketplace-sources';
 import { gitBlobHash, InvalidSkillPackage } from './skill-package';
@@ -142,6 +145,67 @@ it('keeps plugin pages pinned while fresh searches see manifest changes', async 
   await expect(
     marketplace.browse({ ...request, cursor: updated.cursor }),
   ).resolves.toMatchObject({ state: 'ready', cursor: expect.any(String) });
+});
+
+it('searches the bundled index locally and resolves the indexed commit', async () => {
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValue(new Error('Offline'));
+  const result = await new MarketplaceDiscovery().browse({
+    kind: 'skill',
+    source: 'toolroom',
+    query: 'vercel-react-best-practices',
+    category: 'development',
+    cursor: null,
+  });
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ state: 'ready', total: 1, failures: [] });
+  const listing = result.listings[0];
+  if (
+    listing?.asset.kind !== 'skill' ||
+    !listing.asset.commit ||
+    !listing.asset.file
+  )
+    throw new Error('The bundled skill fixture is missing');
+  const { commit: indexedCommit, file, repository } = listing.asset;
+  expect(listing.item.url).toBe(
+    `https://github.com/${repository}/blob/${indexedCommit}/${file}`,
+  );
+
+  const original =
+    '---\nname: vercel-react-best-practices\ndescription: Indexed fixture.\n---\n';
+  fetcher
+    .mockResolvedValueOnce(
+      Response.json({ sha: indexedCommit, commit: { tree: { sha: tree } } }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        sha: tree,
+        truncated: false,
+        tree: [
+          { path: path.posix.dirname(file), type: 'tree', sha: folder },
+          {
+            path: file,
+            type: 'blob',
+            mode: '100644',
+            size: Buffer.byteLength(original),
+            sha: gitBlobHash(Buffer.from(original)),
+          },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(new Response(original));
+  await expect(resolveMarketListing(listing)).resolves.toMatchObject({
+    state: 'ready',
+    packages: [
+      { recipe: { repository, commit: indexedCommit, ref: null, file } },
+    ],
+  });
+  expect(fetcher.mock.calls[0]?.[0]).toEqual(
+    new URL(
+      `https://api.github.com/repos/${repository}/commits/${indexedCommit}`,
+    ),
+  );
 });
 
 it('reuses in-flight searches and backs off a rate-limited public origin', async () => {

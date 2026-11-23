@@ -52,6 +52,10 @@ manage skills from their cards.
   agent from public GitHub. It includes package selection, project
   attachment and installation preview. ClawHub listings link to the package
   page for OpenClaw installation.
+- Select **Источник → Каталог Toolroom** to search bundled Anthropic,
+  OpenAI and Vercel skills offline. Cards link to their indexed files and
+  use GitHub repository stars when available. Choose **SkillsMP** to search
+  that source directly. [Bundled catalogue and refresh](tasks/bundled-skill-catalogue.md)
 - Skill cards show the source's published description. Toolroom fills in
   skills.sh and Anthropic descriptions as the cards come into view.
 - Click a package card or activate its title with the keyboard to open

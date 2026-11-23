@@ -68,6 +68,7 @@ export function marketCount(
 }
 
 export const marketSourceLabels: Record<MarketItem['source'], string> = {
+  toolroom: 'Каталог Toolroom',
   skills: 'skills.sh',
   registry: 'Official MCP Registry',
   copilot: 'Awesome GitHub Copilot',
@@ -91,7 +92,12 @@ export function sourceOptions(kind: MarketBrowse['kind']) {
       ? [...new Set(Object.values(marketplaceFeeds).flat())]
       : marketplaceFeeds[kind];
   return [
-    { id: 'all' as const, label: 'Все источники' },
+    {
+      id: 'all' as const,
+      label: sources.includes('toolroom')
+        ? 'Основные источники'
+        : 'Все источники',
+    },
     ...sources.map((id) => ({ id, label: marketSourceLabels[id] })),
   ];
 }

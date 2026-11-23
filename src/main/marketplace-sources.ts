@@ -6,6 +6,7 @@ import type {
   MarketFeed,
   MarketKind,
 } from '../contracts/marketplace';
+import { readToolroomSkills } from './marketplace-catalogue';
 import { feedRetryDeadline, uniqueListings } from './marketplace-feed';
 import type {
   FeedPage,
@@ -56,6 +57,7 @@ type BrowsePage = Omit<MarketBrowseResult, 'items'> & {
 
 const readCopilotPlugins = readManifestPlugins('copilot');
 const readers: Record<MarketFeed, FeedReader> = {
+  toolroom: readToolroomSkills,
   skills: readSkillsSh,
   registry: readMcpRegistry('registry'),
   copilot: readRepositoryAgents('copilot'),
@@ -77,7 +79,11 @@ function feedsFor({ kind, source }: MarketBrowse): Feed[] {
     kind === 'all' ? (['skill', 'mcp', 'agent', 'plugin'] as const) : [kind];
   return kinds.flatMap((kind) =>
     marketplaceFeeds[kind]
-      .filter((feed) => source === 'all' || source === feed)
+      .filter((feed) =>
+        source === 'all'
+          ? feed !== 'skillsmp' && feed !== 'anthropic-skills'
+          : source === feed,
+      )
       .map((source) => ({ kind, source, cursor: null, total: null })),
   );
 }

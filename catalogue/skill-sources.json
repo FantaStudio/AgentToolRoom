@@ -1,0 +1,19 @@
+[
+  {
+    "repository": "anthropics/skills",
+    "paths": ["skills/"]
+  },
+  {
+    "repository": "openai/plugins",
+    "paths": [
+      "plugins/build-macos-apps/skills/",
+      "plugins/build-web-apps/skills/",
+      "plugins/build-web-data-visualization/skills/",
+      "plugins/openai-developers/skills/"
+    ]
+  },
+  {
+    "repository": "vercel-labs/agent-skills",
+    "paths": ["skills/"]
+  }
+]

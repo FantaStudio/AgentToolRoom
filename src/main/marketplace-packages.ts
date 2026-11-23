@@ -379,10 +379,12 @@ async function resolveGitPackage(
   try {
     const pinned = await pinGitHubRepository(
       asset.repository,
-      asset.ref ?? 'HEAD',
+      asset.commit ?? asset.ref ?? 'HEAD',
       signal,
     );
     if ('state' in pinned) return pinned;
+    if (asset.commit && pinned.commit !== asset.commit)
+      return { state: 'unavailable' };
     const packages =
       asset.kind === 'skill'
         ? resolveSkills(asset, pinned, source)

@@ -13,6 +13,7 @@ export type MarketOrder = (typeof marketOrders)[number]['id'];
 const sourceMeasure: Partial<
   Record<MarketItem['source'], MarketMeasure['kind']>
 > = {
+  toolroom: 'repository-stars',
   skills: 'installs',
   clawhub: 'downloads',
   skillsmp: 'repository-stars',

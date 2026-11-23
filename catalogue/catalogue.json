@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-23T13:29:50.304Z",
+  "repositories": [
+    {
+      "repository": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "repositoryStars": 199270,
+      "skills": [
+        {
+          "path": "skills/academy-guide/SKILL.md",
+          "blob": "cefeaeb20cc29a803af0335d7c7155b066d8770f",
+          "name": "academy-guide",
+          "description": "Stop and check this skill before finishing any reply to a question about how to use Claude or a Claude product — it recommends matching courses, tutorials, and use cases from Claude Academy (academy.claude.com), Anthropic's learning hub. Trigger on: \"how do I\", \"how can I\", \"getting started with\", \"what can Claude do\", \"teach me\", \"learn to use\"; questions about artifacts, projects, skills, plugins, connectors, MCP; requests about rolling Claude out to a team, class, or organization; and any ask for training materials, onboarding content, or learning resources. Use it when the user is learning how to use a feature or product — not when they are mid-task and just want the task done. This skill composes with other skills: after consulting product documentation to answer how a Claude feature works, also check here for a matching course or tutorial — a docs-grounded answer and an Academy recommendation belong together. Only recommend on a strong match; never invent Academy content."
+        },
+        {
+          "path": "skills/algorithmic-art/SKILL.md",
+          "blob": "634f6fa42e4e697fa6afd293acd7fb8246574876",
+          "name": "algorithmic-art",
+          "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generative art, algorithmic art, flow fields, or particle systems. Create original algorithmic art rather than copying existing artists' work to avoid copyright violations."
+        },
+        {
+          "path": "skills/brand-guidelines/SKILL.md",
+          "blob": "47c72c607bdb5dd81bdea5de2b5e4f3992a5fd59",
+          "name": "brand-guidelines",
+          "description": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply."
+        },
+        {
+          "path": "skills/canvas-design/SKILL.md",
+          "blob": "9f63fee82de84cd4230e1d0e322247b61eb4c94c",
+          "name": "canvas-design",
+          "description": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying existing artists' work to avoid copyright violations."
+        },
+        {
+          "path": "skills/claude-api/SKILL.md",
+          "blob": "fe7e28a55c713933ff98e017112e53c61d8f5537",
+          "name": "claude-api",
+          "description": "Reference for the Claude API / Anthropic SDK — model ids, pricing, params, streaming, tool use, MCP, agents, caching, token counting, model migration.\nTRIGGER — read BEFORE opening the target file; don't skip because it \"looks like a one-liner\" — whenever: the prompt names Claude/Anthropic in any form (Claude, Anthropic, Fable, Opus, Sonnet, Haiku, `anthropic`, `@anthropic-ai`, `claude-*`, `us.anthropic.*`, `[1m]`); the user asks about an LLM (pricing/model choice/limits/caching) — never answer from memory; OR the task is LLM-shaped with provider unstated (agent/MCP/tool-definition/multi-agent/RAG/LLM-judge/computer-use; generate/summarize/extract/classify/rewrite/converse over NL; debugging refusals/cutoffs/streaming/tool-calls/tokens).\nSKIP only when another provider is being worked on (overrides all triggers): OpenAI/GPT/Gemini/Llama/Mistral/Cohere/Ollama named in the query; OR `grep -rE 'openai|langchain_openai|google.generativeai|genai|mistralai|cohere|ollama'` over the project hits (run this grep FIRST if no provider named — don't Read the file)."
+        },
+        {
+          "path": "skills/discernment-nudge/SKILL.md",
+          "blob": "49ebbcad692ffdf70e518087468609a5c4ab9e22",
+          "name": "discernment-nudge",
+          "description": "After you give a substantive answer or draft that the user may act on — advice or recommendations, drafted artifacts such as goals, plans, pitches, proposals, or emails, estimates or projections, analysis or interpretation of data, factual claims they may rely on, or a multi-step argument — invoke this skill BEFORE finalizing your reply and then, if it applies, append 2-3 short follow-up questions, each tied to something specific in what you just produced, that help the user check key facts, probe the reasoning or assumptions, and notice missing context. Do this at most once per conversation. Skip it when the user asked a trivial how-to or simple lookup, wants a purely educational explanation, asked you only to format, convert, or assemble a file from content they provided, is writing code they will run, is doing creative writing or casual chat, or already asked you to double-check, cite, or review — the skill file explains these boundaries and the exact output format."
+        },
+        {
+          "path": "skills/doc-coauthoring/SKILL.md",
+          "blob": "a5a69839ef4a161131d80b6daef10037a9686f4a",
+          "name": "doc-coauthoring",
+          "description": "Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs, or similar structured content. This workflow helps users efficiently transfer context, refine content through iteration, and verify the doc works for readers. Trigger when user mentions writing docs, creating proposals, drafting specs, or similar documentation tasks."
+        },
+        {
+          "path": "skills/docx/SKILL.md",
+          "blob": "a95379e1bb058bbca8c51edbd30de4d31ae4785b",
+          "name": "docx",
+          "description": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). Triggers include: any mention of 'Word doc', 'word document', '.docx', '.dotx', or requests to produce professional documents with formatting like tables of contents, headings, page numbers, or letterheads. Also use when extracting or reorganizing content from .docx or .dotx files, inserting or replacing images in documents, performing find-and-replace in Word files, working with tracked changes or comments, or converting content into a polished Word document. If the user asks for a 'report', 'memo', 'letter', 'template', or similar deliverable as a Word or .docx file, use this skill. Do NOT use for PDFs, spreadsheets, Google Docs, or general coding tasks unrelated to document generation."
+        },
+        {
+          "path": "skills/frontend-design/SKILL.md",
+          "blob": "a5333457c414d20d625f307df945842c0952ecc3",
+          "name": "frontend-design",
+          "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults."
+        },
+        {
+          "path": "skills/internal-comms/SKILL.md",
+          "blob": "56ea935b74f371bfeb4c7d3c19d5139df866e73b",
+          "name": "internal-comms",
+          "description": "A set of resources to help me write all kinds of internal communications, using the formats that my company likes to use. Claude should use this skill whenever asked to write some sort of internal communications (status reports, leadership updates, 3P updates, company newsletters, FAQs, incident reports, project updates, etc.)."
+        },
+        {
+          "path": "skills/mcp-builder/SKILL.md",
+          "blob": "d61a9056202a0f8b2d064c896e62f415c45b1bf1",
+          "name": "mcp-builder",
+          "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK)."
+        },
+        {
+          "path": "skills/pdf/SKILL.md",
+          "blob": "9f606f1cd68dcab9dabb75b548e90c1de028b8a2",
+          "name": "pdf",
+          "description": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill."
+        },
+        {
+          "path": "skills/pptx/SKILL.md",
+          "blob": "6857031b6d9942039b9fe1871887910e8f5c5ff5",
+          "name": "pptx",
+          "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx or .potx file (even if the extracted content will be used elsewhere, like in an email or summary); editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates (.potx), layouts, speaker notes, or comments. Trigger whenever the user mentions \"deck,\" \"slides,\" \"presentation,\" or references a .pptx or .potx filename, regardless of what they plan to do with the content afterward. If a .pptx or .potx file needs to be opened, created, or touched, use this skill."
+        },
+        {
+          "path": "skills/skill-creator/SKILL.md",
+          "blob": "65b3a402dbd09b8e83f9d637c6b553875189085c",
+          "name": "skill-creator",
+          "description": "Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy."
+        },
+        {
+          "path": "skills/slack-gif-creator/SKILL.md",
+          "blob": "16660d8ceb77af47986bba1c9176c2ff3f287a91",
+          "name": "slack-gif-creator",
+          "description": "Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request animated GIFs for Slack like \"make me a GIF of X doing Y for Slack.\""
+        },
+        {
+          "path": "skills/theme-factory/SKILL.md",
+          "blob": "90dfceaf2ecdc191a4dcfb0069768a9560638998",
+          "name": "theme-factory",
+          "description": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly."
+        },
+        {
+          "path": "skills/web-artifacts-builder/SKILL.md",
+          "blob": "8b39b19f259b4216ecb07574741dd8eaa9863a07",
+          "name": "web-artifacts-builder",
+          "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS, shadcn/ui). Use for complex artifacts requiring state management, routing, or shadcn/ui components - not for simple single-file HTML/JSX artifacts."
+        },
+        {
+          "path": "skills/webapp-testing/SKILL.md",
+          "blob": "4726215301db64a0cc4d41fc3219c61f37a30f4a",
+          "name": "webapp-testing",
+          "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs."
+        },
+        {
+          "path": "skills/xlsx/SKILL.md",
+          "blob": "419ecd344b776826107eef93a9727af3772cb755",
+          "name": "xlsx",
+          "description": "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .xltx, .csv, or .tsv file (e.g., adding columns, computing formulas, formatting, charting, cleaning messy data); create a new spreadsheet from scratch or from other data sources; or convert between tabular file formats. Trigger especially when the user references a spreadsheet file by name or path — even casually (like \"the xlsx in my downloads\") — and wants something done to it or produced from it. Also trigger for cleaning or restructuring messy tabular data files (malformed rows, misplaced headers, junk data) into proper spreadsheets. The deliverable must be a spreadsheet file. Do NOT trigger when the primary deliverable is a Word document, HTML report, standalone Python script, database pipeline, or Google Sheets API integration, even if tabular data is involved."
+        }
+      ]
+    },
+    {
+      "repository": "openai/plugins",
+      "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+      "repositoryStars": 8180,
+      "skills": [
+        {
+          "path": "plugins/build-macos-apps/skills/appkit-interop/SKILL.md",
+          "blob": "76783efaece7d8dbb0e8f514d627b5612ad75994",
+          "name": "appkit-interop",
+          "description": "Bridge macOS SwiftUI into AppKit narrowly. Use when implementing representables, reaching NSWindow or panels, handling menus, or using the responder chain."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/build-run-debug/SKILL.md",
+          "blob": "d01792112c8ef8bce476f7d53f6174198486a15f",
+          "name": "build-run-debug",
+          "description": "Build, run, and debug macOS apps with shell-first Xcode and Swift workflows. Use when launching apps or diagnosing build, startup, or runtime failures."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/liquid-glass/SKILL.md",
+          "blob": "9095a81ac1aa478afaee3fe3530bf3d00df7052b",
+          "name": "liquid-glass",
+          "description": "Implement and review macOS SwiftUI Liquid Glass UI. Use when adopting system glass, removing conflicting custom chrome, or building glass surfaces."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/packaging-notarization/SKILL.md",
+          "blob": "13312f11e0f9e145c8f3ccd071c8b1d7451af7da",
+          "name": "packaging-notarization",
+          "description": "Prepare macOS packaging and notarization workflows. Use when archiving apps, validating bundles, or explaining distribution-only failures."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/signing-entitlements/SKILL.md",
+          "blob": "02a6c6633597bdc9ae3c5062a7b62b93b3d2d747",
+          "name": "signing-entitlements",
+          "description": "Inspect macOS signing, entitlements, and Gatekeeper issues. Use when diagnosing code signing, sandbox, hardened runtime, or trust failures."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/swiftpm-macos/SKILL.md",
+          "blob": "a1e6c7727c28b0ab63bbb594f4c090a6638b00b3",
+          "name": "swiftpm-macos",
+          "description": "Build, run, and test SwiftPM macOS packages and executables. Use when the repo is package-first or has no Xcode project."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/swiftui-patterns/SKILL.md",
+          "blob": "1453b20ff0ba9618e3afb23cf318a2b740ac80af",
+          "name": "swiftui-patterns",
+          "description": "Build macOS SwiftUI scenes and components with desktop patterns. Use when shaping windows, commands, toolbars, settings, split views, or inspectors."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/telemetry/SKILL.md",
+          "blob": "c1ba13a5debe597b0bf021d43bfdbec4b91dd294",
+          "name": "telemetry",
+          "description": "Add and verify lightweight macOS runtime telemetry. Use when wiring Logger events or inspecting logs for windows, sidebars, menus, and actions."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/test-triage/SKILL.md",
+          "blob": "3b303e21ec082f1c222c174e42243e5146d2b6d4",
+          "name": "test-triage",
+          "description": "Triage macOS tests across Xcode and SwiftPM. Use when narrowing failures, explaining assertions or crashes, or separating setup from regressions."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/view-refactor/SKILL.md",
+          "blob": "89ccaf7fb79fa23ad361f5d83c85acc6795ee445",
+          "name": "view-refactor",
+          "description": "Refactor macOS SwiftUI views and scenes into stable structure. Use when splitting large views, tightening scene state, or narrowing AppKit escapes."
+        },
+        {
+          "path": "plugins/build-macos-apps/skills/window-management/SKILL.md",
+          "blob": "a5a66a4eca2c3b7b55eb8836f284dbaa6c95a914",
+          "name": "window-management",
+          "description": "Customize macOS SwiftUI windows and scene behavior. Use when tuning window chrome, drag regions, placement, restoration, launch behavior, or borderless windows."
+        },
+        {
+          "path": "plugins/build-web-apps/skills/frontend-app-builder/SKILL.md",
+          "blob": "986beda228c1b4ee6a8882dc54eddd95ebcf2be6",
+          "name": "frontend-app-builder",
+          "description": "Use for new frontend applications, dashboards, games, creative websites, hero sections, and visually driven UI from scratch, or when the user explicitly asks for a redesign/restyle/modernization. Builds from clean, airy, high-taste, readable image-generated concept design with section-specific references, faithful implementation, and browser testing."
+        },
+        {
+          "path": "plugins/build-web-apps/skills/frontend-testing-debugging/SKILL.md",
+          "blob": "ef1203a0f13dfac578bca75139c6ffdfafa730d3",
+          "name": "frontend-testing-debugging",
+          "description": "Use when testing, debugging, or making targeted improvements to rendered frontend apps through the Build Web Apps or web dev plugin: local dev servers, UI regressions, interaction bugs, console errors, responsive layout, and visual QA. Check whether the Browser plugin is available and use it first when it is; otherwise use regular Playwright with the recorded reason."
+        },
+        {
+          "path": "plugins/build-web-apps/skills/shadcn-best-practices/SKILL.md",
+          "blob": "054a0b5627bc32de300db7d64995cd43c92463d4",
+          "name": "shadcn",
+          "description": "Manages shadcn components and projects — adding, searching, fixing, debugging, styling, and composing UI. Provides project context, component docs, and usage examples. Applies when working with shadcn/ui, component registries, presets, --preset codes, or any project with a components.json file. Also triggers for \"shadcn init\", \"create an app with --preset\", or \"switch to --preset\"."
+        },
+        {
+          "path": "plugins/build-web-apps/skills/stripe-best-practices/SKILL.md",
+          "blob": "c7eb81c18b3a8c847c138281a34adceec6ba0837",
+          "name": "stripe-best-practices",
+          "description": "Guides Stripe integration decisions — API selection (Checkout Sessions vs PaymentIntents), Connect platform setup (Accounts v2, controller properties), billing/subscriptions, Treasury financial accounts, integration surfaces (Checkout, Payment Element), and migrating from deprecated Stripe APIs. Use when building, modifying, or reviewing any Stripe integration — including accepting payments, building marketplaces, integrating Stripe, processing payments, setting up subscriptions, or creating connected accounts."
+        },
+        {
+          "path": "plugins/build-web-apps/skills/supabase-best-practices/SKILL.md",
+          "blob": "72480936eae3c0099ac5995e2f9eb3e5ac3f2baf",
+          "name": "supabase-postgres-best-practices",
+          "description": "Postgres performance optimization and best practices from Supabase. Use this skill when writing, reviewing, or optimizing Postgres queries, schema designs, or database configurations."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/accessibility-and-inclusive-visualization/SKILL.md",
+          "blob": "6cef595762177aa3aa1364037a9d417da824ae6d",
+          "name": "accessibility-and-inclusive-visualization",
+          "description": "Make data visualizations accessible and inclusive. Use when the user needs chart or diagram accessibility guidance, text alternatives for complex visuals, color and contrast review, keyboard support, reduced-motion behavior for animation or parallax, or an accessibility QA workflow for exported figures, UML-like diagrams, and dashboards."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/canvas2d-data-visualization/SKILL.md",
+          "blob": "349a15611f2b87336249004d41def5096a6e9667",
+          "name": "canvas2d-data-visualization",
+          "description": "Render data visualizations with Canvas2D. Use when the visualization needs high mark counts, fast redraws, immediate-mode rendering, custom hit testing, or a hybrid Canvas plus SVG or HTML architecture."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/d3-data-visualization/SKILL.md",
+          "blob": "71d3f9ee2fe5954a5c7aaa985ac31f5847214d13",
+          "name": "d3-data-visualization",
+          "description": "Build custom data visualizations with D3. Use when the user needs SVG or DOM-based charts, rich annotation, domain-native contextual backgrounds, data joins, custom scales or interactions, scroll-driven SVG scene states, or precise control over browser visualization behavior."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/dashboards-and-real-time-visualization/SKILL.md",
+          "blob": "6e2999c20b1503f35b46cdfb2d67d42c78baa7d6",
+          "name": "dashboards-and-real-time-visualization",
+          "description": "Design dashboards and live visualization systems. Use when the user needs monitoring views, streaming charts, coordinated interactions, downsampling, or performance-aware operational visualization."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/data-visualization/SKILL.md",
+          "blob": "c7fcf094f16ad8052825d370f3c6891f60c98a4e",
+          "name": "data-visualization",
+          "description": "Route web data visualization work. Use when the user needs chart choice, visual critique, dashboards, maps or geospatial views, Gantt timelines, UML/software diagrams, scrollytelling, reports or exports, testing, accessibility, browser implementation, or concept-first visual design."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/gantt-chart-visualization/SKILL.md",
+          "blob": "c6152f7fbec0d6575ff3f735f136874dc6352232",
+          "name": "gantt-chart-visualization",
+          "description": "Design, critique, route, and implement Gantt charts and schedule visualizations. Use when the user mentions Gantt charts, project schedules, roadmaps with task spans, milestones, dependencies, predecessors, critical path, baselines, WBS, resource plans, capacity timelines, MS Project, Primavera P6, Jira Advanced Roadmaps, GitHub Projects, Smartsheet, monday.com, Asana, ClickUp, Azure DevOps iterations, or importing/exporting project-management data for a timeline chart."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/geospatial-and-cartographic-visualization/SKILL.md",
+          "blob": "51b926ba198cf89b4776a483de5534f596a4521e",
+          "name": "geospatial-and-cartographic-visualization",
+          "description": "Design geospatial and cartographic visualizations. Use when the user needs help deciding whether to use a map, choosing projections or basemaps, building choropleths or symbol maps, or implementing thematic maps, slippy maps, or geospatial interactions with D3 geo, Leaflet, MapLibre, Mapbox GL JS, Google Maps, OpenLayers, deck.gl, ArcGIS Maps SDK, Azure Maps, HERE Maps, CesiumJS, or related tools."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/grammar-of-graphics-and-declarative-visualization/SKILL.md",
+          "blob": "cdb6fdb6aabde83e5efa5548480c2cf7bec3ab40",
+          "name": "grammar-of-graphics-and-declarative-visualization",
+          "description": "Build data visualizations with declarative grammars. Use when the user needs Vega-Lite, Vega, Observable Plot, or grammar-of-graphics reasoning, especially for tabular charts that do not require bespoke rendering."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/node-link-and-diagram-layout/SKILL.md",
+          "blob": "d608506627659ad71286b992937aff39623775db",
+          "name": "node-link-and-diagram-layout",
+          "description": "Choose and apply automatic layout strategies for node-link diagrams and connected-node visuals. Use when the user asks how to auto-arrange nodes, reduce line crossings, route edges, avoid overlaps, stabilize layout, or choose graph-layout algorithms for network diagrams, dependency graphs, database schema diagrams, ERDs, state machines, decision trees, flow diagrams, box-and-line editors, or other line-connected nodes."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/react-and-nextjs-data-visualization/SKILL.md",
+          "blob": "9fb78c4f7e17e82259e8ac3e234778b11f3aa14f",
+          "name": "react-and-nextjs-data-visualization",
+          "description": "Integrate data visualizations into React and Next.js applications. Use when the user needs chart components, UML-like or architecture diagram components, React integration patterns, Next.js client or server boundaries, hydration-safe rendering, lazy loading, framework-aware performance, scroll-driven visual stories, or export guidance."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/reports-pdfs-and-slide-automation/SKILL.md",
+          "blob": "cb3d3753fa0f5afd2ddf019232b49a36fbd63b50",
+          "name": "reports-pdfs-and-slide-automation",
+          "description": "Lay out and export data-rich reports and documents. Use when the user needs report structure, figure packaging, PDFs, PowerPoint or Google Slides automation, or programmatic insertion of visualizations, UML-like diagrams, or architecture diagrams into documents."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/scrollytelling-and-parallax-data-visualization/SKILL.md",
+          "blob": "3d861c961dd48ef0ca8ff3334b72b1f19ae855e9",
+          "name": "scrollytelling-and-parallax-data-visualization",
+          "description": "Design and implement parallax scrolling and scrollytelling data visualizations. Use when the user asks for parallax scrolling, scrollytelling, scroll-driven timelines, sticky graphics, Scrollama, ScrollTrigger, ScrollTimeline, view timelines, rich-media timelines, moviescrollers, scroll-scrubbed charts, staged narrative reveals, or interactive visual stories where scrolling changes a data visualization or media scene."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/statistical-and-uncertainty-visualization/SKILL.md",
+          "blob": "4370b0a0be83ea92be56f260c23888065155f686",
+          "name": "statistical-and-uncertainty-visualization",
+          "description": "Design statistically honest and uncertainty-aware visualizations. Use when the user needs help showing distributions, intervals, confidence, missingness, sampling effects, or analytical rigor in charts and dashboards."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/testing-data-visualizations/SKILL.md",
+          "blob": "6804377cb3951d990730fe1858db869743fec582",
+          "name": "testing-data-visualizations",
+          "description": "Test data visualizations and dashboards. Use when the user needs chart or diagram test strategy, screenshot or image diff testing, visual regression, mocked or synthetic chart data, component or unit tests, E2E dashboard QA, interactive UML-like diagram verification, scroll-driven story verification, export verification, or guidance on avoiding brittle over-testing."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/threejs-data-visualization/SKILL.md",
+          "blob": "c3dcf7f190beb323c6b13bed2b28de29c4f25a56",
+          "name": "threejs-data-visualization",
+          "description": "Render WebGL-accelerated data visualizations with Three.js, raw WebGL, deck.gl, luma.gl, PixiJS, Sigma.js, Plotly WebGL traces, ECharts GL, CesiumJS, Babylon.js, or related GPU libraries. Use when the visualization needs true spatial structure, dense 2D or 3D GPU rendering, particle or flow animation, volumetric views, or interactive exploration that adds real analytical value."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/typescript-data-visualization-engineering/SKILL.md",
+          "blob": "6eab264f8506e58f157d5457812914de159ad23e",
+          "name": "typescript-data-visualization-engineering",
+          "description": "Build typed data visualizations in TypeScript. Use when the user wants TypeScript visualization code, typed data models, browser visualization components, UML-like diagram models, interactive graph or architecture diagram contracts, scroll-driven scene contracts, library selection guidance, or a maintainable visualization architecture beyond React- or Next-specific concerns."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/uml-and-software-architecture-visualization/SKILL.md",
+          "blob": "cd9afdc6cf81cc9989dec65955e1b5c344ffca86",
+          "name": "uml-and-software-architecture-visualization",
+          "description": "Design, critique, read, write, render, and implement UML and UML-like software diagrams. Use when the user mentions UML, sequence diagrams, class diagrams, activity diagrams, state machines, use case diagrams, component diagrams, deployment diagrams, object diagrams, package diagrams, profile diagrams, timing diagrams, communication diagrams, interaction overview diagrams, composite structure diagrams, ERDs, database schema diagrams, C4, BPMN, swimlanes, flowcharts, network diagrams, application architecture diagrams, software architecture diagrams, diagram-as-code, model-as-code, XMI, UMLDI, PlantUML, Mermaid, Graphviz DOT, D2, Structurizr, DBML, diagrams.net/draw.io, Kroki, or interactive diagram editors and explorers."
+        },
+        {
+          "path": "plugins/build-web-data-visualization/skills/visualization-strategy-and-critique/SKILL.md",
+          "blob": "7ac5e20f09457bd6089b16512a895cd452815774",
+          "name": "visualization-strategy-and-critique",
+          "description": "Choose, lay out, critique, and explain data visualizations. Use when the user asks what visualization fits a dataset or goal, how a chart, dashboard, operational workspace, UML-like diagram, or software architecture diagram should be composed or interacted with, asks for visual page design, a layout mockup, generated large-screen and mobile concept images, or to be shown what a visualization could look like, when domain-native contextual surfaces or graphical backgrounds may help, when scrollytelling or parallax might be appropriate, wants a critique of an existing visualization, or needs guidance grounded in trusted visualization theory and practice. For advanced visual design or page-layout prompts where composition affects understanding, Codex must generate and show both large-screen and mobile portrait image concepts before implementation or text-only design handoff, plus mobile landscape when needed."
+        },
+        {
+          "path": "plugins/openai-developers/skills/agents-sdk/SKILL.md",
+          "blob": "fad004d18f94c7d1f06fe44902003014f6d23e0a",
+          "name": "agents-sdk",
+          "description": "Build, run, deploy, and evaluate OpenAI Agents SDK apps from Codex. Use when the user asks to create or adapt an Agents SDK app, build from a prompt or Codex thread, prepare a runnable agent prototype, add a focused eval harness, or deploy locally through the Agents SDK Deployment Manager."
+        },
+        {
+          "path": "plugins/openai-developers/skills/build-chatgpt-app/SKILL.md",
+          "blob": "0ff80dbe7e8863b37d0ea38f70250ba6df97e8b9",
+          "name": "build-chatgpt-app",
+          "description": "Build, scaffold, refactor, and troubleshoot ChatGPT Apps SDK applications that combine an MCP server and widget UI. Use when Codex needs to design tools, register UI resources, wire the MCP Apps bridge or ChatGPT compatibility APIs, apply Apps SDK metadata or CSP or domain settings, or produce a docs-aligned project scaffold. Prefer a docs-first workflow by invoking the openai-docs skill or OpenAI developer docs MCP tools before generating code."
+        },
+        {
+          "path": "plugins/openai-developers/skills/chatgpt-app-submission/SKILL.md",
+          "blob": "b6bcc4437c0776564f8076b90c13a3b11d156a7d",
+          "name": "chatgpt-app-submission",
+          "description": "Inspect a ChatGPT Apps MCP server codebase and generate chatgpt-app-submission.json with app info suggestions, tool hint justifications, test cases, and negative test cases, then report review-check findings and outputSchema warnings for submission review."
+        },
+        {
+          "path": "plugins/openai-developers/skills/openai-api-troubleshooting/SKILL.md",
+          "blob": "8362db44692d9beb8d4c6c3b12c5df03aa464a9f",
+          "name": "openai-api-troubleshooting",
+          "description": "Use when an OpenAI API request fails and Codex needs to classify the likely cause, explain the next step, and route to the right follow-up. Covers common runtime failures such as blocked outbound network access, invalid credentials, exhausted API quota or credits, rate limits, and model, project, or organization access issues; delegate key provisioning to openai-platform-api-key and current documentation lookups to openai-docs."
+        },
+        {
+          "path": "plugins/openai-developers/skills/openai-platform-api-key/SKILL.md",
+          "blob": "c2201e356523bcfa6a0442c626cec519a70e6f5f",
+          "name": "openai-platform-api-key",
+          "description": "Use when Codex is asked to build, run, test, debug, or configure an OpenAI-backed or provider-unspecified AI app, UI, script, CLI, generator, or tool, especially requests phrased only as \"using AI\" or generators driven by forms/user input; also use for OPENAI_API_KEY or sk-proj setup. Do not gate model or prompt migrations that can proceed with source edits and offline validation. Otherwise treat this as the credential gate: inspect safely, ask reuse-vs-new before API work, and never expose plaintext."
+        }
+      ]
+    },
+    {
+      "repository": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "repositoryStars": 34783,
+      "skills": [
+        {
+          "path": "skills/composition-patterns/SKILL.md",
+          "blob": "d07025bf943345bc1cf15eb923594f889ff881f0",
+          "name": "vercel-composition-patterns",
+          "description": "React composition patterns that scale. Use when refactoring components with boolean prop proliferation, building flexible component libraries, or designing reusable APIs. Triggers on tasks involving compound components, render props, context providers, or component architecture. Includes React 19 API changes."
+        },
+        {
+          "path": "skills/deploy-to-vercel/SKILL.md",
+          "blob": "f3bb68ba31294f0edf81fdb326ddc2666a24e0e0",
+          "name": "deploy-to-vercel",
+          "description": "Deploy applications and websites to Vercel. Use when the user requests deployment actions like \"deploy my app\", \"deploy and give me the link\", \"push this live\", or \"create a preview deployment\"."
+        },
+        {
+          "path": "skills/react-best-practices/SKILL.md",
+          "blob": "237988de4a66dd8a71d30a2c24ebe1a86b58d04e",
+          "name": "vercel-react-best-practices",
+          "description": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements."
+        },
+        {
+          "path": "skills/react-native-skills/SKILL.md",
+          "blob": "73401865dd7440a43c5243b107a3763e0d2f4aae",
+          "name": "vercel-react-native-skills",
+          "description": "React Native and Expo best practices for building performant mobile apps. Use when building React Native components, optimizing list performance, implementing animations, or working with native modules. Triggers on tasks involving React Native, Expo, mobile performance, or native platform APIs."
+        },
+        {
+          "path": "skills/react-view-transitions/SKILL.md",
+          "blob": "665db73fe55b2504d1123857f14606472cdefd0a",
+          "name": "vercel-react-view-transitions",
+          "description": "Guide for implementing smooth, native-feeling animations using React's View Transition API (`<ViewTransition>` component, `addTransitionType`, and CSS view transition pseudo-elements). Use this skill whenever the user wants to add page transitions, animate route changes, create shared element animations, animate enter/exit of components, animate list reorder, implement directional (forward/back) navigation animations, or integrate view transitions in Next.js. Also use when the user mentions view transitions, `startViewTransition`, `ViewTransition`, transition types, or asks about animating between UI states in React without third-party animation libraries."
+        },
+        {
+          "path": "skills/vercel-cli-with-tokens/SKILL.md",
+          "blob": "814423d0c40f56853e0f4f2f64d03a02266dadf4",
+          "name": "vercel-cli-with-tokens",
+          "description": "Deploy and manage projects on Vercel using token-based authentication. Use when working with Vercel CLI using access tokens rather than interactive login — e.g. \"deploy to vercel\", \"set up vercel\", \"add environment variables to vercel\"."
+        },
+        {
+          "path": "skills/vercel-optimize/SKILL.md",
+          "blob": "c8a6d6d7075b2cc3f7921da89de86e6926f78985",
+          "name": "vercel-optimize",
+          "description": "Use for Vercel cost and performance optimization on deployed projects, especially Next.js, SvelteKit, Nuxt, and limited Astro apps. Collect Vercel metrics, usage, project config, and code scan results first; investigate only metric-backed candidates; produce ranked recommendations grounded in verified files and version-aware Vercel/framework docs. Trigger for Vercel bill reduction, slow or expensive routes, caching opportunities, Function Invocations, Build Minutes, Fast Data Transfer, Core Web Vitals, Bot Management, Fluid compute, or cost breakdown requests."
+        },
+        {
+          "path": "skills/web-design-guidelines/SKILL.md",
+          "blob": "6e67f6e080d104973fe89a7903464c74d980edca",
+          "name": "web-design-guidelines",
+          "description": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\"."
+        },
+        {
+          "path": "skills/writing-guidelines/SKILL.md",
+          "blob": "63facf310252a990d154bed12b3dcdd295ba771a",
+          "name": "writing-guidelines",
+          "description": "Review docs/prose for Writing Guidelines compliance. Use when asked to \"review my docs\", \"check writing style\", \"audit prose\", \"review docs voice and tone\", or \"check this page against the writing handbook\"."
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { skillIdSchema, skillWebSourceSchema } from './skill-management';
 const text = z.string().check(z.minLength(1), z.maxLength(256));
 export const marketKindSchema = z.enum(['skill', 'mcp', 'agent', 'plugin']);
 const marketFeedSchema = z.enum([
+  'toolroom',
   'skills',
   'registry',
   'copilot',
@@ -23,7 +24,7 @@ const marketFeedSchema = z.enum([
 export type MarketFeed = z.infer<typeof marketFeedSchema>;
 
 export const marketplaceFeeds: Record<MarketKind, readonly MarketFeed[]> = {
-  skill: ['skills', 'anthropic-skills', 'skillsmp', 'clawhub'],
+  skill: ['toolroom', 'skills', 'clawhub', 'anthropic-skills', 'skillsmp'],
   mcp: ['registry', 'github-mcp'],
   agent: ['copilot', 'voltagent'],
   plugin: [

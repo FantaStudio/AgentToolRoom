@@ -153,6 +153,11 @@ the same application. Support discovery by topic as well as type and name.
   Keep text with Cyrillic in its original form. Determine the language of
   mixed technical prose using its surrounding words when it contains common
   English catalogue terms.
+- **R23** Bundle the Toolroom skill index and show it as a source filter.
+  The main mix uses the bundled index for its Anthropic coverage, and the
+  live Anthropic and SkillsMP feeds remain explicit source choices. See the
+  [bundled skill catalogue](bundled-skill-catalogue.md) for its refresh,
+  offline search, exact install revision and acceptance scenarios.
 
 ## Decisions and reasons
 

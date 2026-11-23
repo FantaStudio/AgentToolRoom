@@ -12,6 +12,7 @@ export type GitAsset = {
   kind: 'skill' | 'agent';
   repository: string;
   ref: string | null;
+  commit?: string;
   file: string | null;
   hint: string | null;
   agentProvider?: 'claude';

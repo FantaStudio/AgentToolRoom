@@ -27,9 +27,9 @@ import {
   currentRevision,
   hasSkillName,
   installedContentHash,
-  isSkillPath,
   readSkillPackage,
   readStableFile,
+  skillDefinition,
   skillPackageFingerprint,
 } from './skill-package';
 import type { SkillFile } from './skill-package';
@@ -119,18 +119,9 @@ export async function prepareSkill(
   destination: MarketDestination,
   recipe: SkillRecipe,
 ): Promise<PreparedSkill> {
-  const fields = await readMarketSkillDefinition(recipe);
-  const name = fields?.name;
-  if (
-    typeof name !== 'string' ||
-    !/^[a-z\d]+(?:-[a-z\d]+)*$/u.test(name) ||
-    name.length > 64 ||
-    !isSkillPath(name) ||
-    name === 'constructor' ||
-    typeof fields?.description !== 'string' ||
-    !fields.description.trim()
-  )
-    throw new MarketplaceUnsupported();
+  const definition = skillDefinition(await readMarketSkillDefinition(recipe));
+  if (!definition) throw new MarketplaceUnsupported();
+  const { name, description } = definition;
   const personal = destination.project === null;
   const target =
     skillTargets[destination.provider][personal ? 'home' : 'project'];
@@ -157,7 +148,7 @@ export async function prepareSkill(
   }
   return {
     name,
-    description: fields.description.trim().slice(0, 2048),
+    description,
     recipe,
     root,
     canonical,

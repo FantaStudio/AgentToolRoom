@@ -106,6 +106,35 @@ for (const version of [legacy, current]) {
         arguments: {},
       });
       expect(JSON.stringify(context)).toContain('Настройки → ИИ-агенты');
+      const query = 'vercel-react-best-practices';
+      const search = async (arguments_: Record<string, unknown>) =>
+        request('tools/call', {
+          name: 'toolroom_marketplace_search',
+          arguments: { query, ...arguments_ },
+        });
+      const local = await search({ kind: 'skill', limit: 1 });
+      const expected = {
+        result: {
+          structuredContent: {
+            state: 'ready',
+            total: 1,
+            failures: [],
+            packages: [
+              {
+                name: query,
+                source: 'toolroom',
+                url: expect.stringMatching(
+                  /^https:\/\/github\.com\/vercel-labs\/agent-skills\/blob\/[a-f0-9]{40}\//u,
+                ),
+              },
+            ],
+          },
+        },
+      };
+      expect(local).toMatchObject(expected);
+      await expect(search({ source: 'toolroom' })).resolves.toMatchObject(
+        expected,
+      );
       if (version === legacy) {
         const invalid = await request('tools/call', {
           name: 'toolroom_weekly_skills',
@@ -120,6 +149,9 @@ for (const version of [legacy, current]) {
         expect(JSON.stringify(shortQuery)).toContain(
           'at least three characters',
         );
+        await expect(
+          search({ kind: 'mcp', source: 'toolroom' }),
+        ).resolves.toMatchObject({ result: { isError: true } });
       }
       expect(unexpected).toEqual([]);
       mcp.stdin.end();

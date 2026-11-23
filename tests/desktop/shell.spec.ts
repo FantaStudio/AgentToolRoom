@@ -774,6 +774,7 @@ test('shares catalogue controls and combines marketplace search, categories and 
   }
 
   await types.getByRole('tab', { name: 'Скиллы', exact: true }).click();
+  await chooseMarketSource(page, 'skills.sh');
   await chooseCategory('Инфографика и дизайн');
   await expect(count).toHaveText('Загружено 1 пакет');
   const design = results.getByText('Инфографика и дизайн', { exact: true });
@@ -1111,6 +1112,103 @@ test('filters public marketplace sources and opens source-specific install optio
     .getByRole('button', { name: 'Подробнее о GitHub manual' })
     .click();
   await expect(panel.getByText(/нужна ручная настройка/u)).toBeVisible();
+});
+
+test('searches and pages the bundled skill catalogue with external feeds offline', async ({
+  desktop,
+}, testInfo) => {
+  type Traffic = { hosts: string[]; opened: string[] };
+  await desktop.evaluate(({ BrowserWindow, shell }) => {
+    const traffic: Traffic = { hosts: [], opened: [] };
+    const runtime: NodeJS.EventEmitter = process;
+    runtime.on(
+      'read-catalogue-traffic',
+      (consume: (value: Traffic) => void) => {
+        consume(traffic);
+      },
+    );
+    globalThis.fetch = (input) => {
+      const { hostname } = new URL(
+        input instanceof Request ? input.url : input.toString(),
+      );
+      traffic.hosts.push(hostname);
+      return Promise.resolve(
+        new Response(null, { status: hostname === 'skillsmp.com' ? 429 : 503 }),
+      );
+    };
+    shell.openExternal = (url) => {
+      traffic.opened.push(url);
+      return Promise.resolve();
+    };
+    BrowserWindow.getAllWindows().at(0)?.setSize(400, 560);
+  });
+  const readTraffic = async () =>
+    desktop.evaluate(() => {
+      const runtime: NodeJS.EventEmitter = process;
+      const readings: Traffic[] = [];
+      runtime.emit('read-catalogue-traffic', (value: Traffic) => {
+        readings.push(value);
+      });
+      const [traffic] = readings;
+      if (!traffic) throw new Error('The catalogue network probe is missing');
+      return traffic;
+    });
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await page.getByRole('tab', { name: 'Маркетплейс' }).click();
+  const results = page.getByRole('region', { name: 'Результаты поиска' });
+  await expect(results.getByText('Часть каталогов недоступна.')).toBeVisible();
+  const before = await readTraffic();
+  expect(before.hosts).not.toContain('skillsmp.com');
+  const source = page.getByRole('button', {
+    name: 'Источник: Основные источники',
+  });
+  await source.press('Enter');
+  await page
+    .getByRole('menuitemradio', { name: 'Каталог Toolroom' })
+    .press('Enter');
+  const count = results.getByRole('status').first();
+  await expect(count).toHaveText(/^Показано 30 из \d+ пакетов$/u);
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(count).toHaveText(/^Показано 60 из \d+ пакетов$/u);
+  await marketSearch(page, 'Next.js performance optimization guidelines');
+  const skill = results.getByRole('button', {
+    name: 'vercel-react-best-practices, vercel-labs/agent-skills',
+    exact: true,
+  });
+  await expect(skill).toBeVisible();
+  await page.getByRole('button', { name: /^Категория:/u }).click();
+  await page
+    .getByRole('menuitemradio', { name: 'Программирование', exact: true })
+    .click();
+  await expect(count).toHaveText('Найдено 1 пакет');
+  await expect(skill).toBeVisible();
+  expect((await readTraffic()).hosts).toEqual(before.hosts);
+  await page.screenshot({
+    path: testInfo.outputPath('toolroom-offline-narrow.png'),
+  });
+
+  await skill.press('Enter');
+  const inspector = page.getByRole('complementary', {
+    name: 'Сведения о пакете',
+  });
+  await inspector
+    .getByRole('link', { name: 'vercel-labs/agent-skills' })
+    .click();
+  await expect
+    .poll(async () => (await readTraffic()).opened)
+    .toEqual([
+      expect.stringMatching(
+        /^https:\/\/github\.com\/vercel-labs\/agent-skills\/blob\/[a-f0-9]{40}\/skills\/react-best-practices\/SKILL\.md$/u,
+      ),
+    ]);
+  await inspector.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(skill).toBeFocused();
+  await chooseMarketSource(page, 'SkillsMP');
+  await expect(
+    results.getByText('Каталог ограничил число запросов.'),
+  ).toBeVisible();
+  expect((await readTraffic()).hosts).toContain('skillsmp.com');
 });
 
 test('shows source totals, published descriptions and popularity on marketplace cards', async ({

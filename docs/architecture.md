@@ -78,6 +78,15 @@ publisher-provided charts from the public skills.sh page in a bounded read.
 The client owns the process and closes it at the end of the connection.
 [Agent integration](tasks/agent-integration.md)
 
+The main process and the stdio MCP server also use the bundled skill snapshot
+through that discovery adapter. `npm run catalogue:refresh` collects and
+validates public metadata in a separate TypeScript build step. It projects
+listing facts from pinned GitHub files, reuses unchanged blob entries and
+atomically replaces the snapshot on success. The renderer receives ordinary
+marketplace DTOs. Install preview and skill update tracking use the existing
+GitHub resource verification and local confirmation paths.
+[Bundled skill catalogue](tasks/bundled-skill-catalogue.md)
+
 ## Proposed source structure
 
 ```text

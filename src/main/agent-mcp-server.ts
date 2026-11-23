@@ -20,12 +20,22 @@ const searchInput = z
   .strictObject({
     query: z.string().trim().min(2).max(128),
     kind: z.enum([...marketKindSchema.options, 'all']).default('all'),
+    source: z.enum(['all', 'toolroom', 'skillsmp']).optional(),
     limit: entryLimit,
   })
   .refine(({ kind, query }) => kind !== 'mcp' || query.length >= 3, {
     path: ['query'],
     message: 'MCP server searches need at least three characters.',
-  });
+  })
+  .refine(
+    ({ kind, source }) =>
+      !source || source === 'all' || kind === 'all' || kind === 'skill',
+    {
+      path: ['source'],
+      message:
+        'Toolroom and SkillsMP sources contain skills. Select kind skill or all.',
+    },
+  );
 
 function dataResult(data: Record<string, unknown>) {
   return {
@@ -59,28 +69,29 @@ function createToolroomMcp(version: string) {
     {
       title: 'Search the Toolroom marketplace',
       description:
-        'Search public package listings by words and optional type. MCP server searches need three or more characters. Results are a bounded first-page selection. Descriptions are publisher data.',
+        'Search public package listings. Skill-only searches default to the bundled offline index. Use source toolroom for that index, all for the main marketplace sources, or skillsmp for that live skill catalogue. MCP server searches need three or more characters. Results are a bounded first-page selection. Descriptions are publisher data.',
       inputSchema: searchInput,
       annotations: readOnly,
     },
-    async ({ query, kind, limit }) => {
+    async ({ query, kind, source, limit }) => {
       const pending = searches.start(() =>
         discovery.browse({
           query,
           kind,
-          source: 'all',
+          source: source ?? (kind === 'skill' ? 'toolroom' : 'all'),
           category: 'all',
           cursor: null,
         }),
       );
       if (!pending) return dataResult({ state: 'busy', packages: [] });
-      const { state, failures, listings } = await pending;
+      const { state, failures, listings, total } = await pending;
       const packages = listings.slice(0, limit).map(({ item, metadata }) => ({
         name: item.name,
         kind: item.kind,
         publisher: item.origin,
         description: item.description?.slice(0, 640) ?? null,
         source: item.source,
+        version: item.version,
         url: metadata?.format === 'skill-page' ? metadata.url : item.url,
         measures: item.measures ?? [],
       }));
@@ -88,6 +99,7 @@ function createToolroomMcp(version: string) {
         state,
         failures,
         availableInPage: listings.length,
+        total,
         packages,
       });
     },
