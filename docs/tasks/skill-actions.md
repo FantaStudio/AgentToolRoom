@@ -171,3 +171,68 @@ exercising the actual application, IPC and disposable filesystem.
 - **AC-07 not run** on this revision. The current manual-update desktop case
   checks the personal v3 journal. Automatic project updates have separate
   coverage. [Automatic update evidence](skill-auto-update.md#verification)
+
+### Published skill installation and runtime
+
+Tested on macOS arm64 with Electron 45.3.4 and Codex CLI
+0.169.0-alpha.11.1. The reproduction used an isolated copy of the reported
+Impeccable version. Its 69 files and executable modes matched public Git
+commit `b49177d`. With an empty engine cache and network denied, the
+installed launcher failed while fetching its executable. With the verified
+engine in its cache, both `engine-probe` and `context` exited successfully
+under the same restrictions. [Publisher runtime](https://github.com/pbakaus/impeccable#installation)
+
+- **AC-08 passed.** Used visible controls in a production Electron build
+  with disposable profiles. The independent tester installed the published
+  package in Codex, manually updated from `890886c` to `b49177d`, and then
+  exercised automatic update across provider copies. The engine advanced
+  from `0.1.26` to `0.1.27`. The installed 69 files and modes, release
+  SHA-256, v3 lock update and backups matched the upstream evidence. The
+  real Codex app-server listed one enabled definition. Both launcher
+  commands passed with networking denied after each successful operation.
+  A cancelled update and a rejected engine digest preserved the previous
+  files and journal. Retrying from the same profile installed the live
+  release successfully. Automatic update was retested on final source
+  `88f151f`. An earlier production build exercised the same three success
+  paths with live publisher metadata. The independent run used replay of
+  verified public Git commit and tree responses after GitHub's API quota
+  was exhausted. Publisher files and successful engine downloads remained
+  live. See `.local/skill-runtime-proof/live-final.log` and
+  `.local/skill-runtime-proof/independent/report.md`.
+- **AC-09 passed for published samples.** On `e183ace` the direct GitHub path
+  installed `vercel-react-best-practices` into Cursor, and ClawHub installed
+  `steipete/weather` into Codex. Installed definitions were visible to Codex
+  in the disposable profile. The final signed package repeated the live
+  ClawHub installation and Codex discovery on `88f151f`. The bundled Toolroom
+  catalogue and Anthropic Skills both installed the published `doc-coauthoring`,
+  into Claude Code and Copilot respectively. The separate skills.sh install
+  check reached package selection and a retry hit the GitHub API limit.
+  SkillsMP search was rate-limited. Their live installations were unverified
+  in this run.
+  The ClawHub sample covers installation. R1 defines the supported revision
+  source for updates. See `.local/skill-runtime-proof/sources.log` and
+  `.local/skill-runtime-proof/skills-sh-reviewed.log` and
+  `.local/skill-runtime-proof/clawhub-final.log`.
+
+The Windows launcher format and publisher x64 fallback on ARM64 have unit
+coverage. End-to-end runtime verification covered macOS arm64 with the default
+engine cache on the same filesystem as the home directory.
+
+On product source `88f151f`, `CHOKIDAR_USEPOLLING=1 npm run check` passed
+TypeScript, zero-warning lint, formatting, FSD, dependency and duplication
+checks with 89 Jest tests and 0.21% duplicated lines. `npm run build` and
+`npm exec -- playwright test` passed 26 actual Electron tests in a serial
+run. `npm run check:react -- --scope full --json` analyzed 156 files without
+diagnostics. `workflow.py sonar check --repo "$PWD" --base b34f808 --format json`
+checked all 18 supported changed source and test files in standalone mode
+with matching SHA-256 and zero findings. Markdown is outside Sonar's supported
+scope. The independent quality reviewer confirmed the addressed findings and
+passed the scoped TypeScript idiom check. Logs are in `.local/skill-runtime-proof/`.
+
+`electron-builder --dir --publish never` packaged macOS arm64. The bundle
+passed `codesign --verify --deep --strict` and all 14 compiled files matched
+the packaged ASAR. The normal local bundle was replaced and the new window
+launched. The previous bundle was retained. The installed ASAR SHA-256 was
+`e2e8bfb64b85144a1d146269a59a666942a1d6c578d8457bf23649f254f2376b`.
+See `.local/skill-runtime-proof/asar-final-guard.json` and
+`.local/skill-runtime-proof/promote-final.log`.

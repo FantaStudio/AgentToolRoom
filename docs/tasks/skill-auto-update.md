@@ -182,3 +182,25 @@ The release source is `4b857fa`. The final independent feature retest ran on
 Evidence includes `tests/desktop/shell.spec.ts`, the scheduler Jest case,
 the `update-progress-marketplace.png` desktop capture and
 `.local/catalogue-activity-evidence/independent-acceptance.md`.
+
+### Published Impeccable versions
+
+- **AC-02a passed** on `88f151f` in real Electron with disposable profile
+  data. Codex and Claude Code advanced from public Impeccable `890886c` to
+  `b49177d`. The prior release contained a batch launcher with CRLF
+  checkout bytes. The two untouched folders updated and their backups
+  kept all 69 old files and modes. The edited Cursor copy and its tracked
+  revision stayed intact. The group downloaded one matching engine. The
+  actual Codex app-server found the updated skill and both offline
+  launcher commands exited successfully.
+- **R6, R8 and R10 passed** for the engine stage on `1441994`. A paused
+  request showed **Готовим движок** as indeterminate progress. Disabling
+  sent an abort signal, removed the subscription and preserved the prior
+  skill and journal. An HTTP 503 at the same stage showed the engine
+  error, preserved the original bytes and scheduled a retry one hour
+  later. These two scenarios controlled the release response. The success
+  run used the live release and public skill files with verified Git
+  metadata replay for the quota-limited API.
+
+See `.local/skill-runtime-proof/independent/report.md` and the
+[manual update and runtime acceptance](skill-actions.md#published-skill-installation-and-runtime).
