@@ -1,4 +1,5 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
+import type { AgentIntegrationCopy } from '../../../contracts/agent-integration';
 import type { SkillDestination } from '../../../contracts/skill-actions';
 import type { SkillAutoAction } from '../../../contracts/skill-auto';
 import type {
@@ -28,6 +29,10 @@ export async function getLaunchAtLogin() {
 
 export async function setLaunchAtLogin(enabled: boolean) {
   return desktop().setLaunchAtLogin(enabled);
+}
+
+export async function copyAgentIntegration(target: AgentIntegrationCopy) {
+  return desktop().copyAgentIntegration(target);
 }
 
 export async function getCatalogue() {

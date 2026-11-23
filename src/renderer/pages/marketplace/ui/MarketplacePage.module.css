@@ -42,6 +42,17 @@
   margin: 0;
 }
 
+.resultHeader[data-sortable='true'] {
+  min-block-size: 57px;
+}
+
+.sortFeedback {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
 .resultHeader button {
   flex: none;
 }

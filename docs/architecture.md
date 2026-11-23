@@ -68,6 +68,16 @@ validates unknown input at runtime. Subscriptions have explicit teardown, scan
 generation IDs reject obsolete results, and a bounded event feed prevents an
 unbounded queue from a noisy filesystem.
 
+An MCP client can run the packaged executable with `--toolroom-mcp`. That mode
+starts a stdio server with the official TypeScript SDK, a temporary Electron
+profile and an independent lifecycle. It exposes the generic product guide
+and public marketplace queries. The desktop window, desktop single-instance
+lock and inventory worker are outside this startup path. Marketplace search
+uses the same public discovery adapters as the app. The weekly query ranks
+publisher-provided charts from the public skills.sh page in a bounded read.
+The client owns the process and closes it at the end of the connection.
+[Agent integration](tasks/agent-integration.md)
+
 ## Proposed source structure
 
 ```text

@@ -20,6 +20,13 @@ const sourceMeasure: Partial<
   'github-mcp': 'repository-stars',
 };
 
+const orderLabels: Record<MarketMeasure['kind'], string> = {
+  installs: 'По установкам',
+  downloads: 'По скачиваниям',
+  stars: 'По звёздам ClawHub',
+  'repository-stars': 'По звёздам GitHub',
+};
+
 export function supportsPopularity({ source, kind }: MarketBrowse) {
   return source === 'all'
     ? kind !== 'agent'
@@ -27,19 +34,38 @@ export function supportsPopularity({ source, kind }: MarketBrowse) {
 }
 
 export function popularListings(items: readonly MarketItem[]) {
-  const groups = new Map<MarketItem['source'], MarketItem[]>();
-  for (const item of items) {
-    const group = groups.get(item.source);
-    if (group) group.push(item);
-    else groups.set(item.source, [item]);
+  const groups = new Map<
+    MarketItem['source'],
+    { item: MarketItem; slot: number }[]
+  >();
+  for (const [slot, item] of items.entries()) {
+    const group = groups.get(item.source) ?? [];
+    group.push({ item, slot });
+    groups.set(item.source, group);
   }
-  return [...groups].flatMap(([source, group]) => {
+  const ordered = [...items];
+  let metric: MarketMeasure['kind'] | undefined;
+  for (const [source, group] of groups) {
     const kind = sourceMeasure[source];
-    if (!kind) return group;
-    const value = (item: MarketItem) =>
-      item.measures?.find((entry) => entry.kind === kind)?.value ?? -1;
-    return group.sort((left, right) => value(right) - value(left));
-  });
+    if (!kind || group.length < 2) continue;
+    const ranks = group.map(({ item }) => ({
+      item,
+      value: item.measures?.find((entry) => entry.kind === kind)?.value ?? -1,
+    }));
+    if (ranks.every(({ value }) => value < 0)) continue;
+    metric ??= kind;
+    ranks.sort((left, right) => right.value - left.value);
+    for (const [index, { item }] of ranks.entries()) {
+      const original = group[index];
+      if (original) ordered[original.slot] = item;
+    }
+  }
+
+  if (!metric) return { items, feedback: 'Мало данных для сортировки' };
+  const label = groups.size === 1 ? orderLabels[metric] : 'Внутри источников';
+  const matchesSource = ordered.every((item, index) => item === items[index]);
+  const feedback = matchesSource ? `${label}. Порядок совпал` : label;
+  return { items: ordered, feedback };
 }
 
 const plural = new Intl.PluralRules('ru-RU');

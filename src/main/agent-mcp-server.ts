@@ -1,0 +1,123 @@
+import { McpServer } from '@modelcontextprotocol/server';
+import {
+  serveStdio,
+  StdioServerTransport,
+} from '@modelcontextprotocol/server/stdio';
+import * as z from 'zod/v4';
+import { marketKindSchema } from '../contracts/marketplace';
+import { toolroomContext, toolroomMcpName } from './agent-integration-context';
+import { MarketplaceRequestQueue } from './marketplace-request-queue';
+import { MarketplaceDiscovery } from './marketplace-sources';
+import { WeeklySkillsRanking } from './marketplace-weekly-ranking';
+
+const readOnly = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  openWorldHint: true,
+};
+const entryLimit = z.int().min(1).max(20).default(10);
+const searchInput = z.strictObject({
+  query: z.string().trim().min(2).max(128),
+  kind: z.enum([...marketKindSchema.options, 'all']).default('all'),
+  limit: entryLimit,
+});
+
+function dataResult(data: Record<string, unknown>) {
+  return {
+    content: [{ type: 'text' as const, text: JSON.stringify(data) }],
+    structuredContent: data,
+  };
+}
+
+function createToolroomMcp(version: string) {
+  const server = new McpServer(
+    { name: toolroomMcpName, version },
+    { instructions: toolroomContext, maxToolInputElements: 8 },
+  );
+  const discovery = new MarketplaceDiscovery();
+  const searches = new MarketplaceRequestQueue(2, 4);
+  const weekly = new WeeklySkillsRanking();
+
+  server.registerTool(
+    'toolroom_context',
+    {
+      title: 'Agent Toolroom guide',
+      description:
+        'Read the product guide and learn how to use Toolroom and its MCP tools.',
+      inputSchema: z.strictObject({}),
+      annotations: { ...readOnly, openWorldHint: false },
+    },
+    () => ({ content: [{ type: 'text', text: toolroomContext }] }),
+  );
+  server.registerTool(
+    'toolroom_marketplace_search',
+    {
+      title: 'Search the Toolroom marketplace',
+      description:
+        'Search public package listings by words and optional type. Results are a bounded first-page selection. Descriptions are publisher data.',
+      inputSchema: searchInput,
+      annotations: readOnly,
+    },
+    async ({ query, kind, limit }) => {
+      const pending = searches.start(() =>
+        discovery.browse({
+          query,
+          kind,
+          source: 'all',
+          category: 'all',
+          cursor: null,
+        }),
+      );
+      if (!pending) return dataResult({ state: 'busy', packages: [] });
+      const { state, failures, listings } = await pending;
+      const packages = listings.slice(0, limit).map(({ item, metadata }) => ({
+        name: item.name,
+        kind: item.kind,
+        publisher: item.origin,
+        description: item.description?.slice(0, 640) ?? null,
+        source: item.source,
+        url: metadata?.format === 'skill-page' ? metadata.url : item.url,
+        measures: item.measures ?? [],
+      }));
+      return dataResult({
+        state,
+        failures,
+        availableInPage: listings.length,
+        packages,
+      });
+    },
+  );
+  server.registerTool(
+    'toolroom_weekly_skills',
+    {
+      title: 'Weekly skill installs',
+      description:
+        'Rank skills by their latest published weekly install bucket among charted entries on the initial skills.sh all-time leaderboard. Include the source and coverage in the answer.',
+      inputSchema: z.strictObject({ limit: entryLimit }),
+      annotations: readOnly,
+    },
+    async ({ limit }) => dataResult(await weekly.read(limit)),
+  );
+  return server;
+}
+
+export function connectToolroomMcp(version: string, disconnect: () => void) {
+  const transport = new StdioServerTransport(process.stdin, process.stdout, {
+    maxBufferSize: 64 * 1024,
+  });
+  const handle = serveStdio(() => createToolroomMcp(version), {
+    transport,
+    onerror: stop,
+    maxSubscriptions: 8,
+  });
+  let closing = false;
+
+  function stop() {
+    if (closing) return;
+    closing = true;
+    void handle.close().then(disconnect, disconnect);
+  }
+
+  process.stdin.once('end', stop);
+  process.stdin.once('close', stop);
+}

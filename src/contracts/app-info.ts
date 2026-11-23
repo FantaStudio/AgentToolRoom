@@ -26,6 +26,7 @@ import type {
   SkillAutoStatus,
 } from './skill-auto';
 import type { LaunchAtLogin } from './launch-at-login';
+import type { AgentIntegrationCopy } from './agent-integration';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -45,6 +46,7 @@ export interface ToolroomApi {
   getAppInfo(): Promise<AppInfo>;
   getLaunchAtLogin(): Promise<LaunchAtLogin>;
   setLaunchAtLogin(enabled: boolean): Promise<LaunchAtLogin>;
+  copyAgentIntegration(target: AgentIntegrationCopy): Promise<boolean>;
   getCatalogue(): Promise<CatalogueSnapshot>;
   refreshCatalogue(): Promise<CatalogueSnapshot>;
   attachCatalogueProject(): Promise<CatalogueSnapshot | null>;

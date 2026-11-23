@@ -12,6 +12,7 @@ import {
   SheetTitle,
   Switch,
 } from '../shared/ui/shadcn';
+import { AgentIntegrationOption } from './AgentIntegrationOption';
 import styles from './SettingsSheet.module.css';
 
 const stateMessage: Record<LaunchAtLogin, string> = {
@@ -153,6 +154,7 @@ export function SettingsSheet() {
           </SheetDescription>
         </SheetHeader>
         <LaunchAtLoginOption />
+        <AgentIntegrationOption />
       </SheetContent>
     </Sheet>
   );

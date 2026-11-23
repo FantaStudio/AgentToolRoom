@@ -119,7 +119,9 @@ the same application. Support discovery by topic as well as type and name.
   Preserve zero and omit missing or invalid measures. Reuse the filter
   control for sorting already loaded cards by popularity within each
   source. Keep the original order available and preserve selection,
-  filters and pagination when sorting.
+  filters and pagination when sorting. Keep source positions in the mixed
+  gallery. When popularity is selected, report the metric, whether the
+  source order already matches, or that the sample has too few measures.
 - **R20** Open the selected package's details from its marketplace card.
   Clicking the title or card surface opens the existing inspector, including
   on narrow windows. The title is a keyboard-operable button. Footer
@@ -449,6 +451,11 @@ give the gallery and package list the available width.
   listing out of order and verify the translation uses the newer search.
   Confirm local library descriptions and unsupported languages keep their
   text, including localized phrases that contain English technical terms.
+- **AC-20** covers R19. Select popularity for loaded cards with out-of-order
+  counts, tied counts, missing counts and an already ordered sample. Verify
+  actual card order, feedback and the original order after switching back.
+  Mix sources that use installs, downloads and stars and confirm each source
+  retains its gallery positions. Verify keyboard operation and narrow layout.
 
 ## Verification
 

@@ -19,6 +19,18 @@ Electron opens a desktop window. Its development renderer binds to
 and open the application under `release/build/`. The tested development platform
 is macOS arm64.
 
+## Connect an AI assistant
+
+In the app, open **Настройки → ИИ-агенты** and copy the setup for your
+local client. A client with manual stdio configuration can also launch the
+installed app's executable with `--toolroom-mcp` as its argument. The client
+starts it on demand.
+
+Try asking the connected assistant «Покажи пять скиллов с наибольшим числом
+установок за последнюю опубликованную неделю по данным Agent Toolroom».
+Use **Скопировать контекст** to share the product guide in a chat.
+[MCP setup and weekly ranking scope](docs/tasks/agent-integration.md)
+
 ## Checks
 
 - `npm run check` runs strict TypeScript, typed ESLint with SonarJS, Prettier, Steiger,

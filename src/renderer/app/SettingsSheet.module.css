@@ -17,7 +17,7 @@
 }
 
 .heading > div,
-.option label {
+.option > label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -54,4 +54,28 @@
 
 .option .error {
   color: var(--destructive);
+}
+
+.agentOption {
+  gap: 9px;
+}
+
+.agentOption h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.agentOption .setupHelp {
+  min-block-size: 3em;
+  overflow-wrap: anywhere;
+}
+
+.agentActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.agentOption output {
+  min-block-size: 1.5em;
 }

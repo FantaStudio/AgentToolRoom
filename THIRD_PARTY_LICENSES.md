@@ -35,6 +35,7 @@ The MIT terms above also apply to these components and dependencies.
   use-sidecar — Copyright (c) 2017 Anton Korzunov
 - get-nonce — Copyright (c) 2020 Anton Korzunov
 - tinyld — Copyright (c) 2021 Komodo
+- Model Context Protocol TypeScript SDK (MIT-covered contributions) — Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
 
 ### Lucide React
 
@@ -182,7 +183,12 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### Class Variance Authority
+### Class Variance Authority and Model Context Protocol TypeScript SDK
+
+The Apache 2.0 terms below apply to Class Variance Authority and to Apache 2.0
+contributions bundled from `@modelcontextprotocol/server` and
+`@modelcontextprotocol/core`. MIT-covered SDK contributions retain the MIT
+terms above. The SDK documentation is available under CC BY 4.0.
 
 ```text
                                  Apache License

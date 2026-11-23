@@ -186,19 +186,31 @@ function MarketResultSummary({
   result,
   request,
   canSort,
+  sortFeedback,
   hideCount,
   order,
   onOrder,
   onRetry,
 }: Pick<Props, 'result' | 'request' | 'order' | 'onOrder' | 'onRetry'> &
-  Readonly<{ canSort: boolean; hideCount: boolean }>) {
+  Readonly<{
+    canSort: boolean;
+    hideCount: boolean;
+    sortFeedback: string | undefined;
+  }>) {
   const preview = request.kind === 'all' && request.source === 'all';
   const count = result && !hideCount ? marketCount(result, preview) : null;
 
   return (
     <>
-      <div className={styles.resultHeader}>
-        <CatalogueCount>{result ? count : 'Загружаем каталог…'}</CatalogueCount>
+      <div className={styles.resultHeader} data-sortable={canSort}>
+        <div>
+          <CatalogueCount>
+            {result ? count : 'Загружаем каталог…'}
+          </CatalogueCount>
+          {canSort && (
+            <output className={styles.sortFeedback}>{sortFeedback}</output>
+          )}
+        </div>
         {canSort && (
           <CatalogueFilterMenu
             name="Сортировка загруженных"
@@ -241,8 +253,11 @@ export function MarketResults({
   const feedback = resultFeedback(result, request.category, hint);
   const items = result?.items ?? [];
   const canSort = supportsPopularity(request);
-  const displayed =
-    canSort && order === 'popular' ? popularListings(items) : items;
+  const popularity =
+    canSort && order === 'popular' && items.length
+      ? popularListings(items)
+      : null;
+  const displayed = popularity?.items ?? items;
 
   return (
     <section aria-label="Результаты поиска" className={styles.results}>
@@ -250,6 +265,7 @@ export function MarketResults({
         result={result}
         request={request}
         canSort={canSort}
+        sortFeedback={popularity?.feedback}
         hideCount={Boolean(feedback?.error || hint)}
         order={order}
         onOrder={onOrder}

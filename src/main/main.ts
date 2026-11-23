@@ -38,6 +38,11 @@ import {
   trashSkillsArguments,
 } from '../contracts/catalogue';
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
+import { toolroomMcpFlag } from './agent-integration-context';
+import {
+  registerAgentIntegrationIpc,
+  startMcpMode,
+} from './agent-integration-runtime';
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
 import { readLaunchAtLogin, setLaunchAtLogin } from './launch-at-login';
@@ -50,10 +55,6 @@ import { checkSkillUpdates } from './skill-updates';
 import { getRendererLocation } from './renderer-location';
 
 let mainWindow: BrowserWindow | undefined;
-
-app.setName('Agent Toolroom');
-app.enableSandbox();
-registerAppScheme();
 
 async function openWindow(entry: string) {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
@@ -217,6 +218,7 @@ function registerIpc(origin: string) {
     }
   }
   registerMarketplaceIpc(marketplace, authorize);
+  registerAgentIntegrationIpc(authorize);
 
   ipcMain.handle(appInfoChannel, (event, ...args: unknown[]) => {
     authorize(event);
@@ -382,10 +384,21 @@ function handleStartupFailure(error: unknown) {
   app.exit(1);
 }
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+function launchDesktop() {
+  app.setName('Agent Toolroom');
+  app.enableSandbox();
+  registerAppScheme();
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+  if (app.requestSingleInstanceLock()) {
+    void app.whenReady().then(start).catch(handleStartupFailure);
+  } else app.quit();
+}
 
-if (app.requestSingleInstanceLock()) {
-  void app.whenReady().then(start).catch(handleStartupFailure);
-} else app.quit();
+if (app.commandLine.hasSwitch(toolroomMcpFlag)) {
+  void startMcpMode().catch(() => {
+    process.stderr.write('Agent Toolroom could not start its MCP server.\n');
+    app.exit(1);
+  });
+} else launchDesktop();

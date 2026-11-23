@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  agentIntegrationChannel,
+  agentIntegrationCopyResult,
+} from '../contracts/agent-integration';
+import {
   skillActionChannels,
   skillActionResultSchema,
 } from '../contracts/skill-actions';
@@ -60,6 +64,13 @@ const toolroom: ToolroomApi = {
       enabled,
     );
     return launchAtLoginSchema.parse(response);
+  },
+  async copyAgentIntegration(target) {
+    const response: unknown = await ipcRenderer.invoke(
+      agentIntegrationChannel,
+      target,
+    );
+    return agentIntegrationCopyResult.parse(response);
   },
   async getCatalogue() {
     const response: unknown = await ipcRenderer.invoke(catalogueChannels.read);

@@ -58,6 +58,8 @@ manage skills from their cards.
   the trigger.
 - Compare cards using reported installs, downloads and source-labelled
   stars. **По популярности** sorts the loaded cards within each source.
+  The result header says which measure was used and when the result already
+  followed that order or supplied too little data to rank.
   The inspector shows exact popularity figures and weekly skills.sh data
   when available. Hover or focus the catalogue name to learn what it is.
 - English public listings in the Russian inspector can be read in Russian
@@ -79,6 +81,17 @@ manage skills from their cards.
   the library, with a clickable source and the selected provider.
 
 [Marketplace requirements and acceptance scenarios](tasks/marketplace.md)
+
+## Use Toolroom from an AI assistant
+
+- Open **Настройки → ИИ-агенты**. Copy the connection for Codex, Cursor,
+  VS Code or Claude Code. The local client can start the app's MCP subprocess
+  after setup. Copy the product guide into a chat with **Скопировать контекст**.
+- Ask the connected client to search public packages or show skills with the
+  most installs in the latest published weekly bucket on the first skills.sh
+  leaderboard page. The result includes its sampling scope and source links.
+
+[Agent integration requirements and acceptance scenarios](tasks/agent-integration.md)
 
 ## Manage skills
 

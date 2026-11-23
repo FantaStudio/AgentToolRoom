@@ -1164,12 +1164,17 @@ test('shows source totals, published descriptions and popularity on marketplace 
     globalThis.fetch = async (input, init) => {
       if (!(input instanceof URL)) return upstream(input, init);
       const { hostname, pathname, searchParams } = input;
-      if (hostname === 'skills.sh' && searchParams.get('q') === 'choice') {
+      const query = searchParams.get('q');
+      if (
+        hostname === 'skills.sh' &&
+        (query === 'choice' || query === 'ordered-choice')
+      ) {
+        const first = { name: 'release-helper', installs: 0 };
+        const high = { name: 'high-choice', installs: 250 };
         return Response.json({
           count: 3,
           skills: [
-            { name: 'release-helper', installs: 0 },
-            { name: 'high-choice', installs: 250 },
+            ...(query === 'choice' ? [first, high] : [high, first]),
             { name: 'unknown-choice', installs: -5 },
           ].map((skill) => ({
             ...skill,
@@ -1179,7 +1184,6 @@ test('shows source totals, published descriptions and popularity on marketplace 
         });
       }
       if (hostname === 'www.skills.sh') return publishedSkill(input);
-      const query = searchParams.get('q');
       if (hostname === 'skillsmp.com' && query?.startsWith('typescript'))
         return skillsMpPage(
           searchParams.has('page'),
@@ -1262,6 +1266,9 @@ test('shows source totals, published descriptions and popularity on marketplace 
   const order = page.getByRole('button', { name: /^Сортировка загруженных:/u });
   await order.press('Enter');
   await page.getByRole('menuitemradio', { name: 'По популярности' }).click();
+  await expect(
+    results.getByText('По установкам', { exact: true }),
+  ).toBeVisible();
   await expect(results.getByRole('heading')).toHaveText([
     'high-choice',
     'release-helper',
@@ -1277,9 +1284,20 @@ test('shows source totals, published descriptions and popularity on marketplace 
   await order.click();
   await page.getByRole('menuitemradio', { name: 'По популярности' }).click();
 
+  await marketSearch(page, 'ordered-choice');
+  await expect(
+    results.getByText('По установкам. Порядок совпал'),
+  ).toBeVisible();
+  await expect(results.getByRole('heading')).toHaveText([
+    'high-choice',
+    'release-helper',
+    'unknown-choice',
+  ]);
+
   await marketSearch(page, 'typescript');
   await chooseMarketSource(page, 'SkillsMP');
   await expect(count).toHaveText('Загружено 1 пакет');
+  await expect(results.getByText('Мало данных для сортировки')).toBeVisible();
   await results.getByRole('button', { name: 'Показать ещё' }).click();
   await expect(count).toHaveText('Загружено 2 пакета');
   await expect(results.getByRole('heading')).toHaveText([
@@ -1861,6 +1879,88 @@ test('reads and changes login startup with system approval and save feedback', a
   await expect(startup).not.toBeChecked();
 });
 
+test('copies local MCP setup and context from settings', async ({
+  desktop,
+}, testInfo) => {
+  const journal = testInfo.outputPath('clipboard.txt');
+  await desktop.evaluate(({ clipboard, BrowserWindow }, file) => {
+    clipboard.writeText = (value) => {
+      return process
+        .getBuiltinModule('node:fs/promises')
+        .writeFile(file, value);
+    };
+    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 640);
+  }, journal);
+
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  const settings = page.getByRole('button', { name: 'Настройки', exact: true });
+  await settings.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Настройки' });
+  const connection = sheet.getByRole('region', { name: 'ИИ-агенты' });
+  const client = connection.getByRole('combobox', { name: 'Клиент MCP' });
+  const setup = connection.getByRole('button', {
+    name: 'Скопировать настройку',
+  });
+
+  await setup.press('Enter');
+  await expect(connection.getByRole('status')).toHaveText(
+    'Настройка скопирована',
+  );
+  expect(await readFile(journal, 'utf8')).toMatch(
+    /^codex mcp add agent-toolroom -- '.+' '.+' '--toolroom-mcp'$/u,
+  );
+  await client.press('Space');
+  await page.getByRole('option', { name: 'Cursor' }).click();
+  await expect(connection.getByRole('status')).toBeEmpty();
+  await expect(
+    connection.getByText('~/.cursor/mcp.json', { exact: false }),
+  ).toBeVisible();
+  await setup.click();
+  await expect(connection.getByRole('status')).toHaveText(
+    'Настройка скопирована',
+  );
+  const cursorConfig: unknown = JSON.parse(await readFile(journal, 'utf8'));
+  expect(cursorConfig).toMatchObject({
+    mcpServers: {
+      'agent-toolroom': { args: [expect.any(String), '--toolroom-mcp'] },
+    },
+  });
+  await chooseFieldOption(client, 'VS Code');
+  await setup.click();
+  await expect(connection.getByRole('status')).toHaveText(
+    'Настройка скопирована',
+  );
+  expect(await readFile(journal, 'utf8')).toContain(
+    'code --add-mcp \'{"name":"agent-toolroom","type":"stdio"',
+  );
+  await chooseFieldOption(client, 'Claude Code');
+  await setup.click();
+  await expect(connection.getByRole('status')).toHaveText(
+    'Настройка скопирована',
+  );
+  expect(await readFile(journal, 'utf8')).toMatch(
+    /^claude mcp add --scope user --transport stdio agent-toolroom -- /u,
+  );
+  await connection
+    .getByRole('button', { name: 'Скопировать контекст' })
+    .press('Enter');
+  await expect(connection.getByRole('status')).toHaveText(
+    'Контекст скопирован',
+  );
+  const context = await readFile(journal, 'utf8');
+  expect(context).toContain('toolroom_weekly_skills');
+  expect(context).not.toContain('schema-review');
+  expect(await sheet.evaluate((element) => element.scrollWidth)).toBe(
+    await sheet.evaluate((element) => element.clientWidth),
+  );
+  await page.screenshot({ path: testInfo.outputPath('agent-setup-400.png') });
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(settings).toBeFocused();
+});
+
 test('shows the gallery and preserves the restricted application bridge', async ({
   desktop,
   project,
@@ -1936,6 +2036,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'getAppInfo',
       'getLaunchAtLogin',
       'setLaunchAtLogin',
+      'copyAgentIntegration',
       'getCatalogue',
       'refreshCatalogue',
       'attachCatalogueProject',
