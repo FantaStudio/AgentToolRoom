@@ -14,18 +14,16 @@ const original: MarketTranslation = { state: 'original' };
 const unavailable: MarketTranslation = { state: 'unavailable' };
 const englishOpening =
   /^(?:checks|verifies|reviews|writes|runs|helps|provides|creates|generates|converts|explains|validates)\b/iu;
-const englishTitle =
-  /^(?:best practices|code review|test summaries|release notes|continuous deployment|pdf tools)[.!?]?$/iu;
+const borrowedTerms =
+  /\b(?:best practices|code review|test summaries|release notes|continuous deployment|pdf tools)\b/giu;
 
 function isEnglish(description: string) {
-  const [detected] = detectAll(description);
+  if (/\p{Script=Cyrillic}/u.test(description)) return false;
+  const prose = description.replace(borrowedTerms, ' ');
+  if (!/\p{L}/u.test(prose)) return prose !== description;
+  const [detected] = detectAll(prose);
   if (detected?.lang === 'en') return true;
-  if (
-    (detected?.accuracy ?? 0) >= 0.2 ||
-    /\p{Script=Cyrillic}/u.test(description)
-  )
-    return false;
-  return englishOpening.test(description) || englishTitle.test(description);
+  return (detected?.accuracy ?? 0) < 0.2 && englishOpening.test(description);
 }
 
 function segments(description: string) {

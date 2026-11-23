@@ -148,6 +148,9 @@ the same application. Support discovery by topic as well as type and name.
   translation. Older searches must never replace the text of a newer listing
   with the same identifier. Keep descriptions whose language is uncertain
   in their original form, including localized descriptions with borrowed terms.
+  Keep text with Cyrillic in its original form. Determine the language of
+  mixed technical prose using its surrounding words when it contains common
+  English catalogue terms.
 
 ## Decisions and reasons
 

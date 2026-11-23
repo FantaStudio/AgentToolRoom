@@ -47,7 +47,10 @@ it('translates English once, observing the UTF-8 byte limit, and preserves other
     'Этот навык проверяет выполненные задачи и помогает писать понятные отчёты.',
     'Este complemento ayuda a revisar los cambios y mejorar la calidad de los documentos.',
     'Outil pour code review',
+    'Outil de release notes',
     'Recetas para code review',
+    'GitHub release notes: работа с версиями',
+    'AI release notes, переводы и версии',
   ])
     await expect(translator.read(description)).resolves.toEqual({
       state: 'original',
@@ -68,16 +71,18 @@ it('translates recognized English technical titles without a full sentence', asy
     .spyOn(globalThis, 'fetch')
     .mockImplementation(() => Promise.resolve(translatedReply()));
   const translator = new MarketplaceTranslations();
-  for (const description of [
+  const samples = [
     'Code review.',
+    'Code review and test checks.',
     'PDF tools',
     'Continuous deployment',
-  ])
+  ];
+  for (const description of samples)
     await expect(translator.read(description)).resolves.toMatchObject({
       state: 'translated',
       original: description,
     });
-  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher).toHaveBeenCalledTimes(samples.length);
 });
 
 it('queues a third short English description while two requests are active', async () => {
