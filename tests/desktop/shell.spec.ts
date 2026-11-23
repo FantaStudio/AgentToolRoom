@@ -1488,6 +1488,7 @@ test('shows catalogue insights, source help and switchable public translations',
   desktop,
 }, testInfo) => {
   const openedSources = testInfo.outputPath('market-insights-links.txt');
+  await writeFile(openedSources, '', 'utf8');
   await mockMarketplace(desktop, openedSources);
   const english =
     'This skill helps review React application code and write reliable implementation notes.';
