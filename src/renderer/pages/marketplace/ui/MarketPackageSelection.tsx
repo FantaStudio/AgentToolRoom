@@ -1,5 +1,5 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   MarketItem,
   MarketPackage,
@@ -72,15 +72,17 @@ function AgentInfo({
 
 function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
   const [failedLink, setFailedLink] = useState<string | null>(null);
+  const linkAttempt = useRef(0);
   const resolved = 'endpoint' in view ? view : null;
   const installAction =
     resolved?.setup === 'editor' ? nativeActions[view.source] : undefined;
 
   async function open(editor: boolean) {
+    const attempt = ++linkAttempt.current;
     const result = await (
       editor ? openMarketplaceEditor(view.id) : openMarketplaceSource(view.id)
     ).catch(() => false);
-    setFailedLink(result ? null : view.id);
+    if (attempt === linkAttempt.current) setFailedLink(result ? null : view.id);
   }
 
   return (
