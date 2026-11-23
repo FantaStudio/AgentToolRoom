@@ -16,14 +16,17 @@ delegated the integration and interface choices. See the existing
   Markdown product context for a chat that accepts pasted text.
 - **R2** A configured local MCP client launches the packaged executable as a
   subprocess and discovers read-only tools. The MCP session works with the
-  desktop window open or closed and ends when the client disconnects. The
+  desktop window open or closed and ends when the client disconnects. Remove
+  the temporary runtime profile at normal exit, including early disconnects.
+  Keep the connection available for a supported protocol-version retry. The
   normal desktop instance keeps its independent lifecycle.
 - **R3** Expose `toolroom_context`, `toolroom_marketplace_search` and
   `toolroom_weekly_skills`. The context explains library discovery, provider
   setup, skill actions, marketplace installation and what each tool can answer.
   Search returns a bounded selection of public packages by search term and
   package type with available source metrics, a link per result and source
-  failures. MCP tool input cannot specify a path, command or URL to fetch.
+  failures. Search for MCP servers requires at least three characters, as the
+  registries require. Tool input cannot specify a path, command or URL to fetch.
 - **R4** The weekly tool ranks the entries with valid weekly charts on the
   initial public skills.sh all-time leaderboard page by the latest published
   weekly bucket. Return the publisher, installs, listing link, coverage,
@@ -64,7 +67,8 @@ delegated the integration and interface choices. See the existing
 ## Acceptance scenarios
 
 - **AC-01** covers R1 and R5. Use the native Settings sheet at desktop and
-  400 px. Select each client with mouse and keyboard, copy its setup, and
+  400 × 430 px. The integration card encloses its actions while the sheet
+  scrolls. Select each client with mouse and keyboard, copy its setup, and
   verify its format with a path containing spaces and shell punctuation.
   Change client and verify copy feedback belongs to the selected client.
   Verify the context copy and Escape/focus return with no app data in the text.
@@ -72,11 +76,16 @@ delegated the integration and interface choices. See the existing
   subprocess with the window closed, then while the desktop is running. Do a
   handshake and list the tools. Read context and search. Verify stdout is
   protocol messages, launch settings stay scoped and end-of-input stops the
-  subprocess. Confirm normal window startup and process isolation.
+  subprocess. Reject a two-character query scoped to MCP servers. Confirm
+  normal window startup and process isolation. Disconnect as soon as the tool
+  list arrives and verify the temporary profile directory is removed. Retry an
+  unsupported protocol version with a supported one on the same connection.
 - **AC-03** covers R3–R5. Rank a fixture with different total and weekly order,
   zero, bad and duplicate charts. Reject bad limits and expose an outage
-  explicitly. Read the live public ranks and verify chosen entries with
-  their charts and links. Confirm the response says which entries it covers.
+  explicitly. Include charted rows through the end of the bounded page, even
+  when the strongest entry is past the 250th row. Read the live public ranks
+  and verify chosen entries with their charts and links. Confirm the response
+  says which entries it covers.
 
 ## Verification
 

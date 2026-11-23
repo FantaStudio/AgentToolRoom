@@ -42,6 +42,7 @@ export async function startMcpMode() {
   app.setPath('sessionData', profile);
   if (process.platform === 'darwin') app.setActivationPolicy('prohibited');
   const { connectToolroomMcp } = await import('./agent-mcp-server');
+  await app.whenReady();
   connectToolroomMcp(app.getVersion(), () => {
     app.quit();
   });

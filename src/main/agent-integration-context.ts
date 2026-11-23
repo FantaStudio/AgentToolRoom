@@ -35,7 +35,7 @@ export function agentIntegrationText(
       return `code --add-mcp ${shellWord(JSON.stringify({ name: toolroomMcpName, type: 'stdio', command, args }))}`;
     case 'cursor':
       return JSON.stringify(
-        { mcpServers: { [toolroomMcpName]: { command, args } } },
+        { mcpServers: { [toolroomMcpName]: { type: 'stdio', command, args } } },
         null,
         2,
       );

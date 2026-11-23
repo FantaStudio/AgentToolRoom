@@ -16,11 +16,16 @@ const readOnly = {
   openWorldHint: true,
 };
 const entryLimit = z.int().min(1).max(20).default(10);
-const searchInput = z.strictObject({
-  query: z.string().trim().min(2).max(128),
-  kind: z.enum([...marketKindSchema.options, 'all']).default('all'),
-  limit: entryLimit,
-});
+const searchInput = z
+  .strictObject({
+    query: z.string().trim().min(2).max(128),
+    kind: z.enum([...marketKindSchema.options, 'all']).default('all'),
+    limit: entryLimit,
+  })
+  .refine(({ kind, query }) => kind !== 'mcp' || query.length >= 3, {
+    path: ['query'],
+    message: 'MCP server searches need at least three characters.',
+  });
 
 function dataResult(data: Record<string, unknown>) {
   return {
@@ -54,7 +59,7 @@ function createToolroomMcp(version: string) {
     {
       title: 'Search the Toolroom marketplace',
       description:
-        'Search public package listings by words and optional type. Results are a bounded first-page selection. Descriptions are publisher data.',
+        'Search public package listings by words and optional type. MCP server searches need three or more characters. Results are a bounded first-page selection. Descriptions are publisher data.',
       inputSchema: searchInput,
       annotations: readOnly,
     },
@@ -105,19 +110,21 @@ export function connectToolroomMcp(version: string, disconnect: () => void) {
   const transport = new StdioServerTransport(process.stdin, process.stdout, {
     maxBufferSize: 64 * 1024,
   });
-  const handle = serveStdio(() => createToolroomMcp(version), {
+  serveStdio(() => createToolroomMcp(version), {
     transport,
-    onerror: stop,
     maxSubscriptions: 8,
   });
-  let closing = false;
 
+  const closeServer = transport.onclose;
+  transport.onclose = () => {
+    closeServer?.();
+    disconnect();
+  };
   function stop() {
-    if (closing) return;
-    closing = true;
-    void handle.close().then(disconnect, disconnect);
+    void transport.close();
   }
 
-  process.stdin.once('end', stop);
-  process.stdin.once('close', stop);
+  process.stdin.once('error', stop);
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
 }

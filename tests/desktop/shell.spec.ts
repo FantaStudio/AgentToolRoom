@@ -1956,6 +1956,22 @@ test('copies local MCP setup and context from settings', async ({
     await sheet.evaluate((element) => element.clientWidth),
   );
   await page.screenshot({ path: testInfo.outputPath('agent-setup-400.png') });
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 430);
+  });
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(430);
+  await connection.getByRole('status').scrollIntoViewIfNeeded();
+  expect(
+    await connection.evaluate((element) => {
+      const bottom = element.getBoundingClientRect().bottom;
+      return [...element.querySelectorAll('button,output')].every(
+        (child) => child.getBoundingClientRect().bottom <= bottom,
+      );
+    }),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('agent-setup-400x430.png'),
+  });
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(settings).toBeFocused();

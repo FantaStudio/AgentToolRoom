@@ -32,6 +32,7 @@
 }
 
 .option {
+  flex-shrink: 0;
   display: grid;
   align-content: start;
   gap: 5px;

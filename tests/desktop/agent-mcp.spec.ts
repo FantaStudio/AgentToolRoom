@@ -5,99 +5,135 @@ import { _electron, expect, test } from '@playwright/test';
 import * as z from 'zod/mini';
 
 const replyId = z.object({ id: z.int() });
+const legacy = '2025-11-25';
+const current = '2026-07-28';
 
-test('serves MCP over stdio beside the desktop process and exits on EOF', async ({}, info) => {
-  const home = info.outputPath('home');
-  const profile = info.outputPath('profile');
-  await mkdir(home, { recursive: true });
-  const env = { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home };
-  const desktop = await _electron.launch({
-    args: ['.', `--user-data-dir=${profile}`],
-    env,
-  });
-  const mcp = spawn(
-    desktop.process().spawnfile,
-    ['.', '--toolroom-mcp', `--user-data-dir=${profile}`],
-    { env },
-  );
-  const exited = Promise.withResolvers<number | null>();
-  mcp.once('exit', (code) => {
-    exited.resolve(code);
-  });
-  mcp.once('error', exited.reject);
-  mcp.stderr.resume();
-  const replies = new Map<number, unknown>();
-  const unexpected: string[] = [];
-  createInterface({ input: mcp.stdout }).on('line', (line) => {
+for (const version of [legacy, current]) {
+  test(`serves MCP ${version} over stdio beside the desktop process and exits on EOF`, async ({}, info) => {
+    const home = info.outputPath('home');
+    const profile = info.outputPath('profile');
+    await mkdir(home, { recursive: true });
+    const env = { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home };
+    const desktop = await _electron.launch({
+      args: ['.', `--user-data-dir=${profile}`],
+      env,
+    });
+    const mcp = spawn(
+      desktop.process().spawnfile,
+      ['.', '--toolroom-mcp', `--user-data-dir=${profile}`],
+      { env },
+    );
+    const exited = Promise.withResolvers<number | null>();
+    mcp.once('exit', (code) => {
+      exited.resolve(code);
+    });
+    mcp.once('error', exited.reject);
+    mcp.stderr.resume();
+    const replies = new Map<number, unknown>();
+    const unexpected: string[] = [];
+    createInterface({ input: mcp.stdout }).on('line', (line) => {
+      try {
+        const reply: unknown = JSON.parse(line);
+        const id = replyId.safeParse(reply).data?.id;
+        if (id !== undefined) replies.set(id, reply);
+      } catch {
+        unexpected.push(line);
+      }
+    });
+    let id = 0;
+    const clientInfo = { name: 'toolroom-test', version: '1.0.0' };
+
+    function send(message: Record<string, unknown>) {
+      mcp.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+    }
+
+    async function request(method: string, params = {}, revision = version) {
+      const requestId = ++id;
+      const metadata =
+        version === current
+          ? {
+              _meta: {
+                'io.modelcontextprotocol/protocolVersion': revision,
+                'io.modelcontextprotocol/clientCapabilities': {},
+                'io.modelcontextprotocol/clientInfo': clientInfo,
+              },
+            }
+          : {};
+      send({ id: requestId, method, params: { ...params, ...metadata } });
+      await expect.poll(() => replies.has(requestId)).toBe(true);
+      return replies.get(requestId);
+    }
+
     try {
-      const reply: unknown = JSON.parse(line);
-      const id = replyId.safeParse(reply).data?.id;
-      if (id !== undefined) replies.set(id, reply);
-    } catch {
-      unexpected.push(line);
+      if (version === legacy) {
+        const init = await request('initialize', {
+          protocolVersion: version,
+          capabilities: {},
+          clientInfo,
+        });
+        expect(init).toMatchObject({
+          result: { serverInfo: { name: 'agent-toolroom' } },
+        });
+        send({ method: 'notifications/initialized' });
+      } else {
+        const rejected = await request('server/discover', {}, '2026-10-28');
+        expect(rejected).toMatchObject({
+          error: { code: -32022, data: { supported: [current] } },
+        });
+        const discovered = await request('server/discover');
+        expect(discovered).toMatchObject({
+          result: { supportedVersions: [current] },
+        });
+      }
+      const listing = await request('tools/list');
+      expect(listing).toMatchObject({
+        result: {
+          tools: [
+            { name: 'toolroom_context', annotations: { readOnlyHint: true } },
+            {
+              name: 'toolroom_marketplace_search',
+              annotations: { readOnlyHint: true },
+            },
+            {
+              name: 'toolroom_weekly_skills',
+              annotations: { readOnlyHint: true },
+            },
+          ],
+        },
+      });
+      const context = await request('tools/call', {
+        name: 'toolroom_context',
+        arguments: {},
+      });
+      expect(JSON.stringify(context)).toContain('Настройки → ИИ-агенты');
+      if (version === legacy) {
+        const invalid = await request('tools/call', {
+          name: 'toolroom_weekly_skills',
+          arguments: { limit: 1000 },
+        });
+        expect(invalid).toMatchObject({ result: { isError: true } });
+        const shortQuery = await request('tools/call', {
+          name: 'toolroom_marketplace_search',
+          arguments: { kind: 'mcp', query: 'ai' },
+        });
+        expect(shortQuery).toMatchObject({ result: { isError: true } });
+        expect(JSON.stringify(shortQuery)).toContain(
+          'at least three characters',
+        );
+      }
+      expect(unexpected).toEqual([]);
+      mcp.stdin.end();
+      await expect(exited.promise).resolves.toBe(0);
+      expect(
+        (await readdir(home)).filter((name) =>
+          name.startsWith('agent-toolroom-mcp-'),
+        ),
+      ).toEqual([]);
+      const page = await desktop.firstWindow();
+      await expect(page).toHaveURL('toolroom://app/');
+    } finally {
+      if (mcp.exitCode === null && mcp.signalCode === null) mcp.kill('SIGTERM');
+      await desktop.close();
     }
   });
-  let id = 0;
-
-  function send(message: Record<string, unknown>) {
-    mcp.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
-  }
-
-  async function request(method: string, params = {}) {
-    const requestId = ++id;
-    send({ id: requestId, method, params });
-    await expect.poll(() => replies.has(requestId)).toBe(true);
-    return replies.get(requestId);
-  }
-
-  try {
-    const init = await request('initialize', {
-      protocolVersion: '2025-11-25',
-      capabilities: {},
-      clientInfo: { name: 'toolroom-test', version: '1.0.0' },
-    });
-    expect(init).toMatchObject({
-      result: { serverInfo: { name: 'agent-toolroom' } },
-    });
-    send({ method: 'notifications/initialized' });
-    const listing = await request('tools/list');
-    expect(listing).toMatchObject({
-      result: {
-        tools: [
-          { name: 'toolroom_context', annotations: { readOnlyHint: true } },
-          {
-            name: 'toolroom_marketplace_search',
-            annotations: { readOnlyHint: true },
-          },
-          {
-            name: 'toolroom_weekly_skills',
-            annotations: { readOnlyHint: true },
-          },
-        ],
-      },
-    });
-    const context = await request('tools/call', {
-      name: 'toolroom_context',
-      arguments: {},
-    });
-    expect(JSON.stringify(context)).toContain('Настройки → ИИ-агенты');
-    const invalid = await request('tools/call', {
-      name: 'toolroom_weekly_skills',
-      arguments: { limit: 1000 },
-    });
-    expect(invalid).toMatchObject({ result: { isError: true } });
-    expect(unexpected).toEqual([]);
-    mcp.stdin.end();
-    await expect(exited.promise).resolves.toBe(0);
-    expect(
-      (await readdir(home)).filter((name) =>
-        name.startsWith('agent-toolroom-mcp-'),
-      ),
-    ).toEqual([]);
-    const page = await desktop.firstWindow();
-    await expect(page).toHaveURL('toolroom://app/');
-  } finally {
-    if (mcp.exitCode === null && mcp.signalCode === null) mcp.kill('SIGTERM');
-    await desktop.close();
-  }
-});
+}

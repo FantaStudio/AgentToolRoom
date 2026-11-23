@@ -38,7 +38,7 @@ export function readWeeklyRankedSkills(html: string) {
   const rows =
     /<a\b[^>]{0,2048}?\shref="(\/[\w.-]{1,128}\/[\w.-]{1,128}\/[a-z\d-]{1,128})"[^>]{0,2048}>/gu;
   for (const { 0: opening, 1: route, index } of html.matchAll(rows)) {
-    if (!route || entries.size >= 250) break;
+    if (!route) continue;
     const item = skillLink(route);
     if (!item || entries.has(item.url)) continue;
     const start = index + opening.length;

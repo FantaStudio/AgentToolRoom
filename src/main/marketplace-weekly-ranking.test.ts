@@ -44,6 +44,17 @@ it('ranks matching links by the latest weekly bucket and keeps valid zero', () =
   ]);
 });
 
+it('includes valid charts through the end of the bounded page', () => {
+  const early = Array.from({ length: 250 }, (_, index) =>
+    row(`/example/skills/skill-${String(index)}`, '0, 1'),
+  ).join('\n');
+  const skills = readWeeklyRankedSkills(
+    early + row('/example/skills/leader', '0, 500'),
+  );
+  expect(skills).toHaveLength(251);
+  expect(skills[0]).toMatchObject({ name: 'leader', installs: 500 });
+});
+
 it('shares one leaderboard request and reports its coverage and partial sample limit', async () => {
   const fetcher = jest
     .spyOn(globalThis, 'fetch')
