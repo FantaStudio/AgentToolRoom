@@ -1,12 +1,13 @@
+import { useMemo } from 'react';
 import type { RefObject } from 'react';
-import type { MarketReference } from '../../../../contracts/marketplace';
+import type { MarketItem } from '../../../../contracts/marketplace';
 import { Button } from '../../../shared/ui/shadcn';
 import { MarketPackageSelection } from './MarketPackageSelection';
 import styles from './MarketplacePage.module.css';
 
 type Props = Readonly<{
   active: boolean;
-  selection: Extract<MarketReference, { type: 'id' }>;
+  selection: MarketItem;
   working: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
@@ -23,6 +24,11 @@ export function MarketInspector({
   onWorking,
   onLibrary,
 }: Props) {
+  const reference = useMemo(
+    () => ({ type: 'id' as const, id: selection.id }),
+    [selection.id],
+  );
+
   return (
     <aside
       className={styles.inspector}
@@ -44,7 +50,8 @@ export function MarketInspector({
       <MarketPackageSelection
         active={active}
         key={selection.id}
-        reference={selection}
+        reference={reference}
+        listing={selection}
         working={working}
         onWorking={onWorking}
         onLibrary={onLibrary}

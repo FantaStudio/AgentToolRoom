@@ -1371,6 +1371,9 @@ test('opens marketplace details from the card, title and footer action', async (
   await card.click({ position: cardBody });
   await expect(packageName).toBeInViewport();
   await expect(title).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    inspector.getByRole('combobox', { name: 'Провайдер' }),
+  ).toBeVisible();
   await close.click();
   await expect(title).toBeFocused();
   await expect(title).toHaveAttribute('aria-expanded', 'false');
@@ -1400,6 +1403,25 @@ test('opens marketplace details from the card, title and footer action', async (
   await close.click();
   await expect(title).toBeFocused();
   await expect(inspector).toHaveCount(0);
+
+  await marketSearch(page, 'infographic-studio');
+  const ambiguous = page.locator('[data-slot="card"]').filter({
+    has: page.getByRole('heading', { name: /^infographic-studio\b/u }),
+  });
+  await ambiguous.click({ position: cardBody });
+  await expect(
+    inspector.getByRole('heading', { name: 'infographic-studio', exact: true }),
+  ).toBeInViewport();
+  await expect(
+    inspector.getByRole('link', { name: 'fixture/release-tools' }),
+  ).toBeVisible();
+  await expect(
+    inspector.getByRole('combobox', { name: 'Пакет в репозитории' }),
+  ).toBeVisible();
+  await expect(
+    inspector.getByRole('combobox', { name: 'Провайдер' }),
+  ).toHaveCount(0);
+
   await expect(
     stat(path.join(home, '.agents/skills/release-helper/SKILL.md')),
   ).rejects.toMatchObject({ code: 'ENOENT' });

@@ -124,7 +124,9 @@ the same application. Support discovery by topic as well as type and name.
   Clicking the title or card surface opens the existing inspector, including
   on narrow windows. The title is a keyboard-operable button. Footer
   actions keep their own hit areas, and closing the inspector returns focus
-  to the control that opened it. Installation still requires confirmation.
+  to the control that opened it. Show the published details while resolving
+  the installable package and when a repository requires a file choice.
+  Installation still requires confirmation.
 
 ## Decisions and reasons
 
@@ -276,7 +278,10 @@ the same application. Support discovery by topic as well as type and name.
   relative order of source groups and items without a reported value.
 - Reuse the library's stretched title button on marketplace cards. This
   gives the whole surface a click target with native keyboard support while
-  leaving footer buttons independently reachable.
+  leaving footer buttons independently reachable. Show public catalogue
+  metadata in the inspector while the existing resolver checks the GitHub
+  repository. Replace it with the selected package's verified details after
+  resolution and any required file choice.
 
 ## Navigation decision
 
@@ -380,7 +385,9 @@ give the gallery and package list the available width.
   view, shows the selected package and offers its applicable actions. Close
   it, open from the title with the keyboard, and repeat via the footer
   button. Check that closing restores focus to the actual trigger and that
-  previewing the package leaves local installations unchanged.
+  previewing the package leaves local installations unchanged. Open a public
+  listing from a repository with multiple candidate skills and verify the
+  listing details and file choice are visible before any package is chosen.
 
 ## Verification
 

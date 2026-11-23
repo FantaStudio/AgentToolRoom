@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import type {
   MarketBrowse,
   MarketItem,
-  MarketReference,
 } from '../../../../contracts/marketplace';
 import {
   CatalogueFilterBar,
@@ -55,10 +54,7 @@ export function MarketplacePage({
     cursor: null,
   });
   const { kind, category, source } = request;
-  const [selection, setSelection] = useState<Extract<
-    MarketReference,
-    { type: 'id' }
-  > | null>(null);
+  const [selection, setSelection] = useState<MarketItem | null>(null);
   const [installing, setInstalling] = useState(false);
   const inspectorHeading = useRef<HTMLHeadingElement>(null);
   const returnTrigger = useRef<HTMLButtonElement>(null);
@@ -102,7 +98,7 @@ export function MarketplacePage({
 
   function selectItem(item: MarketItem, trigger: HTMLButtonElement) {
     returnTrigger.current = trigger;
-    setSelection({ type: 'id', id: item.id });
+    setSelection(item);
   }
 
   function closeInspector() {

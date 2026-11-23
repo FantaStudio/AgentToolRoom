@@ -1,6 +1,7 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import type {
+  MarketItem,
   MarketPackage,
   MarketReference,
   MarketResolveResult,
@@ -17,6 +18,7 @@ import {
   marketSourceLabels,
   resolutionMessages,
 } from '../model/marketplaceView';
+import { MarketDescription } from './MarketDescription';
 import { MarketInstallForm } from './MarketInstallForm';
 import { CatalogueKindBadge } from '../../../shared/ui/catalogue';
 import styles from './MarketplacePage.module.css';
@@ -68,10 +70,11 @@ function AgentInfo({
   );
 }
 
-function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
+function PackageInfo({ view }: Readonly<{ view: MarketItem | MarketPackage }>) {
   const [linkError, setLinkError] = useState(false);
+  const resolved = 'endpoint' in view ? view : null;
   const installAction =
-    view.setup === 'editor' ? nativeActions[view.source] : undefined;
+    resolved?.setup === 'editor' ? nativeActions[view.source] : undefined;
 
   async function open(editor: boolean) {
     const result = await (
@@ -87,7 +90,15 @@ function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
         <span>{marketSourceLabels[view.source]}</span>
       </div>
       <h3 className={styles.packageName}>{view.name}</h3>
-      {view.description && <p>{view.description}</p>}
+      {view.description ? (
+        <p>{view.description}</p>
+      ) : (
+        view.loadDescription && (
+          <p>
+            <MarketDescription id={view.id} />
+          </p>
+        )
+      )}
       <dl className={styles.facts}>
         <div>
           <dt>Источник</dt>
@@ -115,17 +126,17 @@ function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
             </dd>
           </div>
         )}
-        {view.endpoint && (
+        {resolved?.endpoint && (
           <div>
             <dt>Адрес MCP</dt>
             <dd>
-              <code>{view.endpoint}</code>
+              <code>{resolved.endpoint}</code>
             </dd>
           </div>
         )}
-        {view.agent && <AgentInfo agent={view.agent} />}
+        {resolved?.agent && <AgentInfo agent={resolved.agent} />}
       </dl>
-      {view.setup === 'configuration' && (
+      {resolved?.setup === 'configuration' && (
         <p className={styles.notice}>
           Для этого MCP-сервера нужна ручная настройка. Параметры, авторизация и
           запуск описаны у источника.
@@ -152,6 +163,7 @@ function PackageInfo({ view }: Readonly<{ view: MarketPackage }>) {
 export function MarketPackageSelection({
   active,
   reference,
+  listing,
   canAttach = false,
   working,
   onWorking,
@@ -159,6 +171,7 @@ export function MarketPackageSelection({
 }: Readonly<{
   active: boolean;
   reference: MarketReference;
+  listing?: MarketItem;
   canAttach?: boolean;
   working: boolean;
   onWorking: (working: boolean) => void;
@@ -205,22 +218,32 @@ export function MarketPackageSelection({
     resolution?.attempt === attempt && resolution.reference === reference
       ? resolution.response
       : null;
-  if (!response) return <output>Загружаем пакет…</output>;
+  const publishedDetails = listing && <PackageInfo view={listing} />;
+  if (!response)
+    return (
+      <>
+        {publishedDetails}
+        <output>Загружаем пакет…</output>
+      </>
+    );
   if (response.state !== 'ready')
     return (
-      <div className={styles.nativeInstall}>
-        <p role="alert">{resolutionMessages[response.state]}</p>
-        {response.state === 'unavailable' && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setAttempt(attempt + 1);
-            }}
-          >
-            Повторить
-          </Button>
-        )}
-      </div>
+      <>
+        {publishedDetails}
+        <div className={styles.nativeInstall}>
+          <p role="alert">{resolutionMessages[response.state]}</p>
+          {response.state === 'unavailable' && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setAttempt(attempt + 1);
+              }}
+            >
+              Повторить
+            </Button>
+          )}
+        </div>
+      </>
     );
   const multiple = response.packages.length > 1;
   const view = multiple
@@ -228,6 +251,7 @@ export function MarketPackageSelection({
     : response.packages[0];
   return (
     <>
+      {!view && publishedDetails}
       {multiple && (
         <SelectField
           label="Пакет в репозитории"
