@@ -1,4 +1,5 @@
 import { afterEach, expect, it, jest } from '@jest/globals';
+import { hash } from 'node:crypto';
 import {
   clawHubFiles,
   clawHubManifest,
@@ -122,6 +123,29 @@ it('keeps server ranking through sparse pages and rejects continuations for diff
   expect(cursors).toEqual([null, 'sparse', 'ranked']);
 });
 
+it('distinguishes a source-only ClawHub handoff from an unversioned hosted search hit', async () => {
+  const read = jest.fn<PublicRead>().mockResolvedValue({
+    value: {
+      results: [
+        {
+          ...catalogueSkill('handoff', {}),
+          version: null,
+          install: { kind: 'github' },
+        },
+        {
+          ...catalogueSkill('hosted', {}),
+          version: null,
+          install: { kind: 'clawhub' },
+        },
+      ],
+    },
+  });
+  const result = await readClawHub(read, search);
+  expect(
+    result.state === 'ready' && result.listings.map(({ item }) => item.setup),
+  ).toEqual(['editor', 'ready']);
+});
+
 function releaseResponses(
   files = clawHubManifest,
   owner = clawHubRelease.owner,
@@ -176,6 +200,24 @@ it('rejects another publisher even for the same slug and listed version', async 
   await expect(resolveClawHubVersion(clawHubRelease)).resolves.toEqual({
     state: 'unavailable',
   });
+});
+
+it('retains publisher-owned metadata when the ClawHub manifest lists it', async () => {
+  const metadata = '{"slug": "review-kit", "version": "1.2.3"}';
+  releaseResponses([
+    ...clawHubManifest,
+    {
+      path: '_meta.json',
+      size: Buffer.byteLength(metadata),
+      sha256: hash('sha256', metadata),
+    },
+  ]);
+  const bundle = await downloadClawHubSkill(clawHubRelease);
+  expect(
+    bundle
+      .find(({ relative }) => relative === '_meta.json')
+      ?.bytes.toString('utf8'),
+  ).toBe(metadata);
 });
 
 it('rejects a valid ZIP if its bytes disagree with the version manifest', async () => {

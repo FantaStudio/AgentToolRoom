@@ -35,6 +35,7 @@ const skillRow = z.object({
   native: z.optional(z.unknown()),
   downloads: z.optional(z.unknown()),
   source: z.optional(z.string()),
+  install: z.optional(z.object({ kind: z.string() })),
   trust: z.optional(
     z.object({
       installability: z.optional(z.string()),
@@ -65,6 +66,7 @@ function clawListing(row: unknown): MarketListing | null {
     native,
     downloads,
     source,
+    install,
     trust,
   } = parsed.data;
   if (source && source !== 'clawhub') return null;
@@ -76,6 +78,7 @@ function clawListing(row: unknown): MarketListing | null {
   const version = marketText(searchVersion ?? latestVersion?.version, 256);
   const available =
     latestVersion !== null &&
+    (install?.kind !== 'github' || version !== null) &&
     (trust?.installability === undefined ||
       trust.installability === 'installable') &&
     trust?.clawHubVerdict !== 'suspicious' &&

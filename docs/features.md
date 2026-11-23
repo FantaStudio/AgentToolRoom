@@ -53,7 +53,8 @@ manage skills from their cards.
   attachment and installation preview. Install published ClawHub skill
   versions from the card into a supported provider. The preview lists
   destinations and resources. The library keeps the original ClawHub link.
-  Listings without a hosted version open the source page.
+  For listings without a hosted version, the inspector links to the source
+  page.
 - Select **Источник → Каталог Toolroom** to search bundled Anthropic,
   OpenAI and Vercel skills offline. Toolroom refreshes that catalogue in the
   background while it runs. New searches in the marketplace and MCP use the

@@ -97,12 +97,7 @@ type ManifestFile = z.infer<typeof fileSchema>;
 function portablePaths(files: ReadonlyMap<string, ManifestFile>) {
   const casefolded = new Map<string, string>();
   for (const file of files.keys()) {
-    if (
-      file === metadataFile ||
-      !isSkillPath(file) ||
-      !isPortableAsset(file) ||
-      isProtectedAsset(file)
-    )
+    if (!isSkillPath(file) || !isPortableAsset(file) || isProtectedAsset(file))
       return false;
     for (let part = file; part !== '.'; part = path.posix.dirname(part)) {
       const key = part.normalize('NFC').toLowerCase();
@@ -180,18 +175,21 @@ async function readArchive(
 ) {
   const zip = await fromBufferPromise(archive, { strictFileNames: true });
   try {
-    if (zip.entryCount !== files.size + 1) throw new InvalidSkillPackage();
+    let needsEnvelope = ![...files.keys()].some(
+      (file) => file === metadataFile || file.startsWith(`${metadataFile}/`),
+    );
+    if (zip.entryCount !== files.size + Number(needsEnvelope))
+      throw new InvalidSkillPackage();
     const bundle: SkillFile[] = [];
-    let hasMetadata = false;
     for await (const entry of zip.eachEntry()) {
       const relative = entry.fileName;
-      if (relative === metadataFile && !hasMetadata) {
+      if (relative === metadataFile && needsEnvelope) {
         const metadata = await entryBytes(zip, entry, maxArchiveMetadataBytes);
         const value: unknown = JSON.parse(metadata.toString('utf8'));
         const parsed = archiveMeta.safeParse(value).data;
         if (parsed?.slug !== release.slug || parsed.version !== release.version)
           throw new InvalidSkillPackage();
-        hasMetadata = true;
+        needsEnvelope = false;
         continue;
       }
       const expected = files.get(relative);
@@ -203,7 +201,7 @@ async function readArchive(
       files.delete(relative);
       bundle.push({ relative, bytes, executable: false });
     }
-    if (!hasMetadata || files.size) throw new InvalidSkillPackage();
+    if (needsEnvelope || files.size) throw new InvalidSkillPackage();
     return bundle;
   } finally {
     zip.close();

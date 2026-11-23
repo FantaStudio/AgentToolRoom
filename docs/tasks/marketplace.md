@@ -95,6 +95,19 @@ the same application. Support discovery by topic as well as type and name.
   standalone agents. Use provider setup or package pages for host-managed
   Claude, Codex, Copilot, Cursor and Gemini plugins. Retain the HTTPS MCP
   configuration preview rules for both registries.
+- **R15a** Public native ClawHub skill cards with a downloadable version
+  offer **Установить**. Resolve the author-qualified package and its published
+  version, including search results that omit the version. Reuse provider and
+  destination selection, preview, explicit confirmation and the existing
+  portable skill installation workflow. Preview shows the exact local paths
+  and resources. Check the archive against the same version's manifest and
+  reject invalid, blocked, oversized and conflicting packages. Keep the
+  author-qualified ClawHub page available in details and in the library's
+  installation evidence. GitHub handoffs without a hosted version are
+  handled through the public ClawHub page. Honor the source-only install
+  hint in search while resolving unversioned hosted results on selection.
+  ClawHub versions use their own
+  installation evidence and are outside GitHub update checks.
 - **R16** Open **Добавить по ссылке** in a centered modal that contains URL
   input, package choice, destination, preview and install result. Keep the
   catalogue at its current layout and position. Focus the URL input on open.
@@ -132,17 +145,6 @@ the same application. Support discovery by topic as well as type and name.
   before displaying cards. A missing metric fails its configured minimum;
   zero is a valid reported value. Preserve the order and selected criteria
   when paging and bind continuations to the complete active criteria.
-- **R15a** Public native ClawHub skill cards with a downloadable version
-  offer **Установить**. Resolve the author-qualified package and its published
-  version, including search results that omit the version. Reuse provider and
-  destination selection, preview, explicit confirmation and the existing
-  portable skill installation workflow. Preview shows the exact local paths
-  and resources. Check the archive against the same version's manifest and
-  reject invalid, blocked, oversized and conflicting packages. Keep the
-  author-qualified ClawHub page available in details and in the library's
-  installation evidence. GitHub handoffs without a hosted version are
-  handled through the public ClawHub page. ClawHub versions use their own
-  installation evidence and are outside GitHub update checks.
 - **R20** Open the selected package's details from its marketplace card.
   Clicking the title or card surface opens the existing inspector, including
   on narrow windows. The title is a keyboard-operable button. Footer
@@ -294,7 +296,9 @@ the same application. Support discovery by topic as well as type and name.
   download. Read the ZIP in main without extracting it to disk. Only named
   regular portable files matching the manifest by path, size and SHA-256
   enter the existing writer. Ignore the registry-generated `_meta.json`
-  envelope after checking its identity. Use the existing file-count and
+  envelope after checking its identity. When the publisher owns that file
+  or directory in the manifest, verify and install it as a regular resource.
+  Use the existing file-count and
   byte limits, drop executable modes and retain the previewed bytes for the
   short-lived confirmation. ClawHub decides download availability. Toolroom
   can display the source page when the registry supplies no hosted version.
@@ -751,3 +755,36 @@ November 23, 2026. All 30 loaded cards followed the exact install counts
 after popularity was selected. Switching to catalogue order restored the
 original list. Screenshots and exact check results are logged in the
 [agent integration verification](agent-integration.md#verification).
+
+### ClawHub installation and ranking
+
+Product source `1e98708`. Tested on macOS arm64 with Electron 45.3.4 and
+Node.js 24.22.3.
+
+- **AC-21.** The signed app installed the published `steipete/weather`
+  version 1.0.0 into an isolated Codex home on November 24, 2026. The
+  installed definition's SHA-256 matched the exact ClawHub version
+  manifest, and the library linked to the ClawHub publisher page. The
+  native fixture used two publishers with the same slug, resolved a
+  search hit that omitted the version, previewed a resource, cancelled
+  without writing, and confirmed without a second ZIP request. Unit
+  tests rejected a wrong publisher, mismatched contents and nonportable
+  paths before any local write.
+- **AC-22.** The signed app ranked live cards by downloads and stars and
+  applied both minima. Anonymous `GET /api/v1/skills` requests with
+  `limit=20` and `nonSuspiciousOnly=true` returned HTTP 200 for both pages
+  of each order in about 1.0–1.4 seconds per request. All 40 counts in
+  each order were descending across the page boundary. Unit and Electron
+  fixtures covered score cutoffs, sparse pages, stale continuations, zero
+  and missing counts, text search scope, keyboard focus, Escape and
+  outside-click dismissal. The controls fit at 400 px and 1040 px.
+
+`CHOKIDAR_USEPOLLING=1 npm run check` passed 77 unit tests and 0.23% line
+duplication. All 26 Electron tests passed after initializing an older
+file-open test's asynchronous log before it is first read. React Doctor
+scanned 153 files with zero diagnostics. Standalone Sonar CLI 6.3.0
+via `workflow.py sonar check --repo "$PWD" --base 2544716 --format json`
+covered all 22 supported changed files with matching SHA-256 hashes and
+zero findings. Markdown and JSON are outside that invocation's supported
+languages. The signed archive matched all 14 production build files.
+Live, desktop and analyzer evidence is under `.local/clawhub-proof/`.
