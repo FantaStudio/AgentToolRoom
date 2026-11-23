@@ -12,6 +12,10 @@ const translatedTextSchema = z.object({ translatedText: z.string() });
 const maxBytes = 500;
 const original: MarketTranslation = { state: 'original' };
 const unavailable: MarketTranslation = { state: 'unavailable' };
+const englishOpening =
+  /^(?:checks|verifies|reviews|writes|runs|helps|provides|creates|generates|converts|explains|validates)\b/iu;
+const englishTerms =
+  /\b(?:best practices|code review|test summaries|release notes)\b/iu;
 
 function isEnglish(description: string) {
   const [detected] = detectAll(description);
@@ -21,9 +25,7 @@ function isEnglish(description: string) {
     /\p{Script=Cyrillic}/u.test(description)
   )
     return false;
-  return /^(?:checks|verifies|reviews|writes|runs|helps|provides|creates|generates|converts|explains|validates)\b|\b(?:best practices|code review|test summaries|release notes)\b/iu.test(
-    description,
-  );
+  return englishOpening.test(description) || englishTerms.test(description);
 }
 
 function segments(description: string) {
