@@ -17,8 +17,9 @@ the same snapshot for the marketplace and MCP. Keep delivery local.
 - **R2** Reuse valid metadata when the path and blob hash agree with the
   previous snapshot. Read new and changed blobs, remove deleted paths, and
   write the new snapshot atomically. Retain the previous snapshot on a fetch,
-  integrity or output failure. Skip and count definitions that fail the
-  existing skill metadata or package checks.
+  integrity or output failure. On SIGINT or SIGTERM, the refresher cancels
+  requests, drains active workers and releases its lock. Skip and count
+  definitions that fail the existing skill metadata or package checks.
 - **R3** Ship the snapshot with the app. Select **Каталог Toolroom** in the
   marketplace source filter to browse it offline with the existing search,
   category filters, count, pagination, and repository-star sorting. A card
@@ -65,6 +66,8 @@ skillsmp` opts in to that public feed. Search returns original links and
   second refresh and observe unchanged blobs reused. In an isolated fixture,
   change one file, delete another and provoke a denied or corrupt file fetch.
   Verify reuse, deletion, and preservation of the last good snapshot on error.
+  Interrupt a refresh while fetching a file and confirm that a subsequent
+  run succeeds with the same previous snapshot.
 - **AC-02** With outbound requests unavailable, select **Каталог Toolroom**
   in the actual Electron app. Filter by name, description and category, page
   the results with a stable count and inspect the source link. Check narrow
@@ -81,25 +84,32 @@ skillsmp` opts in to that public feed. Search returns original links and
 
 ## Verification
 
-- **AC-01 passed in the implementation checks.** Two live runs collected
-  19 Anthropic, 39 OpenAI and 9 Vercel descriptions. The second reused all
-  67 accepted Git blobs. One non-regular OpenAI definition did not enter the
-  snapshot. A separate sample from each publisher matched both its Git blob
-  hash and the projected description. A synthetic refresh read only the edited
-  and added definitions, dropped a deleted path and kept the exact last good
-  JSON on a corrupt upstream response. The synthetic zero-star count survived.
-- **AC-02 passed in the Electron regression.** The main mix skipped SkillsMP.
-  With external calls controlled, the bundled source needed no network through
-  paging, filtering and description search in a 400 px window. The built-in
-  card exposed its pinned source link. Explicit SkillsMP selection reported
-  the simulated limit. The narrow renderer screenshot is in the desktop output.
+- **AC-01 passed.** Two live runs collected 19 Anthropic, 39 OpenAI and
+  9 Vercel descriptions. The second reused all 67 accepted Git blobs.
+  One unsupported OpenAI definition was skipped. Independent copies
+  matched each publisher's sampled front matter and Git blob. A later GitHub
+  anonymous limit preserved the independent mirror. Controlled fixtures verified
+  new, changed, removed and unchanged definitions, zero stars and preservation
+  on bad bytes and output failure. Separate lifecycle runs verified SIGINT,
+  SIGTERM and corruption with a second request still in flight. The lock stayed
+  in place until outstanding reads settled, and the next refresh succeeded.
+- **AC-02 passed.** The main mix skipped SkillsMP. The bundled source needed
+  no network through paging, filtering and description search in a 400 px
+  Electron window. Independent acceptance loaded all 67 cards and checked order,
+  keyboard access and a pinned source link. Explicit SkillsMP selection
+  reported the controlled limit. Captures are in the desktop output.
 - **AC-03 passed in both native stdio protocol tests and the signed app.** With
   macOS outbound connections denied for the MCP process, skill-only and
   explicit bundled searches returned the same Vercel listing and commit link.
   Selecting SkillsMP under those conditions reported its network failure.
-- **AC-04** The resolution regression verified the snapshot commit request
-  and the default-branch tracking field. Independent signed installation and
-  opening the ordinary profile are pending.
+- **AC-04 passed.** Independent acceptance installed Vercel's
+  `web-design-guidelines` into a disposable Codex profile with a native
+  Electron harness using the exact signed assets. Cancelling before
+  confirmation created no installed files. Confirmation installed the exact
+  indexed blob, the library found it after restarting, and the GitHub update
+  check requested `HEAD`. The ordinary local profile opened the checked
+  package after both standard copies were replaced. The previous bundles
+  were preserved.
 
 `CHOKIDAR_USEPOLLING=1 npm run check` passed with 62 unit tests and 0.25%
 line duplication. All 24 Electron Playwright scenarios passed. Full React
@@ -109,3 +119,9 @@ supported-file hashes matched the final content. The macOS arm64 package
 passed strict signature verification, and all 14 distribution files matched
 the signed archive. Logs, raw sample checks and captures are in
 `.local/skill-catalogue/`.
+
+The refresh lifecycle changes following quality review affect the maintainer
+CLI. The signed desktop archive and bundled snapshot are byte-identical to
+the independently tested candidate. The reviewer rechecked both findings and
+tested recovery after SIGKILL. On that forced stop, the CLI reported the stale
+lock location and refreshed normally after removal in the disposable fixture.

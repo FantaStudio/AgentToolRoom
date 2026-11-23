@@ -88,11 +88,32 @@ function parseDefinition(bytes: Buffer) {
   }
 }
 
+async function readAll<T, U>(
+  items: readonly T[],
+  concurrency: number,
+  refresh: AbortController,
+  read: (item: T) => Promise<U>,
+) {
+  const results = await mapLimited(items, concurrency, async (item) => {
+    if (refresh.signal.aborted) return [];
+    try {
+      return [await read(item)];
+    } catch (error) {
+      // Stop new work and let every active worker settle before unlocking.
+      refresh.abort(error);
+      return [];
+    }
+  });
+  refresh.signal.throwIfAborted();
+  return results.flat();
+}
+
 async function readRepository(
   { repository, paths }: RepositorySource,
   previous: RepositoryIndex | undefined,
+  refresh: AbortController,
 ): Promise<RepositoryIndex> {
-  const signal = AbortSignal.timeout(45_000);
+  const signal = AbortSignal.any([refresh.signal, AbortSignal.timeout(45_000)]);
   const [pinned, metadata] = await Promise.all([
     pinGitHubRepository(repository, 'HEAD', signal),
     readPublicJson(
@@ -113,7 +134,7 @@ async function readRepository(
       gitSkillSourceFields.path.safeParse(entry.path).success &&
       paths.some((prefix) => entry.path.startsWith(prefix)),
   );
-  const results = await mapLimited(files, 4, async (file) => {
+  const results = await readAll(files, 4, refresh, async (file) => {
     const { path: filename, size, sha, mode, type } = file;
     if (
       type !== 'blob' ||
@@ -161,11 +182,17 @@ async function readRepository(
   };
 }
 
-async function refreshCatalogue() {
+async function refreshCatalogue(refresh: AbortController) {
   const lock = path.join(work, 'refresh.lock');
   const staged = path.join(lock, 'catalogue.json');
   await mkdir(work, { recursive: true });
-  await mkdir(lock);
+  await mkdir(lock).catch((error: unknown) => {
+    if (errorCode(error) === 'EEXIST')
+      throw new Error(
+        `Catalogue refresh lock exists at ${lock}. After a forced stop, remove it once no refresh is running.`,
+      );
+    throw error;
+  });
   try {
     const sources = sourcesSchema.parse(
       await readJson('catalogue/skill-sources.json'),
@@ -173,8 +200,8 @@ async function refreshCatalogue() {
     const previous = new Map(
       (await previousRepositories()).map((entry) => [entry.repository, entry]),
     );
-    const repositories = await mapLimited(sources, 2, (source) =>
-      readRepository(source, previous.get(source.repository)),
+    const repositories = await readAll(sources, 2, refresh, (source) =>
+      readRepository(source, previous.get(source.repository), refresh),
     );
     const snapshot = skillCatalogueSchema.parse({
       version: 1,
@@ -183,7 +210,9 @@ async function refreshCatalogue() {
     });
     await writeFile(staged, `${JSON.stringify(snapshot, null, 2)}\n`, {
       flag: 'wx',
+      signal: refresh.signal,
     });
+    refresh.signal.throwIfAborted();
     await rename(staged, output);
   } finally {
     await rm(staged, { force: true });
@@ -191,9 +220,20 @@ async function refreshCatalogue() {
   }
 }
 
-void refreshCatalogue().catch((error: unknown) => {
-  console.error(
-    error instanceof Error ? error.message : 'Catalogue refresh failed',
-  );
-  process.exitCode = 1;
-});
+const refresh = new AbortController();
+function interruptRefresh() {
+  refresh.abort(new Error('Catalogue refresh interrupted'));
+}
+process.once('SIGINT', interruptRefresh);
+process.once('SIGTERM', interruptRefresh);
+void refreshCatalogue(refresh)
+  .catch((error: unknown) => {
+    console.error(
+      error instanceof Error ? error.message : 'Catalogue refresh failed',
+    );
+    process.exitCode = 1;
+  })
+  .finally(() => {
+    process.off('SIGINT', interruptRefresh);
+    process.off('SIGTERM', interruptRefresh);
+  });
