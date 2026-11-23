@@ -53,18 +53,18 @@ const resultNouns: Record<Intl.LDMLPluralRule, string> = {
 };
 
 export function marketCount(
-  { items, total }: MarketBrowseResult,
+  { items, cursor, total }: MarketBrowseResult,
   preview: boolean,
 ) {
   const count = items.length;
   const shown = numberFormat.format(count);
   const packages = resultNouns[plural.select(count)];
   if (preview) return `В подборке ${shown} ${packages}`;
-  if (total !== null && count < total) {
+  if (cursor && total !== null && count < total) {
     const noun = plural.select(total) === 'one' ? 'пакета' : 'пакетов';
     return `Показано ${shown} из ${numberFormat.format(total)} ${noun}`;
   }
-  return `${total === count ? 'Найдено' : 'Загружено'} ${shown} ${packages}`;
+  return `${!cursor && total === count ? 'Найдено' : 'Загружено'} ${shown} ${packages}`;
 }
 
 export const marketSourceLabels: Record<MarketItem['source'], string> = {

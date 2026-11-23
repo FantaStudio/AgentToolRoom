@@ -182,3 +182,46 @@ it('matches source totals to the visible scope and validates popularity values',
     marketplace.browse({ ...mcp, source: 'registry' }),
   ).resolves.toMatchObject({ total: null });
 });
+
+it.each([
+  { repeatedTotal: 2, expectedTotal: 2 },
+  { repeatedTotal: 3, expectedTotal: null },
+])(
+  'keeps a paged total only when the source confirms it ($repeatedTotal)',
+  async ({ repeatedTotal, expectedTotal }) => {
+    const marketplace = new MarketplaceDiscovery();
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      if (!(input instanceof URL)) throw new Error('Expected public URL');
+      const second = input.searchParams.has('cursor');
+      return Promise.resolve(
+        Response.json({
+          servers: [
+            {
+              server: {
+                name: second ? 'sample/two' : 'sample/one',
+                version: '1.0.0',
+                description: 'Sample MCP server',
+              },
+            },
+          ],
+          metadata: {
+            nextCursor: second ? null : 'page-2',
+            total: second ? repeatedTotal : 2,
+          },
+        }),
+      );
+    });
+    const request = {
+      kind: 'mcp',
+      source: 'github-mcp',
+      category: 'all',
+      query: 'sample',
+      cursor: null,
+    } as const;
+    const first = await marketplace.browse(request);
+    expect(first).toMatchObject({ total: 2, cursor: expect.any(String) });
+    await expect(
+      marketplace.browse({ ...request, cursor: first.cursor }),
+    ).resolves.toMatchObject({ total: expectedTotal, cursor: null });
+  },
+);

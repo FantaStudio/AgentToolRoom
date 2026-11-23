@@ -38,6 +38,7 @@ type Feed = {
   kind: MarketKind;
   source: MarketFeed;
   cursor: string | null;
+  total: number | null;
   document?: SourceDocument;
 };
 type ReadPage = { feed: Feed; page: FeedPage };
@@ -77,7 +78,7 @@ function feedsFor({ kind, source }: MarketBrowse): Feed[] {
   return kinds.flatMap((kind) =>
     marketplaceFeeds[kind]
       .filter((feed) => source === 'all' || source === feed)
-      .map((source) => ({ kind, source, cursor: null })),
+      .map((source) => ({ kind, source, cursor: null, total: null })),
   );
 }
 
@@ -118,11 +119,14 @@ function combinePages(pages: readonly ReadPage[]) {
     }
     available += 1;
     listings.push(...page.listings);
-    if (page.cursor) remaining.push({ ...feed, cursor: page.cursor });
+    if (page.cursor)
+      remaining.push({ ...feed, cursor: page.cursor, total: page.total });
+    const pageTotal =
+      feed.cursor && page.total !== feed.total ? null : page.total;
     total =
-      total === null || page.total === null
+      total === null || pageTotal === null
         ? null
-        : (marketCountSchema.safeParse(total + page.total).data ?? null);
+        : (marketCountSchema.safeParse(total + pageTotal).data ?? null);
   }
   return {
     listings,

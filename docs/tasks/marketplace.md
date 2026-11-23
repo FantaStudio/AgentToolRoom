@@ -107,6 +107,8 @@ the same application. Support discovery by topic as well as type and name.
   Label **Все** with all sources as a
   selection of packages. Show the SkillsMP search total and the GitHub
   MCP Registry total only when their scope matches the visible search.
+  Keep the loaded count if a later page changes a source total or the
+  completed list of distinct packages cannot account for the reported total.
 - **R18** Show published descriptions on skill cards. If skills.sh search
   omits a description, read the canonical listing's structured metadata.
   For Anthropic, read the manifest entry's published `SKILL.md`. Load
@@ -351,9 +353,10 @@ give the gallery and package list the available width.
 - **AC-14** covers R17. Compare all sources, SkillsMP keyword results,
   GitHub MCP Registry and finite plugin results. Verify preview, loaded
   and exact counts. Simulate SkillsMP's inexact metadata and verify only
-  the loaded count. Clear a filter to restore the
-  applicable count. A local category or an unavailable source must prevent
-  a misleading total.
+  the loaded count. Clear a filter to restore the applicable count. A local
+  category, an unavailable source, a changed total on a later page or a final
+  page with repeated packages that leaves the count short must prevent a
+  misleading total.
 - **AC-15** covers R18. Find a skills.sh result that omits its description
   and an Anthropic skill, and verify published text appears without a
   gallery reflow. Simulate a failed or unrelated metadata response and

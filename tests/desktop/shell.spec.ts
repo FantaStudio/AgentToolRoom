@@ -1331,6 +1331,12 @@ test('shows source totals, published descriptions and popularity on marketplace 
     path: testInfo.outputPath('marketplace-popularity-narrow.png'),
     animations: 'disabled',
   });
+  await results.getByRole('button', { name: 'Показать ещё' }).click();
+  await expect(count).toHaveText('Загружено 1 пакет');
+  await expect(results.getByRole('heading')).toHaveText(['SQL service']);
+  await expect(
+    results.getByRole('button', { name: 'Показать ещё' }),
+  ).toHaveCount(0);
 });
 
 test('opens link import without reflow and restores focus on dismissal', async ({
