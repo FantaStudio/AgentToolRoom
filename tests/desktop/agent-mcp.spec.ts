@@ -124,11 +124,13 @@ for (const version of [legacy, current]) {
       expect(unexpected).toEqual([]);
       mcp.stdin.end();
       await expect(exited.promise).resolves.toBe(0);
-      expect(
-        (await readdir(home)).filter((name) =>
-          name.startsWith('agent-toolroom-mcp-'),
-        ),
-      ).toEqual([]);
+      await expect
+        .poll(async () =>
+          (await readdir(home)).filter((name) =>
+            name.startsWith('agent-toolroom-mcp-'),
+          ),
+        )
+        .toEqual([]);
       const page = await desktop.firstWindow();
       await expect(page).toHaveURL('toolroom://app/');
     } finally {

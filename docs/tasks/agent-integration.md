@@ -47,6 +47,10 @@ delegated the integration and interface choices. See the existing
   deployment and account model. Clipboard context serves clients that only
   need the product guide.
   [MCP transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- On macOS, Chromium can write `Local State` during native teardown after
+  Electron's quit event. Reclaim the generated profile after the process has
+  exited. Cleanup uses a fixed bounded command and receives only the owning
+  process ID and its generated temporary directory.
 - Put the connection in the existing Settings sheet. Codex, VS Code and Claude
   Code get the client's documented add command. Cursor gets `mcpServers` JSON.
   Setup is scoped to the local installation and preserves existing client
