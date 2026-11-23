@@ -3042,6 +3042,17 @@ test('shows updates and origin filters in the catalogue and opens the installed 
   });
   await expect(check).toHaveText('Проверить');
   await expect(check.locator('svg')).toBeVisible();
+  const bounds = await check.evaluate((button) => {
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+    return { left, right, top, bottom, width: innerWidth, height: innerHeight };
+  });
+  await testInfo.attach('narrow-update-action', {
+    body: JSON.stringify(bounds),
+    contentType: 'application/json',
+  });
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(bounds.width);
+  await check.scrollIntoViewIfNeeded();
   await expect(check).toBeInViewport({ ratio: 1 });
   await desktop.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows().at(0)?.setSize(1040, 720);
@@ -3617,6 +3628,11 @@ test('copies local skill packages to a personal provider and an attached project
   await expect(
     providerList.getByRole('option', { selected: true }),
   ).toBeFocused();
+  await providerList.evaluate(async (list) => {
+    await Promise.allSettled(
+      list.getAnimations().map(({ finished }) => finished),
+    );
+  });
   await page.mouse.click(8, 8);
   await expect(providerList).toBeHidden();
   await expect(picker).toBeVisible();

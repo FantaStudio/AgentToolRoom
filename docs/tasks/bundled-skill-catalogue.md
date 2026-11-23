@@ -188,9 +188,18 @@ lock location and refreshed normally after removal in the disposable fixture.
   links, an unchanged cache and bundled fallback without any profile writes.
 
 `CHOKIDAR_USEPOLLING=1 npm run check` passed 68 Jest tests and reported 0.24%
-line duplication. Full React Doctor 0.9.23 reported zero diagnostics. Local
+line duplication. The final full native Playwright run passed all 25 cases.
+Two existing UI checks were stabilized by measuring horizontal fit before
+vertical scrolling and waiting for native listbox animations before an
+outside click. Full React Doctor 0.9.23 reported zero diagnostics. Local
 Sonar CLI 6.3.0 analyzed all 15 changed TypeScript files against `7925337`
 without findings, and the analyzed file hashes matched final source. The
 macOS arm64 app passed strict signature verification. All 14 files matched
 the signed archive, including the 10 renderer and preload files accepted by
 independent QA. Evidence is in `.local/catalogue-auto/`.
+
+Both standard local bundles were replaced with the verified archive. On its
+first ordinary launch, Toolroom saved 67 live entries at 17:30 Moscow time
+and scheduled the next check for 17:30 Moscow time on November 24, 2026.
+The package was opened in the usual desktop profile. The earlier bundles
+remain available in the local promotion backup.
