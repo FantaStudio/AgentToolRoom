@@ -13,6 +13,8 @@ import path from 'node:path';
 import { _electron, expect, test as base } from '@playwright/test';
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import type { ToolroomApi } from '../../src/contracts/app-info';
+import { appUpdateChannels } from '../../src/contracts/app-update';
+import type { AppUpdateSnapshot } from '../../src/contracts/app-update';
 import { bundledSkillCatalogue } from '../../src/main/marketplace-catalogue';
 import {
   readSkillCatalogueCache,
@@ -2126,6 +2128,117 @@ test('reads and changes login startup with system approval and save feedback', a
   await expect(startup).not.toBeChecked();
 });
 
+test('shows application update availability and retries before install', async ({
+  desktop,
+}, testInfo) => {
+  const page = await desktop.firstWindow();
+  await skipGuide(page);
+  const settings = page.getByRole('button', { name: 'Настройки', exact: true });
+  await settings.press('Enter');
+  const section = page.getByRole('region', { name: 'Обновления приложения' });
+  await expect(
+    section.getByText('Обновления недоступны в этой сборке.'),
+  ).toBeVisible();
+  await expect(section.getByRole('switch')).toHaveCount(0);
+  await expect(section.getByRole('button')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+
+  await desktop.evaluate(({ BrowserWindow, ipcMain }, channels) => {
+    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 640);
+    let checks = 0;
+    let snapshot: AppUpdateSnapshot = {
+      platform: 'windows',
+      automatic: true,
+      status: 'idle',
+      version: null,
+    };
+    ipcMain.removeHandler(channels.read);
+    ipcMain.handle(channels.read, () => snapshot);
+    ipcMain.removeHandler(channels.setAutomatic);
+    ipcMain.handle(channels.setAutomatic, (_, automatic: boolean) => {
+      snapshot = { ...snapshot, automatic };
+      return snapshot;
+    });
+    ipcMain.removeHandler(channels.check);
+    ipcMain.handle(channels.check, () => {
+      checks++;
+      snapshot =
+        checks === 1
+          ? { ...snapshot, status: 'error' }
+          : { ...snapshot, status: 'available', version: '0.2.0' };
+      return snapshot;
+    });
+    ipcMain.removeHandler(channels.download);
+    ipcMain.handle(channels.download, () => {
+      snapshot = { ...snapshot, status: 'ready' };
+      return snapshot;
+    });
+    ipcMain.removeHandler(channels.install);
+    ipcMain.handle(channels.install, () => {
+      snapshot = { ...snapshot, status: 'current', version: null };
+      return snapshot;
+    });
+  }, appUpdateChannels);
+
+  await settings.press('Enter');
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
+  const automatic = section.getByRole('switch', {
+    name: 'Автоматически проверять обновления',
+  });
+  await expect(automatic).toBeChecked();
+  await automatic.press('Space');
+  await expect(automatic).not.toBeChecked();
+
+  const check = section.getByRole('button', { name: 'Проверить обновления' });
+  await check.press('Enter');
+  await expect(
+    section.getByText(/Не удалось обновить приложение/u),
+  ).toBeVisible();
+  await expect(check).toBeFocused();
+  await check.press('Enter');
+  await expect(section.getByText('Доступна версия 0.2.0.')).toBeVisible();
+  await section.getByRole('button', { name: 'Скачать обновление' }).click();
+  await expect(
+    section.getByText('Обновление готово к установке.'),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('app-update-narrow.png'),
+    animations: 'disabled',
+  });
+  await section
+    .getByRole('button', { name: 'Установить и перезапустить' })
+    .click();
+  await expect(
+    section.getByText('Установлена последняя версия.'),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+
+  await desktop.evaluate(({ ipcMain }, channels) => {
+    const snapshot: AppUpdateSnapshot = {
+      platform: 'macos',
+      automatic: true,
+      status: 'idle',
+      version: null,
+    };
+    ipcMain.removeHandler(channels.read);
+    ipcMain.handle(channels.read, () => snapshot);
+    ipcMain.removeHandler(channels.check);
+    ipcMain.handle(channels.check, () => ({ ...snapshot, status: 'busy' }));
+  }, appUpdateChannels);
+  await settings.press('Enter');
+  await expect(
+    section.getByText('Проверка откроется в отдельном окне.'),
+  ).toBeVisible();
+  await check.press('Enter');
+  await expect(
+    section.getByText('Проверка уже идёт. Повторите чуть позже.'),
+  ).toBeVisible();
+  await expect(check).toBeEnabled();
+  await expect(check).toBeFocused();
+});
+
 test('copies local MCP setup and context from settings', async ({
   desktop,
 }, testInfo) => {
@@ -2308,6 +2421,12 @@ test('shows the gallery and preserves the restricted application bridge', async 
   expect(observation).toMatchObject({
     methods: [
       'getAppInfo',
+      'getAppUpdate',
+      'setAppUpdateAutomatic',
+      'checkForAppUpdate',
+      'downloadAppUpdate',
+      'installAppUpdate',
+      'onAppUpdateChanged',
       'getLaunchAtLogin',
       'setLaunchAtLogin',
       'copyAgentIntegration',

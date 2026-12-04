@@ -10,6 +10,8 @@
   Automatic updates are opt-in.
 - Connect Toolroom to an MCP client for public catalogue search and the
   published skills.sh weekly ranking.
+- See application versions and manage update checks from Settings.
 
-The first download is for macOS on Apple Silicon. The interface is currently
-in Russian. The app is ad hoc signed and has not been notarized by Apple.
+The first downloads cover macOS on Apple Silicon and Windows x64. The
+interface is currently in Russian. The macOS app is ad hoc signed and has
+not been notarized by Apple.

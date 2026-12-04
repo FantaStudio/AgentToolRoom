@@ -17,7 +17,8 @@
 }
 
 .heading > div,
-.option > label {
+.option > label,
+.updateControls > label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -57,11 +58,13 @@
   color: var(--destructive);
 }
 
-.agentOption {
+.agentOption,
+.updateOption {
   gap: 9px;
 }
 
-.agentOption h3 {
+.agentOption h3,
+.updateOption h3 {
   font-size: 15px;
   font-weight: 700;
 }
@@ -79,4 +82,26 @@
 
 .agentOption output {
   min-block-size: 1.5em;
+}
+
+.updateOption output {
+  min-block-size: 3em;
+  overflow-wrap: anywhere;
+}
+
+.updateControls {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 7px;
+  min-block-size: 5.25rem;
+}
+
+.updateControls > label {
+  justify-self: stretch;
+}
+
+.updateControls button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
 }

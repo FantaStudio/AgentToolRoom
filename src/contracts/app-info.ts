@@ -27,6 +27,7 @@ import type {
 } from './skill-auto';
 import type { LaunchAtLogin } from './launch-at-login';
 import type { AgentIntegrationCopy } from './agent-integration';
+import type { AppUpdateSnapshot } from './app-update';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -44,6 +45,14 @@ export type AppInfo = z.infer<typeof appInfoSchema>;
 
 export interface ToolroomApi {
   getAppInfo(): Promise<AppInfo>;
+  getAppUpdate(): Promise<AppUpdateSnapshot>;
+  setAppUpdateAutomatic(automatic: boolean): Promise<AppUpdateSnapshot>;
+  checkForAppUpdate(): Promise<AppUpdateSnapshot>;
+  downloadAppUpdate(): Promise<AppUpdateSnapshot>;
+  installAppUpdate(): Promise<AppUpdateSnapshot>;
+  onAppUpdateChanged(
+    listener: (snapshot: AppUpdateSnapshot) => void,
+  ): () => void;
   getLaunchAtLogin(): Promise<LaunchAtLogin>;
   setLaunchAtLogin(enabled: boolean): Promise<LaunchAtLogin>;
   copyAgentIntegration(target: AgentIntegrationCopy): Promise<boolean>;

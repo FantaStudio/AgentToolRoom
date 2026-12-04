@@ -1,5 +1,6 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
 import type { AgentIntegrationCopy } from '../../../contracts/agent-integration';
+import type { AppUpdateSnapshot } from '../../../contracts/app-update';
 import type { SkillDestination } from '../../../contracts/skill-actions';
 import type { SkillAutoAction } from '../../../contracts/skill-auto';
 import type {
@@ -21,6 +22,36 @@ declare global {
 function desktop() {
   if (!window.toolroom) throw new Error('Missing application bridge');
   return window.toolroom;
+}
+
+export async function getAppInfo() {
+  return desktop().getAppInfo();
+}
+
+export async function getAppUpdate() {
+  return desktop().getAppUpdate();
+}
+
+export async function setAppUpdateAutomatic(automatic: boolean) {
+  return desktop().setAppUpdateAutomatic(automatic);
+}
+
+export async function checkForAppUpdate() {
+  return desktop().checkForAppUpdate();
+}
+
+export async function downloadAppUpdate() {
+  return desktop().downloadAppUpdate();
+}
+
+export async function installAppUpdate() {
+  return desktop().installAppUpdate();
+}
+
+export function onAppUpdateChanged(
+  listener: (snapshot: AppUpdateSnapshot) => void,
+) {
+  return window.toolroom?.onAppUpdateChanged(listener);
 }
 
 export async function getLaunchAtLogin() {
