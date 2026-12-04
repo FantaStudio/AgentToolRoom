@@ -89,6 +89,10 @@
     ],
     "extraResources": [
       {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      },
+      {
         "from": "THIRD_PARTY_LICENSES.md",
         "to": "THIRD_PARTY_LICENSES.md"
       }

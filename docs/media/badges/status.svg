@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="22" viewBox="0 0 132 22" role="img" aria-label="Early preview">
+  <rect width="132" height="22" rx="5" fill="#222237"/>
+  <path d="M45 0h82a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H45z" fill="#f3d87c"/>
+  <g font-family="Verdana, sans-serif" font-size="10" text-anchor="middle">
+    <text x="22.5" y="15" fill="#fff">status</text>
+    <text x="88.5" y="15" fill="#222237" font-weight="bold">early preview</text>
+  </g>
+</svg>

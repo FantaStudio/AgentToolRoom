@@ -1,0 +1,17 @@
+name: Feature request
+description: Propose a way to make Agent Toolroom more useful.
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe your workflow and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: Describe the outcome you would like to see.
+    validations:
+      required: true

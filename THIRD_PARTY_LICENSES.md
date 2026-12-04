@@ -20,6 +20,27 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Bundled skill catalogue
+
+The bundled index contains names, public descriptions and source references.
+The skill files themselves remain at their publishers. Agent Toolroom's
+project license covers its own code and documentation.
+
+- Anthropic skill descriptions: Copyright 2026 Anthropic, PBC. See the [source
+  snapshot](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba)
+  and the Apache License 2.0 text below.
+- OpenAI skill descriptions in the index come from the MIT-licensed
+  [Build macOS Apps](https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/build-macos-apps/.codex-plugin/plugin.json),
+  [Build Web Apps](https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/build-web-apps/.codex-plugin/plugin.json)
+  and [Build Web Data Visualization](https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/build-web-data-visualization/.codex-plugin/plugin.json)
+  plugins. The MIT terms above apply.
+- Vercel skill descriptions are credited to Vercel and the agent-skills
+  contributors. The [source snapshot](https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/README.md#license)
+  declares MIT. The MIT terms above apply.
+
+Open the source link for any catalogue entry to review that skill's terms
+before installing or redistributing it.
+
 ## Marketplace ZIP reader
 
 The MIT terms above also apply to the bundled ZIP reader and its dependency.

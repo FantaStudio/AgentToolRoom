@@ -167,7 +167,9 @@ for (const version of [legacy, current]) {
       await desktop.close();
       desktopClosed = true;
       const seed = bundledSkillCatalogue;
-      const source = seed?.repositories[0];
+      const source = seed?.repositories.find(
+        ({ repository }) => repository === 'vercel-labs/agent-skills',
+      );
       if (!seed || !source) throw new Error('Missing catalogue fixture source');
       const newName = 'mcp-auto-catalogue-fixture';
       const newSkill = {
@@ -183,10 +185,11 @@ for (const version of [legacy, current]) {
           generatedAt: new Date(
             Date.parse(seed.generatedAt) + 1000,
           ).toISOString(),
-          repositories: [
-            { ...source, skills: [...source.skills, newSkill] },
-            ...seed.repositories.slice(1),
-          ],
+          repositories: seed.repositories.map((repo) =>
+            repo === source
+              ? { ...source, skills: [...source.skills, newSkill] }
+              : repo,
+          ),
         },
       });
       const saved = await readFile(cache);

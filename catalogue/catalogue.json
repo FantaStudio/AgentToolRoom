@@ -44,12 +44,6 @@
           "description": "After you give a substantive answer or draft that the user may act on — advice or recommendations, drafted artifacts such as goals, plans, pitches, proposals, or emails, estimates or projections, analysis or interpretation of data, factual claims they may rely on, or a multi-step argument — invoke this skill BEFORE finalizing your reply and then, if it applies, append 2-3 short follow-up questions, each tied to something specific in what you just produced, that help the user check key facts, probe the reasoning or assumptions, and notice missing context. Do this at most once per conversation. Skip it when the user asked a trivial how-to or simple lookup, wants a purely educational explanation, asked you only to format, convert, or assemble a file from content they provided, is writing code they will run, is doing creative writing or casual chat, or already asked you to double-check, cite, or review — the skill file explains these boundaries and the exact output format."
         },
         {
-          "path": "skills/doc-coauthoring/SKILL.md",
-          "blob": "a5a69839ef4a161131d80b6daef10037a9686f4a",
-          "name": "doc-coauthoring",
-          "description": "Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs, or similar structured content. This workflow helps users efficiently transfer context, refine content through iteration, and verify the doc works for readers. Trigger when user mentions writing docs, creating proposals, drafting specs, or similar documentation tasks."
-        },
-        {
           "path": "skills/docx/SKILL.md",
           "blob": "a95379e1bb058bbca8c51edbd30de4d31ae4785b",
           "name": "docx",
@@ -331,36 +325,6 @@
           "blob": "7ac5e20f09457bd6089b16512a895cd452815774",
           "name": "visualization-strategy-and-critique",
           "description": "Choose, lay out, critique, and explain data visualizations. Use when the user asks what visualization fits a dataset or goal, how a chart, dashboard, operational workspace, UML-like diagram, or software architecture diagram should be composed or interacted with, asks for visual page design, a layout mockup, generated large-screen and mobile concept images, or to be shown what a visualization could look like, when domain-native contextual surfaces or graphical backgrounds may help, when scrollytelling or parallax might be appropriate, wants a critique of an existing visualization, or needs guidance grounded in trusted visualization theory and practice. For advanced visual design or page-layout prompts where composition affects understanding, Codex must generate and show both large-screen and mobile portrait image concepts before implementation or text-only design handoff, plus mobile landscape when needed."
-        },
-        {
-          "path": "plugins/openai-developers/skills/agents-sdk/SKILL.md",
-          "blob": "fad004d18f94c7d1f06fe44902003014f6d23e0a",
-          "name": "agents-sdk",
-          "description": "Build, run, deploy, and evaluate OpenAI Agents SDK apps from Codex. Use when the user asks to create or adapt an Agents SDK app, build from a prompt or Codex thread, prepare a runnable agent prototype, add a focused eval harness, or deploy locally through the Agents SDK Deployment Manager."
-        },
-        {
-          "path": "plugins/openai-developers/skills/build-chatgpt-app/SKILL.md",
-          "blob": "0ff80dbe7e8863b37d0ea38f70250ba6df97e8b9",
-          "name": "build-chatgpt-app",
-          "description": "Build, scaffold, refactor, and troubleshoot ChatGPT Apps SDK applications that combine an MCP server and widget UI. Use when Codex needs to design tools, register UI resources, wire the MCP Apps bridge or ChatGPT compatibility APIs, apply Apps SDK metadata or CSP or domain settings, or produce a docs-aligned project scaffold. Prefer a docs-first workflow by invoking the openai-docs skill or OpenAI developer docs MCP tools before generating code."
-        },
-        {
-          "path": "plugins/openai-developers/skills/chatgpt-app-submission/SKILL.md",
-          "blob": "b6bcc4437c0776564f8076b90c13a3b11d156a7d",
-          "name": "chatgpt-app-submission",
-          "description": "Inspect a ChatGPT Apps MCP server codebase and generate chatgpt-app-submission.json with app info suggestions, tool hint justifications, test cases, and negative test cases, then report review-check findings and outputSchema warnings for submission review."
-        },
-        {
-          "path": "plugins/openai-developers/skills/openai-api-troubleshooting/SKILL.md",
-          "blob": "8362db44692d9beb8d4c6c3b12c5df03aa464a9f",
-          "name": "openai-api-troubleshooting",
-          "description": "Use when an OpenAI API request fails and Codex needs to classify the likely cause, explain the next step, and route to the right follow-up. Covers common runtime failures such as blocked outbound network access, invalid credentials, exhausted API quota or credits, rate limits, and model, project, or organization access issues; delegate key provisioning to openai-platform-api-key and current documentation lookups to openai-docs."
-        },
-        {
-          "path": "plugins/openai-developers/skills/openai-platform-api-key/SKILL.md",
-          "blob": "c2201e356523bcfa6a0442c626cec519a70e6f5f",
-          "name": "openai-platform-api-key",
-          "description": "Use when Codex is asked to build, run, test, debug, or configure an OpenAI-backed or provider-unspecified AI app, UI, script, CLI, generator, or tool, especially requests phrased only as \"using AI\" or generators driven by forms/user input; also use for OPENAI_API_KEY or sk-proj setup. Do not gate model or prompt migrations that can proceed with source edits and offline validation. Otherwise treat this as the credential gate: inspect safely, ask reuse-vs-new before API work, and never expose plaintext."
         }
       ]
     },
