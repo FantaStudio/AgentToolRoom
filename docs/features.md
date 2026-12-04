@@ -149,3 +149,15 @@ manage skills from their cards.
   Its scheduled skill checks start when the app opens after sign-in.
 
 [Launch-at-login requirements and acceptance](tasks/launch-at-login.md)
+
+## Update the application
+
+- Open **Настройки → Обновления приложения** in an installed release to check
+  for a newer version or change the automatic check preference.
+- On macOS the native updater displays the new version and installation
+  options. On Windows Toolroom offers to download the update and restart
+  when it is ready.
+- Both platforms verify signed update data. Checks in the development shell,
+  builds without update configuration and the MCP process are unavailable.
+
+[Application update requirements](tasks/app-updates.md)

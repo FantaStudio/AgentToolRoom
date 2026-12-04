@@ -9,6 +9,7 @@
   <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.svg" alt="Release v0.1.0" /></a>
   <img src="./docs/media/badges/status.svg" alt="Early preview" />
   <img src="./docs/media/badges/platform.svg" alt="macOS on Apple Silicon" />
+  <img src="./docs/media/badges/windows.svg" alt="Windows x64" />
   <a href="./LICENSE"><img src="./docs/media/badges/license.svg" alt="MIT license" /></a>
 </p>
 <p align="center">
@@ -31,15 +32,18 @@ _The Toolroom library with sample data. The app interface is in Russian._
 
 ## Install
 
-1. Download `Agent-Toolroom-0.1.0-macos-arm64.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
-2. Verify the archive in the download folder with `shasum -a 256 -c SHA256SUMS.txt`.
-3. Unzip the archive and move **Agent Toolroom.app** to **Applications**.
+Choose your download from [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
 
-This build has no Apple Developer ID signature and has not been notarized. macOS may block the first launch. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
+- **macOS on Apple Silicon.** Unzip the arm64 archive and move **Agent Toolroom.app** to **Applications**. The build has no Apple Developer ID signature or notarization. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
+- **Windows x64.** Run the Windows setup executable. It installs for your account. Windows may show a SmartScreen warning for the first download.
+
+Compare the download with the matching SHA-256 entry in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 <download>`. On Windows, run `Get-FileHash <download> -Algorithm SHA256` in PowerShell.
+
+Open **Настройки → Обновления приложения** (Settings → App updates) to check for a new version or manage background checks. The installed app verifies the update before offering to install it.
 
 ## Where your data goes
 
-Your local inventory stays on your Mac. Toolroom displays selected metadata from supported files and excludes credentials and environment values from the catalogue. It connects to public sources for marketplace search, downloads, and updates. Translation sends the selected public description to MyMemory. The MCP server searches public catalogues and has no access to your local inventory. [Data handling and Electron security](./docs/architecture.md#data-handling-and-electron-security)
+Your local inventory stays on your computer. Toolroom displays selected metadata from supported files and excludes credentials and environment values from the catalogue. It connects to public sources for marketplace search, downloads, and updates. Translation sends the selected public description to MyMemory. The MCP server searches public catalogues and has no access to your local inventory. [Data handling and Electron security](./docs/architecture.md#data-handling-and-electron-security)
 
 ## Develop
 

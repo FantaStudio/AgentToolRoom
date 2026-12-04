@@ -9,6 +9,7 @@
   <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.svg" alt="Версия v0.1.0" /></a>
   <img src="./docs/media/badges/status.svg" alt="Ранняя версия" />
   <img src="./docs/media/badges/platform.svg" alt="macOS на Apple Silicon" />
+  <img src="./docs/media/badges/windows.svg" alt="Windows x64" />
   <a href="./LICENSE"><img src="./docs/media/badges/license.svg" alt="Лицензия MIT" /></a>
 </p>
 <p align="center">
@@ -31,15 +32,18 @@ _Библиотека Toolroom с демонстрационными данны�
 
 ## Установка
 
-1. Скачайте `Agent-Toolroom-0.1.0-macos-arm64.zip` и `SHA256SUMS.txt` из [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
-2. Проверьте архив командой `shasum -a 256 -c SHA256SUMS.txt` в папке загрузок.
-3. Распакуйте архив и перенесите **Agent Toolroom.app** в папку **Программы**.
+Скачайте файл для своей платформы из [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
 
-У сборки нет подписи Apple Developer ID и нотариального заверения Apple. macOS может заблокировать первый запуск. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
+- **macOS на Apple Silicon.** Распакуйте архив arm64 и перенесите **Agent Toolroom.app** в папку **Программы**. У сборки нет подписи Apple Developer ID и нотариального заверения Apple. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
+- **Windows x64.** Запустите установщик для Windows. Он устанавливает приложение для вашей учётной записи. При первой загрузке Windows может показать предупреждение SmartScreen.
+
+Сверьте контрольную сумму файла с соответствующей строкой в `SHA256SUMS.txt`. На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
+
+В разделе **Настройки → Обновления приложения** можно проверить версию вручную или настроить фоновую проверку. Перед установкой Toolroom проверяет подлинность обновления.
 
 ## Где хранятся данные
 
-Список локальных инструментов остаётся на вашем Mac. Toolroom показывает выбранные поля из поддерживаемых файлов и исключает из каталога учётные данные и значения переменных окружения. Для поиска, загрузок и обновлений приложение обращается к публичным источникам. При переводе описание публичной карточки отправляется в MyMemory. MCP-сервер ищет по публичным каталогам и не имеет доступа к списку локальных инструментов. [Обработка данных и безопасность Electron](./docs/architecture.md#data-handling-and-electron-security)
+Список локальных инструментов остаётся на вашем компьютере. Toolroom показывает выбранные поля из поддерживаемых файлов и исключает из каталога учётные данные и значения переменных окружения. Для поиска, загрузок и обновлений приложение обращается к публичным источникам. При переводе описание публичной карточки отправляется в MyMemory. MCP-сервер ищет по публичным каталогам и не имеет доступа к списку локальных инструментов. [Обработка данных и безопасность Electron](./docs/architecture.md#data-handling-and-electron-security)
 
 ## Разработка
 

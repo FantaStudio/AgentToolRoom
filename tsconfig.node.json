@@ -9,6 +9,7 @@
     "*.mts",
     ".*.mts",
     "scripts/**/*.ts",
+    "scripts/**/*.mts",
     "src/contracts/**/*.ts",
     "src/local-files/**/*.ts",
     "src/main/**/*.ts",

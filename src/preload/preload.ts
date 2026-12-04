@@ -26,6 +26,10 @@ import {
 } from '../contracts/app-info';
 import type { ToolroomApi } from '../contracts/app-info';
 import {
+  appUpdateChannels,
+  appUpdateSnapshotSchema,
+} from '../contracts/app-update';
+import {
   launchAtLoginChannels,
   launchAtLoginSchema,
 } from '../contracts/launch-at-login';
@@ -51,6 +55,43 @@ const toolroom: ToolroomApi = {
   async getAppInfo() {
     const response: unknown = await ipcRenderer.invoke(appInfoChannel);
     return appInfoSchema.parse(response);
+  },
+  async getAppUpdate() {
+    const response: unknown = await ipcRenderer.invoke(appUpdateChannels.read);
+    return appUpdateSnapshotSchema.parse(response);
+  },
+  async setAppUpdateAutomatic(automatic) {
+    const response: unknown = await ipcRenderer.invoke(
+      appUpdateChannels.setAutomatic,
+      automatic,
+    );
+    return appUpdateSnapshotSchema.parse(response);
+  },
+  async checkForAppUpdate() {
+    const response: unknown = await ipcRenderer.invoke(appUpdateChannels.check);
+    return appUpdateSnapshotSchema.parse(response);
+  },
+  async downloadAppUpdate() {
+    const response: unknown = await ipcRenderer.invoke(
+      appUpdateChannels.download,
+    );
+    return appUpdateSnapshotSchema.parse(response);
+  },
+  async installAppUpdate() {
+    const response: unknown = await ipcRenderer.invoke(
+      appUpdateChannels.install,
+    );
+    return appUpdateSnapshotSchema.parse(response);
+  },
+  onAppUpdateChanged(listener) {
+    const notify = (_event: unknown, response: unknown) => {
+      const parsed = appUpdateSnapshotSchema.safeParse(response);
+      if (parsed.success) listener(parsed.data);
+    };
+    ipcRenderer.on(appUpdateChannels.changed, notify);
+    return () => {
+      ipcRenderer.removeListener(appUpdateChannels.changed, notify);
+    };
   },
   async getLaunchAtLogin() {
     const response: unknown = await ipcRenderer.invoke(

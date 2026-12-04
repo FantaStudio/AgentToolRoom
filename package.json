@@ -15,6 +15,8 @@
     "build": "electron-vite build",
     "catalogue:refresh": "tsc --project tsconfig.catalogue.json && node .local/catalogue-builder/scripts/refresh-skill-catalogue.js",
     "package:dir": "npm run build && electron-builder --dir --publish never --config.electronDist=node_modules/electron/dist",
+    "package:mac": "node scripts/prepare-sparkle.mts && node scripts/prepare-release-package.mts macos && npm run build && electron-builder --mac zip --arm64 --publish never --config .local/release/macos.json",
+    "package:windows": "node scripts/prepare-release-package.mts windows && npm run build && electron-builder --win nsis --x64 --publish never --config .local/release/windows.json",
     "postinstall": "install-electron",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.renderer.json",
     "lint": "eslint --max-warnings 0 .",
@@ -47,6 +49,7 @@
     "dependency-cruiser": "18.8.0",
     "electron": "45.3.4",
     "electron-builder": "26.15.3",
+    "electron-updater": "6.8.11",
     "electron-vite": "5.0.0",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
@@ -95,6 +98,10 @@
       {
         "from": "THIRD_PARTY_LICENSES.md",
         "to": "THIRD_PARTY_LICENSES.md"
+      },
+      {
+        "from": "THIRD_PARTY_UPDATER_LICENSES.txt",
+        "to": "THIRD_PARTY_UPDATER_LICENSES.txt"
       }
     ],
     "mac": {

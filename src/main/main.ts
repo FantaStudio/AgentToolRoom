@@ -25,6 +25,7 @@ import {
   appInfoSchema,
   catalogueGuideChannels,
 } from '../contracts/app-info';
+import { appUpdateChannels } from '../contracts/app-update';
 import {
   launchAtLoginChannels,
   setLaunchAtLoginArguments,
@@ -38,6 +39,7 @@ import {
   trashSkillsArguments,
 } from '../contracts/catalogue';
 import { registerAppScheme, serveRendererAssets } from './app-protocol';
+import { registerAppUpdateIpc } from './app-update-ipc';
 import { toolroomMcpFlag } from './agent-integration-context';
 import {
   registerAgentIntegrationIpc,
@@ -110,9 +112,9 @@ async function start() {
     callback(false);
   });
 
-  const catalogueUpdates = registerIpc(origin);
+  const startBackgroundTasks = registerIpc(origin);
   await openWindow(entry);
-  catalogueUpdates.start();
+  startBackgroundTasks();
   function activate() {
     if (!mainWindow) {
       void openWindow(entry).catch(handleStartupFailure);
@@ -225,6 +227,11 @@ function registerIpc(origin: string) {
   }
   registerMarketplaceIpc(marketplace, authorize);
   registerAgentIntegrationIpc(authorize);
+  const startAppUpdates = registerAppUpdateIpc(authorize, (snapshot) => {
+    const contents = mainWindow?.webContents;
+    if (contents && !contents.isDestroyed())
+      contents.send(appUpdateChannels.changed, snapshot);
+  });
 
   ipcMain.handle(appInfoChannel, (event, ...args: unknown[]) => {
     authorize(event);
@@ -383,7 +390,10 @@ function registerIpc(origin: string) {
       return catalogue.mutate({ type: 'remove-source', id });
     },
   );
-  return catalogueUpdates;
+  return () => {
+    catalogueUpdates.start();
+    startAppUpdates();
+  };
 }
 
 function handleStartupFailure(error: unknown) {

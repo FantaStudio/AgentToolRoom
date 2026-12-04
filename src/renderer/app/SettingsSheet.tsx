@@ -13,6 +13,7 @@ import {
   Switch,
 } from '../shared/ui/shadcn';
 import { AgentIntegrationOption } from './AgentIntegrationOption';
+import { AppUpdateOption } from './AppUpdateOption';
 import styles from './SettingsSheet.module.css';
 
 const stateMessage: Record<LaunchAtLogin, string> = {
@@ -150,10 +151,11 @@ export function SettingsSheet() {
             </SheetClose>
           </div>
           <SheetDescription>
-            Автообновления скиллов работают, пока Toolroom запущен.
+            Запуск Toolroom, обновления приложения и подключение ИИ-агентов.
           </SheetDescription>
         </SheetHeader>
         <LaunchAtLoginOption />
+        <AppUpdateOption />
         <AgentIntegrationOption />
       </SheetContent>
     </Sheet>

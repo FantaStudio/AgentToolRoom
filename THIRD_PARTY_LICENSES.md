@@ -41,6 +41,13 @@ project license covers its own code and documentation.
 Open the source link for any catalogue entry to review that skill's terms
 before installing or redistributing it.
 
+## Application updates
+
+- The macOS package contains Sparkle. Its full notice is distributed inside the
+  app as `SPARKLE-LICENSE.txt`. [Sparkle source](https://github.com/sparkle-project/Sparkle)
+- See [Electron updater and dependency notices](THIRD_PARTY_UPDATER_LICENSES.txt)
+  for the Windows NSIS updater.
+
 ## Marketplace ZIP reader
 
 The MIT terms above also apply to the bundled ZIP reader and its dependency.
