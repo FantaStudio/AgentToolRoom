@@ -1185,9 +1185,9 @@ test('searches and pages the bundled skill catalogue with external feeds offline
     .getByRole('menuitemradio', { name: 'Каталог Toolroom' })
     .press('Enter');
   const count = results.getByRole('status').first();
-  await expect(count).toHaveText(/^Показано 30 из \d+ пакетов$/u);
+  await expect(count).toHaveText(/^Показано 30 из \d+ пакет(?:а|ов)$/u);
   await results.getByRole('button', { name: 'Показать ещё' }).click();
-  await expect(count).toHaveText(/^Показано 60 из \d+ пакетов$/u);
+  await expect(count).toHaveText(/^Показано 60 из \d+ пакет(?:а|ов)$/u);
   await marketSearch(page, 'Next.js performance optimization guidelines');
   const skill = results.getByRole('button', {
     name: 'vercel-react-best-practices, vercel-labs/agent-skills',
@@ -1232,7 +1232,9 @@ test('automatically refreshes the installed catalogue and keeps open pages on th
   home,
 }, testInfo) => {
   const seed = bundledSkillCatalogue;
-  const author = seed?.repositories[0];
+  const author = seed?.repositories.find(
+    ({ repository }) => repository === 'vercel-labs/agent-skills',
+  );
   if (!seed || !author) throw new Error('Missing catalogue fixture source');
   const name = 'auto-refreshed-local-fixture';
   const added = marketBlob(
@@ -1323,7 +1325,7 @@ test('automatically refreshes the installed catalogue and keeps open pages on th
       0,
     );
     await expect(count).toHaveText(
-      `Показано 30 из ${String(seedTotal)} пакетов`,
+      new RegExp(`^Показано 30 из ${String(seedTotal)} пакет(?:а|ов)$`, 'u'),
     );
     await expect
       .poll(async () => (await readSkillCatalogueCache(cache))?.nextCheck ?? 0)
@@ -1332,13 +1334,14 @@ test('automatically refreshes the installed catalogue and keeps open pages on th
     await expect
       .poll(
         async () =>
-          (await readSkillCatalogueCache(cache))?.snapshot?.repositories[0]
-            ?.commit,
+          (await readSkillCatalogueCache(cache))?.snapshot?.repositories.find(
+            ({ repository }) => repository === author.repository,
+          )?.commit,
       )
       .toBe(commit);
     await results.getByRole('button', { name: 'Показать ещё' }).click();
     await expect(count).toHaveText(
-      `Показано 60 из ${String(seedTotal)} пакетов`,
+      new RegExp(`^Показано 60 из ${String(seedTotal)} пакет(?:а|ов)$`, 'u'),
     );
     await marketSearch(page, name);
     await expect(
