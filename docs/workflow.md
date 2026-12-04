@@ -76,20 +76,20 @@ Missing tools, partial analysis, unreviewed findings and failed checks block a
 ready claim. Fix causes without excluding maintained code, inventing coverage,
 disabling checks or accepting unrelated server issues on behalf of the user.
 
-## Local Git and checkpoints
+## Git and checkpoints
 
-Git is local for the current project. No remote, push, GitHub issue creation,
-publication or release is authorized. Save coherent work locally before a long
-phase and at least every 30 minutes of active editing. Label unfinished
-checkpoints; a checkpoint does not claim acceptance. Normal hooks apply.
+The project is hosted on GitHub. Use a focused branch and a pull request for
+contributions. Save coherent work locally before a long phase and at least
+every 30 minutes of active editing. Label unfinished checkpoints. Normal hooks
+apply.
 
-When a remote is connected by the user, make its branch/review/checkpoint policy
-an explicit new decision. Do not inherit corporate delivery requirements merely
-because an agent also works in another repository.
+Publishing a release and changing repository visibility are maintainer actions.
+The GitHub workflow runs project checks on contributions and leaves publication
+to the maintainer.
 
 ## Finishing
 
 Report changed behavior, how it was verified, unresolved limits and the local
-commit. Keep task/PR descriptions short; verification details belong in evidence
-and the work report. Documentation-only work states why source analyzers do not
-apply. No CI or server Quality Gate is claimed before one is configured and run.
+commit. Keep task and pull request descriptions short. Verification details
+belong in evidence and the work report. Documentation-only work states why
+source analyzers do not apply. Report CI results for the tested commit.

@@ -70,11 +70,14 @@ skillsmp` opts in to that public feed. Search returns original links and
   logic. Keep skill instructions and package files at the publisher. The
   installation recipe pins the snapshot commit and its origin tracks the
   default branch for future updates.
-- Use `anthropics/skills` under `skills/`, the current `openai/plugins` curated
+- Use explicitly listed `anthropics/skills` folders, the `openai/plugins` curated
   developer collections listed in the source file, and
   `vercel-labs/agent-skills` under `skills/`. OpenAI directs users to its
   plugins repository for current examples. The configured paths exclude test
-  fixtures, templates and unselected plugins. [Anthropic skills](https://github.com/anthropics/skills),
+  fixtures, templates and unselected plugins. The release snapshot excludes
+  the proprietary `openai-developers` collection and Anthropic's
+  `doc-coauthoring`, which has no license at the pinned revision. Review the
+  source terms when adding a collection. [Anthropic skills](https://github.com/anthropics/skills),
   [OpenAI skills migration](https://github.com/openai/skills),
   [OpenAI plugins](https://github.com/openai/plugins),
   [Vercel skills](https://github.com/vercel-labs/agent-skills),

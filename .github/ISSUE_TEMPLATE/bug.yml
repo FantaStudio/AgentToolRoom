@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a problem you can reproduce in Agent Toolroom.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Agent Toolroom version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and editor
+      placeholder: macOS on Apple Silicon, Cursor
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the steps to reproduce. Use synthetic data and remove credentials and private paths.
+    validations:
+      required: true

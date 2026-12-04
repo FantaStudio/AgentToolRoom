@@ -1,15 +1,33 @@
 [
   {
     "repository": "anthropics/skills",
-    "paths": ["skills/"]
+    "paths": [
+      "skills/academy-guide/",
+      "skills/algorithmic-art/",
+      "skills/brand-guidelines/",
+      "skills/canvas-design/",
+      "skills/claude-api/",
+      "skills/discernment-nudge/",
+      "skills/docx/",
+      "skills/frontend-design/",
+      "skills/internal-comms/",
+      "skills/mcp-builder/",
+      "skills/pdf/",
+      "skills/pptx/",
+      "skills/skill-creator/",
+      "skills/slack-gif-creator/",
+      "skills/theme-factory/",
+      "skills/web-artifacts-builder/",
+      "skills/webapp-testing/",
+      "skills/xlsx/"
+    ]
   },
   {
     "repository": "openai/plugins",
     "paths": [
       "plugins/build-macos-apps/skills/",
       "plugins/build-web-apps/skills/",
-      "plugins/build-web-data-visualization/skills/",
-      "plugins/openai-developers/skills/"
+      "plugins/build-web-data-visualization/skills/"
     ]
   },
   {

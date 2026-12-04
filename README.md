@@ -1,69 +1,61 @@
-# Agent Toolroom
+<p align="center">
+  <img src="./assets/agent-toolroom.png" width="104" height="104" alt="" />
+</p>
+<h1 align="center">Agent Toolroom</h1>
+<p align="center">
+  See which skills, MCP servers, and custom agents are configured across your editors and projects.
+</p>
+<p align="center">
+  <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.svg" alt="Release v0.1.0" /></a>
+  <img src="./docs/media/badges/status.svg" alt="Early preview" />
+  <img src="./docs/media/badges/platform.svg" alt="macOS on Apple Silicon" />
+  <a href="./LICENSE"><img src="./docs/media/badges/license.svg" alt="MIT license" /></a>
+</p>
+<p align="center">
+  <a href="#install">Install</a>&nbsp;&nbsp;&nbsp;
+  <a href="./CHANGELOG.md">Changelog</a>&nbsp;&nbsp;&nbsp;
+  <a href="./CONTRIBUTING.md">Contribute</a>&nbsp;&nbsp;&nbsp;
+  <a href="./README.ru.md" lang="ru">Русский</a>
+</p>
 
-Agent Toolroom is a desktop catalogue for local skills, MCP configurations and
-custom agents across editors including Codex, Cursor and VS Code. The feature
-catalogue links each capability to its requirements, decisions and acceptance
-scenarios. [Product features](docs/features.md)
+![Agent Toolroom library showing example skills, MCP configurations, and agents, with filters for editors and providers](./docs/media/library.png)
 
-## Run locally
+_The Toolroom library with sample data. The app interface is in Russian._
 
-Use Node.js 24 (the repository pins 24.22.3) and npm 10 or newer.
+## What you can do
+
+- **Find what’s configured.** Search by name, description, or path across Codex, Cursor, VS Code / Copilot, Claude Code, and [other supported editors and agents](./docs/features.md#sources-and-discovery). Attach a project folder to include its tools.
+- **Find and install packages.** Search public catalogues or import a supported package from GitHub. Review the destination files before confirming an installation. The bundled public skill index can be browsed offline.
+- **Manage your skills.** Copy a skill to another provider, check compatible GitHub installations for updates, or opt in to automatic updates. Toolroom backs up replaced skills and skips locally edited copies during automatic updates.
+- **Search from an AI assistant.** Open **Настройки → ИИ-агенты** (Settings → AI agents) to connect Toolroom’s [local MCP server](./docs/tasks/agent-integration.md). Ask the assistant to search public packages or look up the latest published weekly skills.sh ranking.
+
+## Install
+
+1. Download `Agent-Toolroom-0.1.0-macos-arm64.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
+2. Verify the archive in the download folder with `shasum -a 256 -c SHA256SUMS.txt`.
+3. Unzip the archive and move **Agent Toolroom.app** to **Applications**.
+
+This build has no Apple Developer ID signature and has not been notarized. macOS may block the first launch. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
+
+## Where your data goes
+
+Your local inventory stays on your Mac. Toolroom displays selected metadata from supported files and excludes credentials and environment values from the catalogue. It connects to public sources for marketplace search, downloads, and updates. Translation sends the selected public description to MyMemory. The MCP server searches public catalogues and has no access to your local inventory. [Data handling and Electron security](./docs/architecture.md#data-handling-and-electron-security)
+
+## Develop
+
+Use Node.js 24 (the repository pins `24.22.3`) and npm 10 or later.
 
 ```sh
 npm ci
 npm start
 ```
 
-Electron opens a desktop window. Its development renderer binds to
-`127.0.0.1:1212`. For a local unpacked desktop build, run `npm run package:dir`
-and open the application under `release/build/`. The tested development platform
-is macOS arm64.
+Run `npm run check` for types, lint, formatting, architecture checks, duplication, and unit tests. Run `npm run test:desktop` for the Electron smoke tests. See [CI runs](https://github.com/FantaStudio/AgentToolRoom/actions/workflows/ci.yml), the [development workflow](./docs/workflow.md), and the [feature guide](./docs/features.md).
 
-## Connect an AI assistant
+Use `npm run catalogue:refresh` to refresh the [bundled skill index](./docs/tasks/bundled-skill-catalogue.md) and review the resulting change to `catalogue/catalogue.json`.
 
-In the app, open **Настройки → ИИ-агенты** and copy the setup for your
-local client. A client with manual stdio configuration can also launch the
-installed app's executable with `--toolroom-mcp` as its argument. The client
-starts it on demand.
+## Contributors
 
-Try asking the connected assistant «Покажи пять скиллов с наибольшим числом
-установок за последнюю опубликованную неделю по данным Agent Toolroom».
-Use **Скопировать контекст** to share the product guide in a chat.
-[MCP setup and weekly ranking scope](docs/tasks/agent-integration.md)
+See the [GitHub contributors](https://github.com/FantaStudio/AgentToolRoom/graphs/contributors) for people who have helped build Toolroom. The [contributing guide](./CONTRIBUTING.md) explains how to propose an improvement. Report security issues through the [security policy](./SECURITY.md).
 
-## Refresh the bundled skill catalogue
-
-The marketplace source **Каталог Toolroom** starts with the supplied snapshot.
-The installed app checks the public repositories in the background every day
-while it runs, and saves successful refreshes to its app profile. Skill-only
-MCP search uses the same saved data. To refresh the seed for future builds,
-maintainers run `npm run catalogue:refresh` and review
-`catalogue/catalogue.json`. Both paths use `catalogue/skill-sources.json`
-and reuse metadata for unchanged Git blobs.
-[Bundled catalogue specification](docs/tasks/bundled-skill-catalogue.md)
-
-## Checks
-
-- `npm run check` runs strict TypeScript, typed ESLint with SonarJS, Prettier, Steiger,
-  process dependency checks, duplicate-code analysis and Jest.
-- `npm run lint:idioms` shows syntax suggestions for the quality review.
-- `npm run check:react` runs the pinned React Doctor locally.
-- `npm run test:desktop` verifies the built renderer in actual Electron with
-  Playwright and isolated user data.
-- `git config --local core.hooksPath .githooks` enables the local pre-commit hook.
-
-See the [development workflow](docs/workflow.md) for local Sonar and acceptance
-evidence. The [foundation task](docs/tasks/foundation.md) records the initial Electron shell.
-
-## Project documentation
-
-- [Architecture](docs/architecture.md)
-- [Code quality and reviewer](docs/quality-review.md)
-- [Upstream source and local adaptation](docs/source-template.md)
-- [Electron reference-project comparison](docs/research/electron-reference-projects-2026-11-18.md)
-- [Agent tooling](docs/agent-tooling.md)
-- [Agent entry point](AGENTS.md)
-
-Git is local. A remote, the Agent Toolroom licence, release signing and
-distribution are future decisions. Keep machine-specific configurations,
-credentials and personal inventories out of tracked source.
+The project’s [third-party notices](./THIRD_PARTY_LICENSES.md) credit the Electron React Boilerplate foundation and describe bundled materials.
