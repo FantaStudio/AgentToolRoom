@@ -69,8 +69,7 @@ class SparkleAppUpdateDriver implements AppUpdateDriver {
 
   check() {
     return this.run(() => {
-      z.boolean().parse(this.binding.check());
-      this.update('idle');
+      this.update(z.boolean().parse(this.binding.check()) ? 'idle' : 'busy');
     });
   }
 

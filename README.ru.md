@@ -34,8 +34,8 @@ _Библиотека Toolroom с демонстрационными данны�
 
 Скачайте файл для своей платформы из [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
 
-- **macOS на Apple Silicon.** Распакуйте архив arm64 и перенесите **Agent Toolroom.app** в папку **Программы**. У сборки нет подписи Apple Developer ID и нотариального заверения Apple. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
-- **Windows x64.** Запустите установщик для Windows. Он устанавливает приложение для вашей учётной записи. При первой загрузке Windows может показать предупреждение SmartScreen.
+- **macOS 13 и новее на Apple Silicon.** Распакуйте архив arm64 и перенесите **Agent Toolroom.app** в папку **Программы**. У сборки нет подписи Apple Developer ID и нотариального заверения Apple. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
+- **Windows x64.** Запустите установщик для Windows. Он устанавливает приложение для вашей учётной записи. При первой загрузке Windows может показать предупреждение SmartScreen. [Как работает SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
 Сверьте контрольную сумму файла с соответствующей строкой в `SHA256SUMS.txt`. На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
 

@@ -77,10 +77,8 @@ async function windowsConfiguration() {
       artifactName: 'Agent-Toolroom-${version}-windows-x64.${ext}',
     },
     nsis: {
-      oneClick: false,
+      oneClick: true,
       perMachine: false,
-      allowElevation: false,
-      allowToChangeInstallationDirectory: true,
       packElevateHelper: false,
     },
   };

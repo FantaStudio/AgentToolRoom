@@ -16,6 +16,7 @@ export const appUpdateSnapshotSchema = z.strictObject({
   automatic: z.boolean(),
   status: z.enum([
     'idle',
+    'busy',
     'checking',
     'current',
     'available',

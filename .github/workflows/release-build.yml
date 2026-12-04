@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           $expected = (Get-Content release/app/package.json -Raw | ConvertFrom-Json).version
-          $name = "Agent-Toolroom-$expected-windows-x64.exe"
+          $name = "Agent-Toolroom-${expected}-windows-x64.exe"
           $installer = (Resolve-Path -LiteralPath "release/build/$name").Path
           $expectedHash = node --input-type=module -e '
             import { readFileSync } from "node:fs";
@@ -88,6 +88,8 @@ jobs:
           foreach ($item in @("app.asar","app-update.yml","app-update-public-key.txt","LICENSE","THIRD_PARTY_LICENSES.md","THIRD_PARTY_UPDATER_LICENSES.txt")) {
             if (-not (Test-Path (Join-Path $installPath "resources/$item"))) { throw "Missing application resource: $item" }
           }
+          $keyFile = Join-Path $installPath "resources/app-update-public-key.txt"
+          if ((Get-Content -LiteralPath $keyFile -Raw).Trim() -cne $env:TOOLROOM_UPDATE_PUBLIC_KEY) { throw "Installed update key mismatch." }
           $env:HOME = $homePath
           $env:USERPROFILE = $homePath
           New-Item -ItemType File -Path (Join-Path $profile "app-updates.disabled") | Out-Null
@@ -101,6 +103,65 @@ jobs:
             if ($process.HasExited -or $process.MainWindowHandle -eq 0) { throw "Installed application did not open a window." }
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+          "TOOLROOM_WINDOWS_TEST_ROOT=$testRoot" >> $env:GITHUB_ENV
+      - name: Reject tampered bytes and exercise a native A-to-B update
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $base = (Get-Content release/app/package.json -Raw | ConvertFrom-Json).version
+          $parsed = [version]$base
+          $next = "$($parsed.Major).$($parsed.Minor).$($parsed.Build + 1)"
+          $testRoot = $env:TOOLROOM_WINDOWS_TEST_ROOT
+          $config = Get-Content .local/release/windows.json -Raw | ConvertFrom-Json
+          $config.directories.output = '.local/release/windows-update-fixture'
+          $config | Add-Member -NotePropertyName extraMetadata -NotePropertyValue @{ version = $next }
+          $config | ConvertTo-Json -Depth 20 | Set-Content .local/release/windows-fixture.json -Encoding utf8NoBOM
+          npm exec --offline -- electron-builder --win nsis --x64 --publish never --config .local/release/windows-fixture.json
+          if ($LASTEXITCODE -ne 0) { throw "Could not build native update fixture B." }
+          $candidate = (Resolve-Path -LiteralPath ".local/release/windows-update-fixture/Agent-Toolroom-${next}-windows-x64.exe").Path
+          $harness = Join-Path (Get-Location) '.local/release/windows-update-smoke'
+          node node_modules/typescript/bin/tsc --ignoreConfig --strict --module Node16 --target ES2024 --esModuleInterop --skipLibCheck --types node --outDir $harness tests/fixtures/windows-update-smoke.ts
+          if ($LASTEXITCODE -ne 0) { throw "Could not compile native update fixture." }
+          @{ name = 'toolroom-update-fixture'; version = $base; main = 'tests/fixtures/windows-update-smoke.js' } |
+            ConvertTo-Json | Set-Content (Join-Path $harness 'package.json') -Encoding utf8NoBOM
+          $installPath = Join-Path $testRoot 'installed'
+          $fixture = Join-Path $testRoot 'update-fixture.json'
+          $updaterConfig = Join-Path $installPath 'resources/app-update.yml'
+          @{ config = $updaterConfig; installer = $candidate; version = $next } |
+            ConvertTo-Json | Set-Content $fixture -Encoding utf8NoBOM
+          $profile = Join-Path $testRoot 'profile'
+          $marker = Join-Path $profile 'native-update-profile-marker'
+          Set-Content $marker 'profile A' -Encoding utf8NoBOM
+          $harnessProfile = Join-Path $testRoot 'update-harness-profile'
+          $electron = (Resolve-Path -LiteralPath 'node_modules/electron/dist/electron.exe').Path
+          $updater = Start-Process -FilePath $electron -ArgumentList "`"$harness`"","`"$fixture`"","--user-data-dir=`"$harnessProfile`"" -PassThru
+          if (-not $updater.WaitForExit(90000)) {
+            Stop-Process -Id $updater.Id -Force
+            throw "Native update fixture timed out."
+          }
+          if ($updater.ExitCode -ne 0) { throw "Native update fixture failed." }
+          $app = Join-Path $installPath 'Agent Toolroom.exe'
+          $deadline = (Get-Date).AddSeconds(90)
+          do {
+            Start-Sleep -Milliseconds 500
+            $reported = (Get-Item -LiteralPath $app -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+          } until ($reported -in @($next, "$next.0") -or (Get-Date) -ge $deadline)
+          if ($reported -notin @($next, "$next.0")) { throw "Native NSIS update did not install B." }
+          if ((Get-Content -LiteralPath $marker -Raw).Trim() -cne 'profile A' -or
+              -not (Test-Path (Join-Path $profile 'app-updates.disabled'))) { throw "Application profile was not retained." }
+          $env:HOME = Join-Path $testRoot 'home'
+          $env:USERPROFILE = $env:HOME
+          $updated = Start-Process -FilePath $app -ArgumentList "--user-data-dir=`"$profile`"","--disable-gpu" -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              Start-Sleep -Milliseconds 500
+              $updated.Refresh()
+            } until ($updated.HasExited -or $updated.MainWindowHandle -ne 0 -or (Get-Date) -ge $deadline)
+            if ($updated.HasExited -or $updated.MainWindowHandle -eq 0) { throw "Updated application did not open a window." }
+          } finally {
+            if (-not $updated.HasExited) { Stop-Process -Id $updated.Id }
           }
       - name: Verify macOS archive and signature
         if: runner.os == 'macOS'

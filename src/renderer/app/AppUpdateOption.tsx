@@ -14,6 +14,7 @@ import styles from './SettingsSheet.module.css';
 
 const statusMessage: Record<AppUpdateSnapshot['status'], string> = {
   idle: 'Проверка ещё не выполнялась.',
+  busy: 'Проверка уже идёт. Повторите чуть позже.',
   checking: 'Проверяем наличие обновлений…',
   current: 'Установлена последняя версия.',
   available: 'Доступна новая версия.',
@@ -25,6 +26,9 @@ const statusMessage: Record<AppUpdateSnapshot['status'], string> = {
 function updateMessage(snapshot: AppUpdateSnapshot) {
   if (snapshot.platform === 'unsupported') {
     return 'Обновления недоступны в этой сборке.';
+  }
+  if (snapshot.platform === 'macos' && snapshot.status === 'idle') {
+    return 'Проверка откроется в отдельном окне.';
   }
   if (snapshot.status === 'available' && snapshot.version) {
     return `Доступна версия ${snapshot.version}.`;
@@ -138,9 +142,6 @@ export function AppUpdateOption() {
               }}
             />
           </label>
-        )}
-        {snapshot?.platform === 'macos' && (
-          <p>Проверка откроет отдельное окно обновления.</p>
         )}
         {(supported || (!snapshot && (failed || pending))) && (
           <Button

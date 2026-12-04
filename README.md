@@ -34,8 +34,8 @@ _The Toolroom library with sample data. The app interface is in Russian._
 
 Choose your download from [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
 
-- **macOS on Apple Silicon.** Unzip the arm64 archive and move **Agent Toolroom.app** to **Applications**. The build has no Apple Developer ID signature or notarization. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
-- **Windows x64.** Run the Windows setup executable. It installs for your account. Windows may show a SmartScreen warning for the first download.
+- **macOS 13 or later on Apple Silicon.** Unzip the arm64 archive and move **Agent Toolroom.app** to **Applications**. The build has no Apple Developer ID signature or notarization. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
+- **Windows x64.** Run the Windows setup executable. It installs for your account. Windows may show a SmartScreen warning for the first download. [Microsoft’s SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
 Compare the download with the matching SHA-256 entry in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 <download>`. On Windows, run `Get-FileHash <download> -Algorithm SHA256` in PowerShell.
 

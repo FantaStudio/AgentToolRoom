@@ -2,21 +2,15 @@ import { existsSync } from 'node:fs';
 import { access, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
-import {
-  CancellationToken,
-  NoOpLogger,
-  NsisUpdater,
-  Provider,
-} from 'electron-updater';
-import type {
-  UpdateCheckResult,
-  UpdateFileInfo,
-  UpdateInfo,
-} from 'electron-updater';
-import type { ProviderRuntimeOptions } from 'electron-updater/out/providers/Provider';
+import { CancellationToken } from 'electron-updater';
 import type { AppUpdateSnapshot } from '../contracts/app-update';
 import { errorCode } from '../local-files/metadata';
 import type { AppUpdateDriver } from './app-update-driver';
+import {
+  createWindowsNsisUpdater,
+  matchesVerifiedWindowsUpdate,
+  signedWindowsProvider,
+} from './app-update-windows-provider';
 import {
   checkWindowsInstaller,
   findWindowsUpdate,
@@ -32,65 +26,6 @@ const checkInterval = 24 * retryInterval;
 const downloadTimeout = 15 * 60 * 1000;
 const maxTimerDelay = 2_147_483_647;
 
-function signedProvider(manifest: WindowsUpdateManifest) {
-  const url = windowsInstallerUrl(manifest);
-  const info: UpdateFileInfo = {
-    url: url.href,
-    sha512: manifest.sha512,
-    size: manifest.size,
-  };
-  return class extends Provider<UpdateInfo> {
-    constructor(
-      _options: unknown,
-      _updater: unknown,
-      runtime: ProviderRuntimeOptions,
-    ) {
-      super(runtime);
-    }
-
-    getLatestVersion() {
-      return Promise.resolve({
-        version: manifest.version,
-        files: [info],
-        path: url.href,
-        sha512: manifest.sha512,
-        releaseDate: '',
-      });
-    }
-
-    resolveFiles() {
-      return [{ url, info }];
-    }
-  };
-}
-
-function matchesVerifiedUpdate(
-  result: UpdateCheckResult | null,
-  manifest: WindowsUpdateManifest,
-) {
-  const update = result?.updateInfo;
-  const [file] = update?.files ?? [];
-  return (
-    result?.isUpdateAvailable === true &&
-    update?.version === manifest.version &&
-    update.files.length === 1 &&
-    file?.url === windowsInstallerUrl(manifest).href &&
-    file.sha512 === manifest.sha512 &&
-    file.size === manifest.size
-  );
-}
-
-function createUpdater() {
-  const updater = new NsisUpdater();
-  updater.logger = new NoOpLogger();
-  updater.autoDownload = false;
-  updater.autoInstallOnAppQuit = false;
-  updater.allowDowngrade = false;
-  updater.disableWebInstaller = true;
-  updater.disableDifferentialDownload = true;
-  return updater;
-}
-
 async function automaticEnabled(disabledFile: string) {
   try {
     await access(disabledFile);
@@ -102,7 +37,7 @@ async function automaticEnabled(disabledFile: string) {
 }
 
 class WindowsAppUpdates implements AppUpdateDriver {
-  private readonly updater = createUpdater();
+  private readonly updater = createWindowsNsisUpdater();
   private loaded: Promise<void> | undefined;
   private saved = Promise.resolve();
   private snapshot: AppUpdateSnapshot = {
@@ -239,13 +174,14 @@ class WindowsAppUpdates implements AppUpdateDriver {
       );
       controller.signal.throwIfAborted();
       if (next) {
+        const url = windowsInstallerUrl(next);
         this.updater.setFeedURL({
           provider: 'custom',
-          updateProvider: signedProvider(next),
+          updateProvider: signedWindowsProvider(next, url),
         });
         const result = await this.updater.checkForUpdates();
         controller.signal.throwIfAborted();
-        if (!matchesVerifiedUpdate(result, next))
+        if (!matchesVerifiedWindowsUpdate(result, next, url))
           throw new WindowsReleaseError();
         this.candidate = next;
         this.publish({ status: 'available', version: next.version });

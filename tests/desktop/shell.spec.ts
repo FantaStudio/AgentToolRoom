@@ -2214,6 +2214,29 @@ test('shows application update availability and retries before install', async (
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(settings).toBeFocused();
+
+  await desktop.evaluate(({ ipcMain }, channels) => {
+    const snapshot: AppUpdateSnapshot = {
+      platform: 'macos',
+      automatic: true,
+      status: 'idle',
+      version: null,
+    };
+    ipcMain.removeHandler(channels.read);
+    ipcMain.handle(channels.read, () => snapshot);
+    ipcMain.removeHandler(channels.check);
+    ipcMain.handle(channels.check, () => ({ ...snapshot, status: 'busy' }));
+  }, appUpdateChannels);
+  await settings.press('Enter');
+  await expect(
+    section.getByText('Проверка откроется в отдельном окне.'),
+  ).toBeVisible();
+  await check.press('Enter');
+  await expect(
+    section.getByText('Проверка уже идёт. Повторите чуть позже.'),
+  ).toBeVisible();
+  await expect(check).toBeEnabled();
+  await expect(check).toBeFocused();
 });
 
 test('copies local MCP setup and context from settings', async ({

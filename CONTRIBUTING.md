@@ -31,4 +31,5 @@ anything you publish.
 3. Open a focused pull request with a short explanation of the behavior and
    the checks you ran. Include screenshots for relevant UI changes.
 
-[Architecture and process boundaries](docs/architecture.md)
+See the [architecture](docs/architecture.md) for process boundaries and the
+[maintainer release guide](docs/releases.md) for distribution and updates.
