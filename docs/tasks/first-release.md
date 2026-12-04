@@ -35,9 +35,8 @@ contributors, and selected MIT for the original project.
 4. The GitHub CI workflow uses the pinned Node version and runs the existing
    project checks. The draft GitHub release targets the verified revision and
    contains the ZIP, checksum and release notes.
-5. The shipped index and refresh sources omit descriptions without an
-   identified redistribution license. The other covered collections remain
-   searchable offline.
+5. The shipped index and refresh sources exclude the specified plugin and
+   skill paths. The other covered collections remain searchable offline.
 
 ## Verification
 

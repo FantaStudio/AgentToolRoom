@@ -76,8 +76,10 @@ skillsmp` opts in to that public feed. Search returns original links and
   plugins repository for current examples. The configured paths exclude test
   fixtures, templates and unselected plugins. The release snapshot excludes
   the proprietary `openai-developers` collection and Anthropic's
-  `doc-coauthoring`, which has no license at the pinned revision. Review the
-  source terms when adding a collection. [Anthropic skills](https://github.com/anthropics/skills),
+  `doc-coauthoring`, which has no license at the pinned revision. The refresher
+  follows the configured paths and does not check licenses. Review the terms
+  and attribution for changed upstream entries before committing a regenerated
+  snapshot. [Anthropic skills](https://github.com/anthropics/skills),
   [OpenAI skills migration](https://github.com/openai/skills),
   [OpenAI plugins](https://github.com/openai/plugins),
   [Vercel skills](https://github.com/vercel-labs/agent-skills),
