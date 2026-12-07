@@ -10,7 +10,9 @@
   Automatic updates are opt-in.
 - Connect Toolroom to an MCP client for public catalogue search and the
   published skills.sh weekly ranking.
-- See application versions and manage update checks from Settings.
+- Check for new application versions from Settings. macOS opens the ZIP
+  download in your browser. Windows can install authenticated NSIS updates
+  and offers a browser download for unsigned releases.
 
 The first downloads cover macOS on Apple Silicon and Windows x64. The
 interface is currently in Russian. The macOS app is ad hoc signed and has

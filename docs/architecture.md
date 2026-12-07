@@ -80,13 +80,14 @@ publisher-provided charts from the public skills.sh page in a bounded read.
 The client owns the process and closes it at the end of the connection.
 [Agent integration](tasks/agent-integration.md)
 
-The installed desktop window can start an application-update driver. On macOS,
-the native Sparkle controller owns the check and install dialogs. On Windows,
-the main process validates update metadata and lets the NSIS updater perform an
-explicitly requested installation. Both consume a public key embedded in the
-release build. The renderer receives only the current update state and uses
-named commands through preload. Development and MCP processes never start the
-driver. [Desktop application updates](tasks/app-updates.md)
+The installed desktop window can start an application-update driver. Both
+drivers check the same public GitHub release list. macOS opens the pinned
+project's ZIP download in the browser. Windows verifies signed metadata
+against its embedded public key before it hands an installer to NSIS. For a
+Windows release with no signing files, it opens the official browser download
+instead. The renderer receives only the current update state and sends named
+commands through preload. Development and MCP processes never start the driver.
+[Desktop application updates](tasks/app-updates.md)
 
 The windowed process owns one background catalogue writer. It checks its due
 time after startup and persists both the latest successful catalogue and the

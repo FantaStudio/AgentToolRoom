@@ -74,10 +74,15 @@
   overflow-wrap: anywhere;
 }
 
-.agentActions {
+.agentActions,
+.updateActions {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+
+.updateOption h3:focus {
+  outline: none;
 }
 
 .agentOption output {
@@ -94,7 +99,7 @@
   align-content: start;
   justify-items: start;
   gap: 7px;
-  min-block-size: 5.25rem;
+  min-block-size: 6.25rem;
 }
 
 .updateControls > label {

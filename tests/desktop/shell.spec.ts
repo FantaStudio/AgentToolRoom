@@ -2145,7 +2145,8 @@ test('shows application update availability and retries before install', async (
   await expect(settings).toBeFocused();
 
   await desktop.evaluate(({ BrowserWindow, ipcMain }, channels) => {
-    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 640);
+    const window = BrowserWindow.getAllWindows().at(0);
+    window?.setContentSize(400, 640);
     let checks = 0;
     let snapshot: AppUpdateSnapshot = {
       platform: 'windows',
@@ -2153,6 +2154,7 @@ test('shows application update availability and retries before install', async (
       status: 'idle',
       version: null,
     };
+    window?.webContents.send(channels.changed, snapshot);
     ipcMain.removeHandler(channels.read);
     ipcMain.handle(channels.read, () => snapshot);
     ipcMain.removeHandler(channels.setAutomatic);
@@ -2215,28 +2217,85 @@ test('shows application update availability and retries before install', async (
   await page.keyboard.press('Escape');
   await expect(settings).toBeFocused();
 
-  await desktop.evaluate(({ ipcMain }, channels) => {
-    const snapshot: AppUpdateSnapshot = {
-      platform: 'macos',
-      automatic: true,
-      status: 'idle',
-      version: null,
-    };
-    ipcMain.removeHandler(channels.read);
-    ipcMain.handle(channels.read, () => snapshot);
-    ipcMain.removeHandler(channels.check);
-    ipcMain.handle(channels.check, () => ({ ...snapshot, status: 'busy' }));
-  }, appUpdateChannels);
-  await settings.press('Enter');
+  const journal = testInfo.outputPath('browser-update-actions.txt');
+  await desktop.evaluate(
+    ({ BrowserWindow, ipcMain }, { channels, file }) => {
+      const snapshot: AppUpdateSnapshot = {
+        platform: 'macos',
+        automatic: false,
+        status: 'available',
+        version: '0.2.0',
+      };
+      const files = process.getBuiltinModule('node:fs/promises');
+      BrowserWindow.getAllWindows()
+        .at(0)
+        ?.webContents.send(channels.changed, snapshot);
+      ipcMain.removeHandler(channels.install);
+      ipcMain.handle(channels.install, async () => {
+        await files.appendFile(file, 'download\n');
+        return snapshot;
+      });
+      ipcMain.removeHandler(channels.openRelease);
+      ipcMain.handle(channels.openRelease, async () => {
+        await files.appendFile(file, 'release\n');
+        return snapshot;
+      });
+      ipcMain.removeHandler(channels.check);
+      const releaseCheck = Promise.withResolvers<undefined>();
+      process.once('toolroom-test-resume-version-check', () => {
+        releaseCheck.resolve(undefined);
+      });
+      ipcMain.handle(channels.check, async ({ sender }) => {
+        sender.send(channels.changed, {
+          ...snapshot,
+          status: 'checking',
+          version: null,
+        });
+        await releaseCheck.promise;
+        const latest = { ...snapshot, version: '0.3.0' };
+        sender.send(channels.changed, latest);
+        return latest;
+      });
+    },
+    { channels: appUpdateChannels, file: journal },
+  );
+  const update = page.getByRole('button', {
+    name: 'Обновление приложения — открыть настройки',
+    exact: true,
+  });
+  await update.press('Enter');
   await expect(
-    section.getByText('Проверка откроется в отдельном окне.'),
-  ).toBeVisible();
-  await check.press('Enter');
+    section.getByRole('heading', { name: 'Обновления приложения' }),
+  ).toBeFocused();
+  await expect(section.getByText('Доступна версия 0.2.0.')).toBeVisible();
+  await section.getByRole('button', { name: 'Скачать ZIP' }).press('Enter');
+  await expect.poll(() => readFile(journal, 'utf8')).toBe('download\n');
+  await section.getByRole('button', { name: 'Страница релиза' }).press('Enter');
+  await expect
+    .poll(() => readFile(journal, 'utf8'))
+    .toBe('download\nrelease\n');
+  await expect(automatic).not.toBeChecked();
+  await section
+    .getByRole('button', { name: 'Проверить обновления снова' })
+    .press('Enter');
   await expect(
-    section.getByText('Проверка уже идёт. Повторите чуть позже.'),
+    section.getByText('Проверяем наличие обновлений…'),
   ).toBeVisible();
-  await expect(check).toBeEnabled();
   await expect(check).toBeFocused();
+  await desktop.evaluate(() => {
+    const events: NodeJS.EventEmitter = process;
+    events.emit('toolroom-test-resume-version-check');
+  });
+  await expect(section.getByText('Доступна версия 0.3.0.')).toBeVisible();
+  await expect(
+    section.getByRole('button', { name: 'Проверить обновления снова' }),
+  ).toBeFocused();
+  await page.screenshot({
+    path: testInfo.outputPath('app-update-macos-narrow.png'),
+    animations: 'disabled',
+  });
+  await page.keyboard.press('Escape');
+  await expect(update).toBeFocused();
 });
 
 test('copies local MCP setup and context from settings', async ({
@@ -2426,6 +2485,7 @@ test('shows the gallery and preserves the restricted application bridge', async 
       'checkForAppUpdate',
       'downloadAppUpdate',
       'installAppUpdate',
+      'openAppUpdateRelease',
       'onAppUpdateChanged',
       'getLaunchAtLogin',
       'setLaunchAtLogin',

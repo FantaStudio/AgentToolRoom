@@ -154,10 +154,12 @@ manage skills from their cards.
 
 - Open **Настройки → Обновления приложения** in an installed release to check
   for a newer version or change the automatic check preference.
-- On macOS the native updater displays the new version and installation
-  options. On Windows Toolroom offers to download the update and restart
-  when it is ready.
-- Both platforms verify signed update data. Checks in the development shell,
-  builds without update configuration and the MCP process are unavailable.
+- When a newer version is available, the top bar shows **Обновление**. On macOS,
+  **Скачать ZIP** starts the browser download. Replace the app in **Программы**
+  after unpacking it. **Страница релиза** opens the notes and checksums.
+- On Windows Toolroom verifies the signature before offering to install and
+  restart. When a release has no signing files, Toolroom offers a browser
+  download instead. Invalid update signatures cause an error.
+- Version checks run only in the supported packaged desktop app.
 
 [Application update requirements](tasks/app-updates.md)

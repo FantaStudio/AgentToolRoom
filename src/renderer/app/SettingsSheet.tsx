@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react';
+import { CircleArrowDown, Settings2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LaunchAtLogin } from '../../contracts/launch-at-login';
 import { getLaunchAtLogin, setLaunchAtLogin } from '../shared/api';
@@ -13,7 +13,11 @@ import {
   Switch,
 } from '../shared/ui/shadcn';
 import { AgentIntegrationOption } from './AgentIntegrationOption';
-import { AppUpdateOption } from './AppUpdateOption';
+import {
+  AppUpdateOption,
+  canDownloadUpdate,
+  useAppUpdate,
+} from './AppUpdateOption';
 import styles from './SettingsSheet.module.css';
 
 const stateMessage: Record<LaunchAtLogin, string> = {
@@ -111,7 +115,14 @@ function LaunchAtLoginOption() {
 export function SettingsSheet() {
   const [open, setOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const updateHeading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const updates = useAppUpdate();
+  const hasUpdate =
+    canDownloadUpdate(updates.snapshot) ||
+    updates.snapshot?.status === 'ready' ||
+    updates.snapshot?.status === 'downloading';
+  const TriggerIcon = hasUpdate ? CircleArrowDown : Settings2;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -119,20 +130,24 @@ export function SettingsSheet() {
         ref={trigger}
         className={styles.trigger}
         type="button"
-        variant="outline"
+        variant={hasUpdate ? 'secondary' : 'outline'}
         aria-haspopup="dialog"
+        aria-label={
+          hasUpdate ? 'Обновление приложения — открыть настройки' : undefined
+        }
         onClick={() => {
           setOpen(true);
         }}
       >
-        <Settings2 aria-hidden="true" /> Настройки
+        <TriggerIcon aria-hidden="true" />{' '}
+        {hasUpdate ? 'Обновление' : 'Настройки'}
       </Button>
       <SheetContent
         className={styles.sheet}
         showCloseButton={false}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          heading.current?.focus();
+          (hasUpdate ? updateHeading.current : heading.current)?.focus();
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -155,7 +170,7 @@ export function SettingsSheet() {
           </SheetDescription>
         </SheetHeader>
         <LaunchAtLoginOption />
-        <AppUpdateOption />
+        <AppUpdateOption model={updates} headingRef={updateHeading} />
         <AgentIntegrationOption />
       </SheetContent>
     </Sheet>

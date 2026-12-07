@@ -48,6 +48,10 @@ export async function installAppUpdate() {
   return desktop().installAppUpdate();
 }
 
+export async function openAppUpdateRelease() {
+  return desktop().openAppUpdateRelease();
+}
+
 export function onAppUpdateChanged(
   listener: (snapshot: AppUpdateSnapshot) => void,
 ) {

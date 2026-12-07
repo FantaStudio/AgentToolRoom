@@ -39,7 +39,7 @@ Choose your download from [GitHub Releases](https://github.com/FantaStudio/Agent
 
 Compare the download with the matching SHA-256 entry in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 <download>`. On Windows, run `Get-FileHash <download> -Algorithm SHA256` in PowerShell.
 
-Open **Настройки → Обновления приложения** (Settings → App updates) to check for a new version or manage background checks. The installed app verifies the update before offering to install it.
+Open **Настройки → Обновления приложения** (Settings → App updates) to check for a new version or manage background checks. On macOS, download the ZIP in your browser and replace the app in **Applications**. On Windows, Toolroom checks the signature before installing an update in the app. If a release has no signing files, download the installer in your browser.
 
 ## Where your data goes
 
