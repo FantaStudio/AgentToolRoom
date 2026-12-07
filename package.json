@@ -107,6 +107,7 @@
     "mac": {
       "icon": "assets/agent-toolroom.png",
       "artifactName": "Agent-Toolroom-${version}-macos-arm64.${ext}",
+      "publish": null,
       "identity": "-",
       "hardenedRuntime": false,
       "notarize": false
