@@ -43,10 +43,11 @@ before installing or redistributing it.
 
 ## Application updates
 
-- The macOS package contains Sparkle. Its full notice is distributed inside the
-  app as `SPARKLE-LICENSE.txt`. [Sparkle source](https://github.com/sparkle-project/Sparkle)
 - See [Electron updater and dependency notices](THIRD_PARTY_UPDATER_LICENSES.txt)
   for the Windows NSIS updater.
+- The optional Windows release signing tools use
+  [Sparkle](https://github.com/sparkle-project/Sparkle) on the maintainer's Mac.
+  The prepared tools include Sparkle's notice. The app installers omit these tools.
 
 ## Marketplace ZIP reader
 

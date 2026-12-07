@@ -50,6 +50,7 @@ export interface ToolroomApi {
   checkForAppUpdate(): Promise<AppUpdateSnapshot>;
   downloadAppUpdate(): Promise<AppUpdateSnapshot>;
   installAppUpdate(): Promise<AppUpdateSnapshot>;
+  openAppUpdateRelease(): Promise<AppUpdateSnapshot>;
   onAppUpdateChanged(
     listener: (snapshot: AppUpdateSnapshot) => void,
   ): () => void;

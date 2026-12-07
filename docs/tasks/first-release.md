@@ -9,9 +9,11 @@ contributors, and selected MIT for the original project.
 ## Requirements and decisions
 
 - Keep the version already declared by the desktop app, `0.1.0`. Prepare
-  `v0.1.0` as a GitHub prerelease for macOS on Apple Silicon.
-- Offer an app ZIP and a SHA-256 checksum. Use the existing Electron build and
-  document that the preview lacks Apple Developer ID signing and notarization.
+  `v0.1.0` as a GitHub prerelease for macOS on Apple Silicon and Windows x64.
+- Offer a macOS ZIP, a Windows setup executable and SHA-256 checksums. Use the
+  existing Electron build and document the first-install platform warnings.
+- Follow [Desktop application updates](app-updates.md) for what readers see
+  when the next version is available.
 - Use the existing logo, a real screenshot with synthetic data, and an English
   README with a Russian counterpart. Keep version, platform and project
   maturity accurate. Link the actual GitHub contributor graph.
@@ -30,11 +32,12 @@ contributors, and selected MIT for the original project.
    status, and find installation, contribution and security instructions.
 2. Both READMEs render the logo and real screenshot. The image contains only
    fixture data and no machine-specific paths.
-3. The ZIP extracts to a launchable macOS arm64 app with version `0.1.0`. Its
-   checksum matches and the app bundle passes the signature integrity check.
+3. The ZIP extracts to a launchable macOS arm64 app, and the Windows x64 setup
+   installs and launches. Both report `0.1.0`. Verify the SHA-256 of both files
+   and confirm the macOS bundle passes the signature integrity check.
 4. The GitHub CI workflow uses the pinned Node version and runs the existing
    project checks. The draft GitHub release targets the verified revision and
-   contains the ZIP, checksum and release notes.
+   contains both downloads, checksums and release notes.
 5. The shipped index and refresh sources exclude the specified plugin and
    skill paths. The other covered collections remain searchable offline.
 

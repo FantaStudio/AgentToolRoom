@@ -4,31 +4,22 @@ import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import * as z from 'zod/mini';
 import { readBoundedFile } from '../local-files/metadata';
-import { readPublicJson } from './skill-updates';
+import {
+  desktopInstallerName,
+  desktopReleaseAssetUrl,
+  desktopReleaseDownload,
+  desktopReleaseVersion,
+} from './app-update-releases';
+import type { DesktopRelease } from './app-update-releases';
 
-const releaseRepository = 'FantaStudio/AgentToolRoom';
-const releasesUrl = new URL(
-  `https://api.github.com/repos/${releaseRepository}/releases?per_page=20`,
-);
 const redirectHosts = new Set([
   'release-assets.githubusercontent.com',
   'objects.githubusercontent.com',
 ]);
 const maximumInstallerBytes = 512 * 1024 * 1024;
-const releaseTimeout = 12_000;
-const version = z
-  .string()
-  .check(z.regex(/^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/u));
-const asset = z.object({ name: z.string(), state: z.string() });
-const release = z.object({
-  tag_name: z.string(),
-  draft: z.boolean(),
-  assets: z.array(asset).check(z.maxLength(100)),
-});
-const releaseList = z.array(release).check(z.maxLength(20));
 const manifestSchema = z.strictObject({
   format: z.literal('agent-toolroom-nsis-x64-v1'),
-  version,
+  version: desktopReleaseVersion,
   file: z.string().check(z.maxLength(96)),
   sha512: z.string().check(z.regex(/^[A-Za-z0-9+/]{86}==$/u)),
   size: z.int().check(z.positive(), z.lte(maximumInstallerBytes)),
@@ -37,7 +28,7 @@ const manifestSchema = z.strictObject({
 export type WindowsUpdateManifest = z.infer<typeof manifestSchema>;
 
 export class WindowsReleaseError extends Error {
-  constructor(readonly retryAfterMs = 0) {
+  constructor() {
     super('WINDOWS_RELEASE_UNAVAILABLE');
   }
 }
@@ -59,47 +50,8 @@ export async function readWindowsPublicKey(file: string) {
   });
 }
 
-function installerName(value: string) {
-  return `Agent-Toolroom-${value}-windows-x64.exe`;
-}
-
-function assetUrl(value: string, file: string) {
-  return new URL(
-    `https://github.com/${releaseRepository}/releases/download/v${value}/${file}`,
-  );
-}
-
 export function windowsInstallerUrl(manifest: WindowsUpdateManifest) {
-  return assetUrl(manifest.version, installerName(manifest.version));
-}
-
-function versionOrder(left: string, right: string) {
-  const a = left.split('.').map(Number);
-  const b = right.split('.').map(Number);
-  for (const [index, part] of a.entries()) {
-    const difference = part - (b[index] ?? 0);
-    if (difference) return difference;
-  }
-  return 0;
-}
-
-function latestCandidate(input: unknown, current: string) {
-  version.parse(current);
-  let latest: { version: string; assets: Set<string> } | undefined;
-  for (const entry of releaseList.parse(input)) {
-    if (entry.draft || !entry.tag_name.startsWith('v')) continue;
-    const tag = version.safeParse(entry.tag_name.slice(1));
-    if (!tag.success || versionOrder(tag.data, latest?.version ?? current) <= 0)
-      continue;
-    const assets = new Set(
-      entry.assets
-        .filter(({ state }) => state === 'uploaded')
-        .map(({ name }) => name),
-    );
-    if (assets.has(installerName(tag.data)))
-      latest = { version: tag.data, assets };
-  }
-  return latest;
+  return desktopReleaseDownload('windows', manifest.version);
 }
 
 async function boundedResponse(response: Response, limit: number) {
@@ -156,33 +108,36 @@ export function verifyWindowsUpdate(
   const manifest = manifestSchema.parse(data);
   if (
     manifest.version !== expectedVersion ||
-    manifest.file !== installerName(expectedVersion)
+    manifest.file !== desktopInstallerName('windows', expectedVersion)
   )
     throw new WindowsReleaseError();
   decodeBase64(manifest.sha512, 64);
   return manifest;
 }
 
-export async function findWindowsUpdate(
-  current: string,
-  key: KeyObject,
-  cancellation: AbortSignal,
+export async function readSignedWindowsUpdate(
+  candidate: DesktopRelease,
+  keyFile: string | null,
+  signal: AbortSignal,
 ) {
-  const signal = AbortSignal.any([
-    cancellation,
-    AbortSignal.timeout(releaseTimeout),
-  ]);
-  const response = await readPublicJson(releasesUrl, signal);
-  if ('state' in response) throw new WindowsReleaseError(response.retryAfterMs);
-  const candidate = latestCandidate(response.value, current);
-  if (!candidate) return null;
   const updateName = `Agent-Toolroom-${candidate.version}-windows-x64.update.json`;
   const signatureName = `${updateName}.sig`;
-  if (!candidate.assets.has(updateName) || !candidate.assets.has(signatureName))
-    throw new WindowsReleaseError();
-  const [bytes, signature] = await Promise.all([
-    readReleaseAsset(assetUrl(candidate.version, updateName), 4096, signal),
-    readReleaseAsset(assetUrl(candidate.version, signatureName), 192, signal),
+  const hasUpdate = candidate.assets.has(updateName);
+  const hasSignature = candidate.assets.has(signatureName);
+  if (!hasUpdate && !hasSignature) return null;
+  if (!hasUpdate || !hasSignature || !keyFile) throw new WindowsReleaseError();
+  const [key, bytes, signature] = await Promise.all([
+    readWindowsPublicKey(keyFile),
+    readReleaseAsset(
+      desktopReleaseAssetUrl(candidate.version, updateName),
+      4096,
+      signal,
+    ),
+    readReleaseAsset(
+      desktopReleaseAssetUrl(candidate.version, signatureName),
+      192,
+      signal,
+    ),
   ]);
   return verifyWindowsUpdate(bytes, signature, key, candidate.version);
 }

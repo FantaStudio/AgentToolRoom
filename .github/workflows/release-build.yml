@@ -2,7 +2,7 @@ name: Release build
 
 on:
   push:
-    branches: [release/desktop-updates]
+    branches: ['release/**']
   workflow_dispatch:
 
 permissions:
@@ -21,18 +21,14 @@ jobs:
         include:
           - name: Windows x64
             runner: windows-2025
-            script: package:windows
             artifact: windows-x64
             path: release/build/Agent-Toolroom-*-windows-x64.exe
           - name: macOS Apple Silicon
             runner: macos-15
-            script: package:mac
             artifact: macos-arm64
             path: release/build/Agent-Toolroom-*-macos-arm64.zip
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    env:
-      TOOLROOM_UPDATE_PUBLIC_KEY: ${{ vars.TOOLROOM_UPDATE_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -41,25 +37,19 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Select a build key
-        id: key
-        shell: bash
-        run: |
-          if [ -n "${TOOLROOM_UPDATE_PUBLIC_KEY}" ]; then
-            echo 'kind=release' >> "${GITHUB_OUTPUT}"
-          else
-            echo 'kind=fixture-only' >> "${GITHUB_OUTPUT}"
-            node --input-type=module -e '
-              import { generateKeyPairSync } from "node:crypto";
-              const { publicKey } = generateKeyPairSync("ed25519");
-              const bytes = publicKey.export({ type: "spki", format: "der" });
-              console.log("TOOLROOM_UPDATE_PUBLIC_KEY=" + bytes.subarray(-32).toString("base64"));
-            ' >> "${GITHUB_ENV}"
-          fi
       - run: npm ci
-      - run: npm run ${{ matrix.script }}
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        env:
+          TOOLROOM_UPDATE_PUBLIC_KEY: ${{ vars.TOOLROOM_UPDATE_PUBLIC_KEY }}
+        run: npm run package:windows
+      - name: Build macOS archive
+        if: runner.os == 'macOS'
+        run: npm run package:mac
       - name: Verify the NSIS installer and launch the installed application
         if: runner.os == 'Windows'
+        env:
+          TOOLROOM_UPDATE_PUBLIC_KEY: ${{ vars.TOOLROOM_UPDATE_PUBLIC_KEY }}
         shell: pwsh
         run: |
           $expected = (Get-Content release/app/package.json -Raw | ConvertFrom-Json).version
@@ -85,11 +75,16 @@ jobs:
           $app = Join-Path $installPath "Agent Toolroom.exe"
           $reported = (Get-Item $app).VersionInfo.ProductVersion
           if ($reported -ne $expected -and $reported -ne "$expected.0") { throw "Installed application version mismatch." }
-          foreach ($item in @("app.asar","app-update.yml","app-update-public-key.txt","LICENSE","THIRD_PARTY_LICENSES.md","THIRD_PARTY_UPDATER_LICENSES.txt")) {
+          foreach ($item in @("app.asar","app-update.yml","LICENSE","THIRD_PARTY_LICENSES.md","THIRD_PARTY_UPDATER_LICENSES.txt")) {
             if (-not (Test-Path (Join-Path $installPath "resources/$item"))) { throw "Missing application resource: $item" }
           }
           $keyFile = Join-Path $installPath "resources/app-update-public-key.txt"
-          if ((Get-Content -LiteralPath $keyFile -Raw).Trim() -cne $env:TOOLROOM_UPDATE_PUBLIC_KEY) { throw "Installed update key mismatch." }
+          $buildKey = ([string]$env:TOOLROOM_UPDATE_PUBLIC_KEY).Trim()
+          if ($buildKey) {
+            if ((Get-Content -LiteralPath $keyFile -Raw).Trim() -cne $buildKey) { throw "Installed update key mismatch." }
+          } elseif (Test-Path -LiteralPath $keyFile) {
+            throw "Unexpected update key in the installer."
+          }
           $env:HOME = $homePath
           $env:USERPROFILE = $homePath
           New-Item -ItemType File -Path (Join-Path $profile "app-updates.disabled") | Out-Null
@@ -163,24 +158,32 @@ jobs:
           } finally {
             if (-not $updated.HasExited) { Stop-Process -Id $updated.Id }
           }
-      - name: Verify macOS archive and signature
+      - name: Verify macOS archive, signature and resources
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          set -- release/build/Agent-Toolroom-*-macos-arm64.zip
-          test "$#" -eq 1
-          test -f "$1"
-          ditto -x -k "$1" "${RUNNER_TEMP}/toolroom-package"
+          version="$(node -p "require('./release/app/package.json').version")"
+          zip="release/build/Agent-Toolroom-${version}-macos-arm64.zip"
+          unzip -tq "$zip"
+          ditto -x -k "$zip" "${RUNNER_TEMP}/toolroom-package"
           app="${RUNNER_TEMP}/toolroom-package/Agent Toolroom.app"
+          plist="$app/Contents/Info.plist"
           codesign --verify --deep --strict "$app"
           test "$(lipo -archs "$app/Contents/MacOS/Agent Toolroom")" = arm64
-          test -f "$app/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle"
-          test -f "$app/Contents/Resources/app-update-sparkle.node"
-          test -f "$app/Contents/Resources/SPARKLE-LICENSE.txt"
-          test "$(plutil -extract SUPublicEDKey raw "$app/Contents/Info.plist")" = "${TOOLROOM_UPDATE_PUBLIC_KEY}"
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$version"
+          cmp LICENSE "$app/Contents/Resources/LICENSE"
+          cmp THIRD_PARTY_LICENSES.md "$app/Contents/Resources/THIRD_PARTY_LICENSES.md"
+          test -z "$(find "$app" -iname '*sparkle*' -print -quit)"
+          test ! -e "$app/Contents/Resources/app-update-public-key.txt"
+          test ! -e "$app/Contents/Resources/app-update.yml"
+          if plutil -extract SUFeedURL raw "$plist" >/dev/null 2>&1 ||
+            plutil -extract SUPublicEDKey raw "$plist" >/dev/null 2>&1; then
+            echo 'Unexpected Sparkle configuration in the macOS package.' >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ${{ matrix.artifact }}-${{ steps.key.outputs.kind }}-${{ github.sha }}
+          name: ${{ matrix.artifact }}-${{ github.sha }}
           path: ${{ matrix.path }}
           if-no-files-found: error
           retention-days: 7

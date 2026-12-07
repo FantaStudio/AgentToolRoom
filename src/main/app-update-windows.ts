@@ -1,11 +1,17 @@
 import { existsSync } from 'node:fs';
 import { access, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { app } from 'electron';
+import { app, shell } from 'electron';
 import { CancellationToken } from 'electron-updater';
 import type { AppUpdateSnapshot } from '../contracts/app-update';
 import { errorCode } from '../local-files/metadata';
 import type { AppUpdateDriver } from './app-update-driver';
+import {
+  DesktopReleaseError,
+  desktopReleaseDownload,
+  desktopReleaseTimeout,
+  findLatestDesktopRelease,
+} from './app-update-releases';
 import {
   createWindowsNsisUpdater,
   matchesVerifiedWindowsUpdate,
@@ -13,8 +19,7 @@ import {
 } from './app-update-windows-provider';
 import {
   checkWindowsInstaller,
-  findWindowsUpdate,
-  readWindowsPublicKey,
+  readSignedWindowsUpdate,
   WindowsReleaseError,
   windowsInstallerUrl,
 } from './app-update-windows-security';
@@ -58,7 +63,7 @@ class WindowsAppUpdates implements AppUpdateDriver {
   private retryAt = 0;
 
   constructor(
-    private readonly keyFile: string,
+    private readonly keyFile: string | null,
     private readonly notify: (snapshot: AppUpdateSnapshot) => void,
   ) {
     this.disabledFile = path.join(
@@ -166,37 +171,50 @@ class WindowsAppUpdates implements AppUpdateDriver {
     this.candidate = null;
     this.publish({ status: 'checking', version: null });
     try {
-      const key = await readWindowsPublicKey(this.keyFile);
-      const next = await findWindowsUpdate(
-        app.getVersion(),
-        key,
+      const signal = AbortSignal.any([
         controller.signal,
-      );
-      controller.signal.throwIfAborted();
-      if (next) {
-        const url = windowsInstallerUrl(next);
-        this.updater.setFeedURL({
-          provider: 'custom',
-          updateProvider: signedWindowsProvider(next, url),
-        });
-        const result = await this.updater.checkForUpdates();
-        controller.signal.throwIfAborted();
-        if (!matchesVerifiedWindowsUpdate(result, next, url))
-          throw new WindowsReleaseError();
-        this.candidate = next;
-        this.publish({ status: 'available', version: next.version });
-      } else {
-        this.publish({ status: 'current' });
-      }
+        AbortSignal.timeout(desktopReleaseTimeout),
+      ]);
+      await this.discoverUpdate(signal);
       this.schedule(checkInterval);
     } catch (error) {
-      if (error instanceof WindowsReleaseError)
+      if (error instanceof DesktopReleaseError)
         this.retryAt = Date.now() + error.retryAfterMs;
       this.publish({ status: 'error', version: null });
       this.schedule(retryInterval);
     } finally {
       this.checking = undefined;
     }
+  }
+
+  private async discoverUpdate(signal: AbortSignal) {
+    const release = await findLatestDesktopRelease(
+      'windows',
+      app.getVersion(),
+      signal,
+    );
+    signal.throwIfAborted();
+    if (!release) {
+      this.publish({ status: 'current' });
+      return;
+    }
+    const update = await readSignedWindowsUpdate(release, this.keyFile, signal);
+    signal.throwIfAborted();
+    if (!update) {
+      this.publish({ status: 'manual', version: release.version });
+      return;
+    }
+    const url = windowsInstallerUrl(update);
+    this.updater.setFeedURL({
+      provider: 'custom',
+      updateProvider: signedWindowsProvider(update, url),
+    });
+    const result = await this.updater.checkForUpdates();
+    signal.throwIfAborted();
+    if (!matchesVerifiedWindowsUpdate(result, update, url))
+      throw new WindowsReleaseError();
+    this.candidate = update;
+    this.publish({ status: 'available', version: update.version });
   }
 
   async download() {
@@ -231,15 +249,14 @@ class WindowsAppUpdates implements AppUpdateDriver {
   }
 
   async install() {
+    if (this.lifetime.signal.aborted || this.installing) return;
+    if (this.snapshot.status === 'manual' && this.snapshot.version) {
+      await this.openManualRelease(this.snapshot.version);
+      return;
+    }
     const update = this.candidate;
     const installer = this.installer;
-    if (
-      this.lifetime.signal.aborted ||
-      this.installing ||
-      !update ||
-      !installer
-    )
-      return;
+    if (!update || !installer) return;
     this.installing = true;
     try {
       // Recheck the cached bytes immediately before the explicit NSIS install.
@@ -252,6 +269,17 @@ class WindowsAppUpdates implements AppUpdateDriver {
       this.publish({ status: 'error' });
     }
   }
+
+  private async openManualRelease(version: string) {
+    this.installing = true;
+    try {
+      await shell.openExternal(desktopReleaseDownload('windows', version).href);
+    } catch {
+      this.publish({ status: 'error' });
+    } finally {
+      this.installing = false;
+    }
+  }
 }
 
 export function createWindowsAppUpdateDriver(
@@ -260,10 +288,8 @@ export function createWindowsAppUpdateDriver(
   if (!app.isPackaged || process.platform !== 'win32' || process.arch !== 'x64')
     return null;
   const key = path.join(process.resourcesPath, 'app-update-public-key.txt');
-  if (
-    !existsSync(key) ||
-    !existsSync(path.join(process.resourcesPath, 'app-update.yml'))
-  )
-    return null;
-  return new WindowsAppUpdates(key, onChange);
+  const signed =
+    existsSync(key) &&
+    existsSync(path.join(process.resourcesPath, 'app-update.yml'));
+  return new WindowsAppUpdates(signed ? key : null, onChange);
 }

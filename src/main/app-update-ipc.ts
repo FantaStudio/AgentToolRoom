@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import {
   appUpdateArguments,
@@ -9,6 +9,7 @@ import {
 import type { AppUpdateSnapshot } from '../contracts/app-update';
 import type { AppUpdateDriver, AppUpdateListener } from './app-update-driver';
 import { createMacAppUpdateDriver } from './app-update-macos';
+import { desktopReleasePage } from './app-update-releases';
 import { createWindowsAppUpdateDriver } from './app-update-windows';
 
 const unavailable: AppUpdateSnapshot = {
@@ -64,6 +65,11 @@ export function registerAppUpdateIpc(
   registerCommand(appUpdateChannels.check, (updater) => updater.check());
   registerCommand(appUpdateChannels.download, (updater) => updater.download());
   registerCommand(appUpdateChannels.install, (updater) => updater.install());
+  registerCommand(appUpdateChannels.openRelease, async (updater) => {
+    const { status, version } = updater.read();
+    if (version && (status === 'available' || status === 'manual'))
+      await shell.openExternal(desktopReleasePage(version).href);
+  });
   app.once('will-quit', () => driver?.stop());
   return () => driver?.start();
 }

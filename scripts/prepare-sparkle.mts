@@ -24,47 +24,10 @@ async function verifyArchive(file: string) {
   if (digest !== assetSha256) throw new Error('Invalid Sparkle archive digest');
 }
 
-async function compileBridge(stage: string) {
-  const include = path.resolve(
-    path.dirname(process.execPath),
-    '../include/node',
-  );
-  await stat(path.join(include, 'node_api.h'));
-  await exec('/usr/bin/xcrun', [
-    '--sdk',
-    'macosx',
-    'clang',
-    '-arch',
-    'arm64',
-    '-mmacosx-version-min=13.0',
-    '-bundle',
-    '-fobjc-arc',
-    '-fvisibility=hidden',
-    '-Wall',
-    '-Wextra',
-    '-Werror',
-    '-undefined',
-    'dynamic_lookup',
-    '-I',
-    include,
-    '-F',
-    stage,
-    '-framework',
-    'Foundation',
-    '-framework',
-    'Sparkle',
-    '-rpath',
-    '@loader_path/../Frameworks',
-    '-o',
-    path.join(stage, 'app-update-sparkle.node'),
-    path.join(root, 'native/sparkle/bridge.m'),
-  ]);
-}
-
 async function prepare(archive: string | undefined) {
   if (process.platform !== 'darwin' || process.arch !== 'arm64') {
     throw new Error(
-      'The Sparkle bridge must be built on macOS with arm64 Node',
+      'Prepare the Windows metadata signing tools on macOS with arm64 Node',
     );
   }
   const local = path.join(root, '.local');
@@ -99,8 +62,6 @@ async function prepare(archive: string | undefined) {
       file,
       '-C',
       stage,
-      './Sparkle.framework',
-      './bin/generate_appcast',
       './bin/generate_keys',
       './bin/sign_update',
       './LICENSE',
@@ -109,7 +70,6 @@ async function prepare(archive: string | undefined) {
       path.join(stage, 'LICENSE'),
       path.join(stage, 'SPARKLE-LICENSE.txt'),
     );
-    await compileBridge(stage);
     const output = path.join(local, 'sparkle');
     await rm(output, { recursive: true, force: true });
     await rename(stage, output);

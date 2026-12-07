@@ -83,6 +83,12 @@ const toolroom: ToolroomApi = {
     );
     return appUpdateSnapshotSchema.parse(response);
   },
+  async openAppUpdateRelease() {
+    const response: unknown = await ipcRenderer.invoke(
+      appUpdateChannels.openRelease,
+    );
+    return appUpdateSnapshotSchema.parse(response);
+  },
   onAppUpdateChanged(listener) {
     const notify = (_event: unknown, response: unknown) => {
       const parsed = appUpdateSnapshotSchema.safeParse(response);

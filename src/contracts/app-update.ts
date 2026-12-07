@@ -6,6 +6,7 @@ export const appUpdateChannels = {
   check: 'toolroom:app-update:check',
   download: 'toolroom:app-update:download',
   install: 'toolroom:app-update:install',
+  openRelease: 'toolroom:app-update:open-release',
   changed: 'toolroom:app-update:changed',
 } as const;
 
@@ -16,10 +17,10 @@ export const appUpdateSnapshotSchema = z.strictObject({
   automatic: z.boolean(),
   status: z.enum([
     'idle',
-    'busy',
     'checking',
     'current',
     'available',
+    'manual',
     'downloading',
     'ready',
     'error',
