@@ -1,27 +1,36 @@
 <p align="center">
+  <a href="./README.md" lang="en">English</a> | <strong>Русский</strong>
+</p>
+
+<p align="center">
   <img src="./assets/agent-toolroom.png" width="104" height="104" alt="" />
 </p>
 <h1 align="center">Agent Toolroom</h1>
 <p align="center">
-  Показывает, какие скиллы, MCP-серверы и пользовательские агенты настроены в ваших редакторах и проектах.
+  Локальный каталог скиллов, MCP-серверов и агентов, настроенных в ваших редакторах и проектах.
 </p>
 <p align="center">
-  <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.svg" alt="Версия v0.1.0" /></a>
-  <img src="./docs/media/badges/status.svg" alt="Ранняя версия" />
+  <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.ru.svg" alt="Версия v0.1.0" /></a>
+  <img src="./docs/media/badges/status.ru.svg" alt="Ранняя версия" />
   <img src="./docs/media/badges/platform.svg" alt="macOS на Apple Silicon" />
   <img src="./docs/media/badges/windows.svg" alt="Windows x64" />
-  <a href="./LICENSE"><img src="./docs/media/badges/license.svg" alt="Лицензия MIT" /></a>
+  <a href="./LICENSE"><img src="./docs/media/badges/license.ru.svg" alt="Лицензия MIT" /></a>
 </p>
 <p align="center">
   <a href="#установка">Установить</a>&nbsp;&nbsp;&nbsp;
   <a href="./CHANGELOG.md">Что нового</a>&nbsp;&nbsp;&nbsp;
-  <a href="./CONTRIBUTING.md">Как помочь проекту</a>&nbsp;&nbsp;&nbsp;
-  <a href="./README.md" lang="en">English</a>
+  <a href="./CONTRIBUTING.md">Как помочь проекту</a>
 </p>
+
+## Зачем нужен Agent Toolroom
+
+Скилл может лежать в папке проекта, MCP-сервер — в настройках редактора, а пользовательский агент — в конфигурации другого инструмента. Когда работаешь в нескольких редакторах, в поисках одной записи приходится открывать разные настройки и файлы.
+
+Agent Toolroom собирает сведения из поддерживаемых локальных конфигураций в библиотеку с поиском. Найдите инструмент по имени, отфильтруйте список по редактору или провайдеру и откройте карточку, чтобы увидеть, где найдена запись.
 
 ![Библиотека Agent Toolroom с примерами скиллов, настроек MCP и агентов, с фильтрами по редакторам и провайдерам](./docs/media/library.png)
 
-_Библиотека Toolroom с демонстрационными данными._
+_Библиотека Toolroom с демонстрационными данными. Интерфейс приложения на русском языке._
 
 ## Что можно делать
 
@@ -32,14 +41,19 @@ _Библиотека Toolroom с демонстрационными данны�
 
 ## Установка
 
-Скачайте файл для своей платформы из [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
+Скачайте [предварительную версию v0.1.0](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0) для своей платформы.
 
-- **macOS 13 и новее на Apple Silicon.** Распакуйте архив arm64 и перенесите **Agent Toolroom.app** в папку **Программы**. У сборки нет подписи Apple Developer ID и нотариального заверения Apple. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
-- **Windows x64.** Запустите установщик для Windows. Он устанавливает приложение для вашей учётной записи. При первой загрузке Windows может показать предупреждение SmartScreen. [Как работает SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+- [**macOS 13 и новее на Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Распакуйте архив и перенесите **Agent Toolroom.app** в папку **Программы**. У сборки нет подписи Apple Developer ID и нотариального заверения Apple. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
+- [**Windows x64**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-windows-x64.exe). Запустите установщик, чтобы установить Toolroom для своей учётной записи. Windows может показать предупреждение SmartScreen. [Как работает SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
-Сверьте контрольную сумму файла с соответствующей строкой в `SHA256SUMS.txt`. На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
+Сверьте контрольную сумму файла с соответствующей строкой в [SHA256SUMS.txt](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/SHA256SUMS.txt). На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
 
-В разделе **Настройки → Обновления приложения** можно проверить версию вручную или настроить фоновую проверку. На Mac кнопка скачивает ZIP через браузер. Распакуйте его и замените приложение в «Программах». На Windows Toolroom проверяет подпись перед установкой из приложения. Если выпуск без файлов подписи, установщик скачивается через браузер.
+## Обновления приложения
+
+В разделе **Настройки → Обновления приложения** можно проверить версию вручную или настроить фоновую проверку.
+
+- **macOS.** Toolroom открывает скачивание ZIP в браузере. Распакуйте его и замените приложение в папке **Программы**.
+- **Windows.** Если у выпуска нет файлов подписи, Toolroom открывает скачивание установщика в браузере. Для обновления из приложения нужны подписанные метаданные выпуска и соответствующий открытый ключ в установленном приложении. Чтобы перейти со сборки без ключа на подписанные обновления, один раз установите сборку с ключом из GitHub Releases.
 
 ## Где хранятся данные
 

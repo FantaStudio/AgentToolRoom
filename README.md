@@ -1,9 +1,13 @@
 <p align="center">
+  <strong>English</strong> | <a href="./README.ru.md" lang="ru">Русский</a>
+</p>
+
+<p align="center">
   <img src="./assets/agent-toolroom.png" width="104" height="104" alt="" />
 </p>
 <h1 align="center">Agent Toolroom</h1>
 <p align="center">
-  See which skills, MCP servers, and custom agents are configured across your editors and projects.
+  A local catalogue of the skills, MCP servers, and agents configured across your editors and projects.
 </p>
 <p align="center">
   <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.svg" alt="Release v0.1.0" /></a>
@@ -15,9 +19,14 @@
 <p align="center">
   <a href="#install">Install</a>&nbsp;&nbsp;&nbsp;
   <a href="./CHANGELOG.md">Changelog</a>&nbsp;&nbsp;&nbsp;
-  <a href="./CONTRIBUTING.md">Contribute</a>&nbsp;&nbsp;&nbsp;
-  <a href="./README.ru.md" lang="ru">Русский</a>
+  <a href="./CONTRIBUTING.md">Contribute</a>
 </p>
+
+## Why Agent Toolroom?
+
+A skill might live in a project folder, an MCP server in an editor’s settings, and a custom agent in another tool’s configuration. When you switch between editors, finding where you set up one tool can mean opening several settings screens and files.
+
+Agent Toolroom brings information from supported local configurations into a searchable library. Find a tool by name, filter by editor or provider, and open its details to see where it was found.
 
 ![Agent Toolroom library showing example skills, MCP configurations, and agents, with filters for editors and providers](./docs/media/library.png)
 
@@ -32,14 +41,19 @@ _The Toolroom library with sample data. The app interface is in Russian._
 
 ## Install
 
-Choose your download from [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
+Download the [v0.1.0 preview](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0) for your platform.
 
-- **macOS 13 or later on Apple Silicon.** Unzip the arm64 archive and move **Agent Toolroom.app** to **Applications**. The build has no Apple Developer ID signature or notarization. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
-- **Windows x64.** Run the Windows setup executable. It installs for your account. Windows may show a SmartScreen warning for the first download. [Microsoft’s SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+- [**macOS 13 or later on Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Unzip the archive and move **Agent Toolroom.app** to **Applications**. The build has no Apple Developer ID signature or notarization. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
+- [**Windows x64**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-windows-x64.exe). Run the setup executable to install Toolroom for your account. Windows may show a SmartScreen warning. [Microsoft’s SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
-Compare the download with the matching SHA-256 entry in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 <download>`. On Windows, run `Get-FileHash <download> -Algorithm SHA256` in PowerShell.
+Compare the download with the matching entry in [SHA256SUMS.txt](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/SHA256SUMS.txt). On macOS, use `shasum -a 256 <download>`. On Windows, run `Get-FileHash <download> -Algorithm SHA256` in PowerShell.
 
-Open **Настройки → Обновления приложения** (Settings → App updates) to check for a new version or manage background checks. On macOS, download the ZIP in your browser and replace the app in **Applications**. On Windows, Toolroom checks the signature before installing an update in the app. If a release has no signing files, download the installer in your browser.
+## App updates
+
+Open **Настройки → Обновления приложения** (Settings → App updates) to check for a new version or manage background checks.
+
+- **macOS.** Toolroom opens the ZIP download in your browser. Unzip it and replace the app in **Applications**.
+- **Windows.** If the release has no signing files, Toolroom opens the installer download in your browser. In-app updates use signed release metadata and require a matching public key in the installed app. To move from a build without that key to signed updates, install a build with the key once from GitHub Releases.
 
 ## Where your data goes
 

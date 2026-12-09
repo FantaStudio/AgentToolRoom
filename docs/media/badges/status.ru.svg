@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="22" viewBox="0 0 150 22" role="img" aria-label="Ранняя версия">
+  <rect width="150" height="22" rx="5" fill="#222237"/>
+  <path d="M50 0h95a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H50z" fill="#f3d87c"/>
+  <g font-family="Verdana, sans-serif" font-size="10" text-anchor="middle">
+    <text x="25" y="15" fill="#fff">статус</text>
+    <text x="100" y="15" fill="#222237" font-weight="bold">ранняя версия</text>
+  </g>
+</svg>
