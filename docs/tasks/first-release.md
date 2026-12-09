@@ -41,6 +41,47 @@ contributors, and selected MIT for the original project.
 5. The shipped index and refresh sources exclude the specified plugin and
    skill paths. The other covered collections remain searchable offline.
 
+## Bilingual README follow-up
+
+- **R1.** Make the English and Russian READMEs equally easy to find. Put the
+  language links at the top of both pages, keeping English at the default
+  GitHub entry point and allowing a direct switch to Russian.
+- **R2.** Explain why Toolroom was built before the demo. Describe the problem
+  of settings spread across editors and projects, and how the searchable local
+  library helps people find a tool and its source.
+- **R3.** Use the same section order in both languages. Keep the product logo,
+  preview status, demo screenshot, supported platforms, installation, and
+  project links. Translate the release, status and license badge labels. Link
+  the published downloads and checksums from installation so new users can
+  reach the right file directly.
+
+### Acceptance scenarios
+
+6. Open either README and switch languages using the first paragraph. In each
+   version, read the explanation before the screenshot and confirm that the
+   badge labels and sections use the selected language and describe the same
+   capabilities and platform limits.
+7. Follow the install shortcuts and asset links in both languages. Check the
+   heading anchors, images, platform downloads, and checksum link against the
+   current public preview. Check that the update guidance distinguishes an
+   unsigned Windows download from an in-app update using a trusted key.
+
 ## Verification
 
 Record the checked revision, evidence and publication status with the handoff.
+
+### README follow-up (2026-12-09)
+
+Checked the documentation diff against `bffb6d7`.
+
+- **6 passed.** Independent acceptance checked both language switches, the
+  purpose above the screenshot, matching section order and translated badge
+  labels. Both pages rendered with a local GFM parser. The three Russian SVGs
+  passed XML validation.
+- **7 passed.** Both pages link to the public `v0.1.0` preview. The local GFM
+  check verified 21 local link and image references and all three release file
+  URLs per page. Independent acceptance checked the platform and update guidance.
+
+Prettier 3.10.1 passed for the three Markdown files. `git diff --check` passed.
+Types, code lint, FSD and dependency checks, tests, builds, React Doctor and
+Sonar do not apply to this documentation and badge artwork change.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="109" height="22" viewBox="0 0 109 22" role="img" aria-label="Версия v0.1.0">
+  <rect width="109" height="22" rx="5" fill="#222237"/>
+  <path d="M56 0h48a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H56z" fill="#50418f"/>
+  <g fill="#fff" font-family="Verdana, sans-serif" font-size="10" text-anchor="middle">
+    <text x="28" y="15">версия</text>
+    <text x="82.5" y="15" font-weight="bold">v0.1.0</text>
+  </g>
+</svg>
