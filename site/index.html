@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f5ee" />
+    <meta
+      name="description"
+      content="Agent Toolroom собирает скиллы, MCP-серверы и агентов в локальную библиотеку. Демо, установка и документация для macOS и Windows."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Agent Toolroom" />
+    <meta
+      property="og:description"
+      content="Открытый локальный каталог инструментов для ИИ-агентов."
+    />
+    <meta
+      property="og:image"
+      content="https://fantastudio.github.io/AgentToolRoom/media/library.png"
+    />
+    <link rel="icon" href="media/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>
+      Agent Toolroom — локальный каталог инструментов для ИИ-агентов
+    </title>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main">К содержанию</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top">
+          <img src="media/mark.svg" alt="" width="34" height="34" />
+          Agent Toolroom
+        </a>
+        <nav class="site-nav" aria-label="Разделы сайта">
+          <a href="#features">Возможности</a>
+          <a href="#demos">Демо</a>
+          <a href="#docs">Документация</a>
+        </nav>
+        <a
+          class="button button-outline header-github"
+          href="https://github.com/FantaStudio/AgentToolRoom"
+        >
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="container hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <a
+            class="release-label"
+            href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"
+          >
+            <span>v0.1.0</span> Ранний доступ <span aria-hidden="true">↗</span>
+          </a>
+          <h1 id="hero-title"><span>Agent</span> <span>Toolroom</span></h1>
+          <p>
+            Одна библиотека для скиллов, MCP-серверов и агентов из ваших
+            редакторов и проектов.
+          </p>
+          <div class="actions">
+            <a class="button button-primary" href="#install">
+              Скачать приложение <span aria-hidden="true">↓</span>
+            </a>
+            <a class="button button-outline" href="#demos">
+              Смотреть демо <span aria-hidden="true">↘</span>
+            </a>
+          </div>
+          <p class="platform-note">macOS на Apple Silicon / Windows x64</p>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-panel">
+            <img
+              class="tray"
+              src="media/tray.png"
+              alt=""
+              width="544"
+              height="544"
+              fetchpriority="high"
+            />
+            <span class="art-tag tag-skills"><i></i> Скиллы</span>
+            <span class="art-tag tag-mcp"><i></i> MCP</span>
+            <span class="art-tag tag-agents"><i></i> Агенты</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="container ecosystem">
+        <p>Работает с конфигурациями</p>
+        <ul aria-label="Популярные поддерживаемые редакторы">
+          <li>Codex</li>
+          <li>Cursor</li>
+          <li>Claude Code</li>
+          <li>VS Code / Copilot</li>
+        </ul>
+        <a
+          class="text-link"
+          href="https://github.com/FantaStudio/AgentToolRoom/blob/main/docs/features.md#sources-and-discovery"
+        >
+          Все источники <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <section
+        class="container section"
+        id="features"
+        aria-labelledby="features-title"
+      >
+        <div class="section-heading">
+          <h2 id="features-title">Возможности</h2>
+          <p>
+            Когда скилл лежит в папке проекта, а MCP-сервер настроен в другом
+            редакторе, Toolroom помогает найти обе записи и понять, откуда они
+            взялись.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon icon-purple" aria-hidden="true">⌕</span>
+            <h3>Локальная библиотека</h3>
+            <p>
+              Ищите по имени, описанию или пути. Фильтруйте по редактору и
+              открывайте карточку, чтобы увидеть исходный файл и область
+              действия настройки.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon icon-yellow" aria-hidden="true">↓</span>
+            <h3>Публичные каталоги</h3>
+            <p>
+              Находите пакеты в маркетплейсе или добавляйте их по ссылке с
+              GitHub. Перед установкой проверьте, какие файлы появятся и в какой
+              папке.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon icon-green" aria-hidden="true">↻</span>
+            <h3>Управление скиллами</h3>
+            <p>
+              Копируйте скиллы в другие редакторы или проекты. Для совместимых
+              установок с GitHub можно проверять обновления и включать их
+              автоматически.
+            </p>
+          </article>
+        </div>
+
+        <figure class="app-preview">
+          <img
+            src="media/library.png"
+            alt="Демонстрационная библиотека Agent Toolroom с фильтрами и карточками скиллов, MCP и агентов."
+            width="1800"
+            height="1011"
+            loading="lazy"
+          />
+          <figcaption>
+            Библиотека Agent Toolroom с демонстрационными данными
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="demo-section" id="demos" aria-labelledby="demos-title">
+        <div class="container section">
+          <div class="section-heading">
+            <h2 id="demos-title">Демо</h2>
+            <p>Четыре сценария работы с библиотекой, маркетплейсом и MCP.</p>
+          </div>
+
+          <div class="demo-grid">
+            <article class="demo-card">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="media/search.png"
+                aria-labelledby="demo-search"
+                aria-describedby="demo-search-summary"
+              >
+                <source src="media/search.mp4" type="video/mp4" />
+                <track
+                  kind="descriptions"
+                  src="media/search.vtt"
+                  srclang="ru"
+                  label="Русское описание"
+                />
+              </video>
+              <div class="demo-info">
+                <div>
+                  <h3 id="demo-search">Найти скилл</h3>
+                  <p id="demo-search-summary">
+                    Найдите скилл Vercel для React в библиотеке и откройте его
+                    карточку с исходным путём.
+                  </p>
+                </div>
+                <a
+                  class="gif-link"
+                  href="media/search.gif"
+                  aria-label="GIF «Найти скилл»"
+                  >GIF <span aria-hidden="true">↗</span></a
+                >
+              </div>
+            </article>
+            <article class="demo-card">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="media/install.png"
+                aria-labelledby="demo-install"
+                aria-describedby="demo-install-summary"
+              >
+                <source src="media/install.mp4" type="video/mp4" />
+                <track
+                  kind="descriptions"
+                  src="media/install.vtt"
+                  srclang="ru"
+                  label="Русское описание"
+                />
+              </video>
+              <div class="demo-info">
+                <div>
+                  <h3 id="demo-install">Установить frontend-design</h3>
+                  <p id="demo-install-summary">
+                    Выберите место установки и проверьте список файлов перед
+                    подтверждением.
+                  </p>
+                </div>
+                <a
+                  class="gif-link"
+                  href="media/install.gif"
+                  aria-label="GIF «Установить frontend-design»"
+                  >GIF <span aria-hidden="true">↗</span></a
+                >
+              </div>
+            </article>
+            <article class="demo-card">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="media/copy.png"
+                aria-labelledby="demo-copy"
+                aria-describedby="demo-copy-summary"
+              >
+                <source src="media/copy.mp4" type="video/mp4" />
+                <track
+                  kind="descriptions"
+                  src="media/copy.vtt"
+                  srclang="ru"
+                  label="Русское описание"
+                />
+              </video>
+              <div class="demo-info">
+                <div>
+                  <h3 id="demo-copy">Скопировать скилл</h3>
+                  <p id="demo-copy-summary">
+                    Скопируйте find-skills вместе с его файлами из Cursor в
+                    Claude Code.
+                  </p>
+                </div>
+                <a
+                  class="gif-link"
+                  href="media/copy.gif"
+                  aria-label="GIF «Скопировать скилл»"
+                  >GIF <span aria-hidden="true">↗</span></a
+                >
+              </div>
+            </article>
+            <article class="demo-card">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="media/ask.png"
+                aria-labelledby="demo-ask"
+                aria-describedby="demo-ask-summary"
+              >
+                <source src="media/ask.mp4" type="video/mp4" />
+                <track
+                  kind="descriptions"
+                  src="media/ask.vtt"
+                  srclang="ru"
+                  label="Русское описание"
+                />
+              </video>
+              <div class="demo-info">
+                <div>
+                  <h3 id="demo-ask">Спросить ИИ о скиллах</h3>
+                  <p id="demo-ask-summary">
+                    Подключите MCP и попросите ИИ показать последний
+                    опубликованный недельный рейтинг skills.sh.
+                  </p>
+                </div>
+                <a
+                  class="gif-link"
+                  href="media/ask.gif"
+                  aria-label="GIF «Спросить ИИ о скиллах»"
+                  >GIF <span aria-hidden="true">↗</span></a
+                >
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="container section docs"
+        id="docs"
+        aria-labelledby="docs-title"
+      >
+        <div class="docs-sidebar">
+          <h2 id="docs-title">Документация</h2>
+          <nav aria-label="Разделы документации">
+            <a href="#install">Установка</a>
+            <a href="#setup">Первые шаги</a>
+            <a href="#mcp">Подключение MCP</a>
+            <a href="#updates">Обновления</a>
+            <a href="#privacy">Хранение данных</a>
+            <a href="#contribute">Вклад в проект</a>
+          </nav>
+        </div>
+
+        <div class="docs-content">
+          <section
+            class="doc-section"
+            id="install"
+            aria-labelledby="install-title"
+          >
+            <h3 id="install-title">Установка</h3>
+            <p>
+              Официальные сборки предварительного релиза
+              <a
+                href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"
+                >v0.1.0</a
+              >.
+            </p>
+            <div class="install-grid">
+              <div class="install-card">
+                <h4>macOS</h4>
+                <p class="install-meta">macOS 13+ на Apple Silicon</p>
+                <p>
+                  Распакуйте ZIP и перенесите
+                  <strong>Agent Toolroom.app</strong> в «Программы».
+                </p>
+                <a
+                  class="button button-outline"
+                  href="https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip"
+                >
+                  Скачать ZIP <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+              <div class="install-card">
+                <h4>Windows</h4>
+                <p class="install-meta">Windows x64</p>
+                <p>
+                  Запустите установщик, чтобы установить Toolroom для своей
+                  учётной записи.
+                </p>
+                <a
+                  class="button button-outline"
+                  href="https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-windows-x64.exe"
+                >
+                  Скачать EXE <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+            </div>
+            <aside class="notice">
+              <p>
+                У сборки macOS нет подписи Apple Developer ID и нотариального
+                заверения Apple. Windows может показать SmartScreen. См.
+                <a href="https://support.apple.com/ru-ru/102445"
+                  >справку Apple</a
+                >
+                и
+                <a
+                  href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation"
+                  >справку Microsoft</a
+                >.
+              </p>
+            </aside>
+            <details>
+              <summary>Как проверить контрольную сумму</summary>
+              <p>
+                Подставьте путь к скачанному файлу и сравните результат с
+                соответствующей строкой
+                <a
+                  href="https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/SHA256SUMS.txt"
+                  >SHA256SUMS.txt</a
+                >.
+              </p>
+              <p class="code-label">macOS</p>
+              <pre><code>shasum -a 256 "/путь/к/файлу.zip"</code></pre>
+              <p class="code-label">Windows PowerShell</p>
+              <pre><code>Get-FileHash "C:\путь\к\файлу.exe" -Algorithm SHA256</code></pre>
+            </details>
+          </section>
+
+          <section class="doc-section" id="setup" aria-labelledby="setup-title">
+            <h3 id="setup-title">Первые шаги</h3>
+            <ol>
+              <li>
+                Откройте приложение. Библиотека проверит известные личные папки
+                и конфигурации поддерживаемых редакторов.
+              </li>
+              <li>
+                Нажмите <strong>Подключить папку</strong> и выберите корень
+                проекта, чтобы увидеть его инструменты.
+              </li>
+              <li>
+                Через <strong>Источники</strong> добавьте другую папку или
+                поддерживаемый конфигурационный файл. Здесь же можно посмотреть,
+                какие источники недоступны.
+              </li>
+              <li>
+                Выберите редактор и тип инструмента. Откройте подходящую
+                карточку, чтобы увидеть источник записи.
+              </li>
+            </ol>
+            <p>
+              Чтобы добавить новый скилл, откройте <strong>Маркетплейс</strong>,
+              найдите пакет или нажмите <strong>Добавить по ссылке</strong> для
+              публичного GitHub. Выберите провайдера и место установки,
+              проверьте список файлов и подтвердите. Встроенный
+              <strong>Каталог Toolroom</strong> можно просматривать офлайн.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/FantaStudio/AgentToolRoom/blob/main/docs/features.md"
+            >
+              Руководство по возможностям <span aria-hidden="true">↗</span>
+            </a>
+          </section>
+
+          <section class="doc-section" id="mcp" aria-labelledby="mcp-title">
+            <h3 id="mcp-title">Подключение MCP</h3>
+            <ol>
+              <li>
+                В установленном Toolroom откройте
+                <strong>Настройки → ИИ-агенты</strong>.
+              </li>
+              <li>
+                Выберите клиент. Для Codex, VS Code и Claude Code скопируйте
+                команду настройки. Для Cursor скопируйте JSON для
+                <code>mcpServers</code>.
+              </li>
+              <li>
+                Следуйте инструкции для выбранного клиента. Затем попросите
+                ассистента найти публичные скиллы или показать последний
+                опубликованный недельный рейтинг skills.sh.
+              </li>
+            </ol>
+            <p>
+              Чтобы дать чату описание приложения без MCP, нажмите
+              <strong>Скопировать контекст</strong>
+              и вставьте текст в чат. Недельный рейтинг охватывает записи с
+              недельными графиками на первой странице публичного рейтинга
+              skills.sh.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/FantaStudio/AgentToolRoom/blob/main/docs/tasks/agent-integration.md"
+            >
+              Как работает интеграция <span aria-hidden="true">↗</span>
+            </a>
+          </section>
+
+          <section
+            class="doc-section"
+            id="updates"
+            aria-labelledby="updates-title"
+          >
+            <h3 id="updates-title">Обновления</h3>
+            <p>
+              <strong>Приложение.</strong> В разделе
+              <strong>Настройки → Обновления приложения</strong>
+              запустите проверку вручную или измените настройку фоновой
+              проверки. На macOS Toolroom скачивает ZIP через браузер.
+              Распакуйте его и замените приложение в «Программах». На Windows
+              обновление из приложения требует подписанных метаданных выпуска и
+              соответствующего ключа в сборке. Для выпусков без файлов подписи
+              откроется загрузка в браузере.
+            </p>
+            <p>
+              <strong>Скиллы.</strong> Для совместимых установок с GitHub
+              доступны ручная проверка и автообновление по желанию. Toolroom
+              сохраняет резервную копию заменённых файлов, а при автоматическом
+              обновлении пропускает локально изменённые скиллы. Управляйте
+              подписками в разделе <strong>Автообновления</strong> библиотеки.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/FantaStudio/AgentToolRoom/blob/main/docs/features.md#update-the-application"
+            >
+              Подробнее об обновлениях <span aria-hidden="true">↗</span>
+            </a>
+          </section>
+
+          <section
+            class="doc-section"
+            id="privacy"
+            aria-labelledby="privacy-title"
+          >
+            <h3 id="privacy-title">Где хранятся данные</h3>
+            <p>
+              Локальная библиотека остаётся на вашем компьютере. Toolroom
+              извлекает выбранные поля из поддерживаемых конфигураций и
+              исключает учётные данные и значения переменных окружения. Поиск в
+              маркетплейсе, загрузки и обновления обращаются к публичным
+              источникам. Для перевода выбранное публичное описание отправляется
+              в MyMemory. MCP работает с публичными каталогами без доступа к
+              вашей библиотеке.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/FantaStudio/AgentToolRoom/blob/main/docs/architecture.md#data-handling-and-electron-security"
+            >
+              Обработка данных и безопасность <span aria-hidden="true">↗</span>
+            </a>
+          </section>
+
+          <section
+            class="doc-section"
+            id="contribute"
+            aria-labelledby="contribute-title"
+          >
+            <h3 id="contribute-title">Как внести вклад</h3>
+            <p>
+              Предлагайте улучшения и сообщайте об ошибках в GitHub Issues.
+              Укажите версию, ОС, редактор и шаги для воспроизведения. Для
+              примеров используйте вымышленные конфигурации без личных путей и
+              токенов. Уязвимости отправляйте по инструкции в
+              <a
+                href="https://github.com/FantaStudio/AgentToolRoom/blob/main/SECURITY.md"
+                >политике безопасности</a
+              >.
+            </p>
+            <p>
+              Для локальной разработки понадобятся Node.js 24.22.3 и npm 10 или
+              новее.
+            </p>
+            <pre><code>git clone https://github.com/FantaStudio/AgentToolRoom.git
+cd AgentToolRoom
+npm ci
+git config --local core.hooksPath .githooks
+npm start</code></pre>
+            <p>
+              Для изменений поведения обновите спецификацию в
+              <code>docs/tasks/</code>. Запустите <code>npm run check</code> и
+              откройте pull request с описанием и результатами проверки.
+            </p>
+            <div class="actions">
+              <a
+                class="button button-outline"
+                href="https://github.com/FantaStudio/AgentToolRoom/blob/main/CONTRIBUTING.md"
+              >
+                Руководство для участников <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                class="text-link"
+                href="https://github.com/FantaStudio/AgentToolRoom/issues/new/choose"
+              >
+                Сообщить об ошибке <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section
+        class="container community"
+        id="community"
+        aria-labelledby="community-title"
+      >
+        <div class="community-card">
+          <div>
+            <h2 id="community-title">Поддержать проект</h2>
+            <p>
+              Agent Toolroom развивает
+              <strong>Mind Terror (@FantaStudio)</strong> вместе с участниками
+              проекта. Поставьте звезду репозиторию или подпишитесь на автора в
+              GitHub.
+            </p>
+            <div class="actions">
+              <a
+                class="button button-primary"
+                href="https://github.com/FantaStudio/AgentToolRoom"
+              >
+                <span aria-hidden="true">☆</span> Поставить звезду
+              </a>
+              <a
+                class="button button-outline"
+                href="https://github.com/FantaStudio"
+              >
+                Подписаться на автора <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+          <img
+            src="media/mark.svg"
+            alt=""
+            width="140"
+            height="140"
+            loading="lazy"
+          />
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="brand" href="#top">
+          <img src="media/mark.svg" alt="" width="30" height="30" />
+          Agent Toolroom
+        </a>
+        <nav aria-label="Ссылки на проект">
+          <a
+            href="https://github.com/FantaStudio/AgentToolRoom/blob/main/LICENSE"
+            >Лицензия MIT</a
+          >
+          <a href="https://github.com/FantaStudio/AgentToolRoom/releases"
+            >Релизы</a
+          >
+          <a
+            href="https://github.com/FantaStudio/AgentToolRoom/graphs/contributors"
+            >Участники</a
+          >
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

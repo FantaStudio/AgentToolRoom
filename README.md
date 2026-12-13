@@ -17,6 +17,7 @@
   <a href="./LICENSE"><img src="./docs/media/badges/license.svg" alt="MIT license" /></a>
 </p>
 <p align="center">
+  <a href="https://fantastudio.github.io/AgentToolRoom/" hreflang="ru">Website &amp; docs (Russian)</a>&nbsp;&nbsp;&nbsp;
   <a href="#install">Install</a>&nbsp;&nbsp;&nbsp;
   <a href="./CHANGELOG.md">Changelog</a>&nbsp;&nbsp;&nbsp;
   <a href="./CONTRIBUTING.md">Contribute</a>
