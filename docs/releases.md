@@ -88,18 +88,44 @@ and writes both Windows sidecars and `SHA256SUMS.txt`. Repeat staging and
 metadata generation if either installer changes. Upload the sidecars as a
 pair. An incomplete pair or invalid signature blocks the in-app install.
 
+## Stage a draft in GitHub Actions
+
+After both manifests agree on the new version and the version commit is merged
+to `main`, open **Actions → Release build → Run workflow** and enable
+`stage_draft`. Select the prerelease option when the build is a preview. The
+same run builds and verifies the macOS and Windows packages, writes
+`SHA256SUMS.txt`, and stages the three files on a GitHub release draft targeting
+the verified commit.
+
+The notes use GitHub's generated change categories and contributor references.
+Review the comparison, call out any behavior changes that need user context,
+and keep the macOS first-launch and Windows installer instructions. See the
+[v0.1.0 release notes](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0#first-launch-on-macos)
+for the bilingual Mac instructions. When signing Windows updates, use the
+exact draft files, upload both sidecars and replace the draft checksum file
+with the generated checksums before publishing.
+
+If staging failed after producing the platform artifacts, use **Re-run failed
+jobs** on that run. It reuses the original artifacts and can fill in missing
+files. For an asset conflict, compare the build revision and checksums before
+making a manual decision.
+
 ## Publish and verify
 
-1. Create a GitHub release draft targeting the verified revision. Attach both
-   installers and `SHA256SUMS.txt`, plus the Windows `.update.json` and
-   `.update.json.sig` together if using signed updates. Compare uploaded
-   names, sizes and digests before publishing. Describe first-install
-   warnings for each operating system in the release notes. For a Mac build
-   without a Developer ID signature or notarization, include the per-app
-   first-launch steps in English and Russian. See the
-   [v0.1.0 release notes](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0#first-launch-on-macos).
-2. After publication, verify the release page and both download links from an
-   unauthenticated client. The repository and release must be public for
-   those links to work for ordinary users.
-3. Check discovery from an older installed build for each platform. Record the
-   exact source revision, artifact checksums and verified update behavior.
+1. Review the draft title, tag, change notes, contributor credits, release
+   status, and asset names and digests. Publish the release from GitHub after
+   the maintainer approves it.
+2. Verify the release and its Mac and Windows downloads from an anonymous
+   session. Check discovery from an older installed build for each platform.
+3. Watch **Release documentation**, which dispatches **GitHub Pages** from
+   `main`. Pages generates both languages, the hosted changelog and the two
+   release badges used by the READMEs from the complete published releases.
+4. After the Pages run finishes, open the
+   [Russian](https://fantastudio.github.io/AgentToolRoom/) and
+   [English](https://fantastudio.github.io/AgentToolRoom/en/) site versions.
+   Verify the latest downloads and the new entry in release history.
+
+Use **Release documentation → Run workflow** on `main` to retry the sync.
+The dry-run option starts a verification-only Pages build. It checks the
+generated release data and site output without publishing a Pages artifact.
+The latest badges can take time to appear through GitHub's image cache.

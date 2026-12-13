@@ -1,0 +1,9 @@
+{
+  "releases": [
+    {
+      "tag": "v0.1.0",
+      "publishedAt": "2026-12-07T14:32:43Z",
+      "prerelease": true
+    }
+  ]
+}
