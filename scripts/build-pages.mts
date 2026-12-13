@@ -14,6 +14,7 @@ type PageCopy = {
   title: string;
   description: string;
   socialDescription: string;
+  socialLocale: string;
   skipToContent: string;
   siteNavigation: string;
   features: string;
@@ -36,11 +37,12 @@ type PublishedRelease = {
 
 const translations = {
   ru: {
-    title: 'Agent Toolroom — локальный каталог инструментов для ИИ-агентов',
+    title: 'Agent Toolroom — каталог скиллов, MCP-серверов и агентов',
     description:
-      'Agent Toolroom собирает скиллы, MCP-серверы и агентов в локальную библиотеку. Демо, установка и документация для macOS и Windows.',
+      'Найдите скиллы, настройки MCP-серверов и агентов из Codex, Claude Code, Cursor и VS Code в Agent Toolroom. Устанавливайте и обновляйте скиллы на macOS и Windows.',
     socialDescription:
-      'Открытый локальный каталог инструментов для ИИ-агентов.',
+      'Локальный каталог скиллов, настроек MCP-серверов и агентов для macOS и Windows.',
+    socialLocale: 'ru_RU',
     skipToContent: 'К содержанию',
     siteNavigation: 'Разделы сайта',
     features: 'Возможности',
@@ -55,10 +57,12 @@ const translations = {
     stableRelease: 'Стабильный релиз',
   },
   en: {
-    title: 'Agent Toolroom — Local tools for AI agents',
+    title: 'Agent Toolroom — AI Skill Manager and MCP Catalogue',
     description:
-      'Agent Toolroom brings your skills, MCP servers, and agents into one local library. Explore demos and installation guides for macOS and Windows.',
-    socialDescription: 'An open-source local catalogue of tools for AI agents.',
+      'Find your AI skills, MCP server configurations and custom agents across Codex, Claude Code, Cursor and VS Code. Manage skills on macOS and Windows.',
+    socialDescription:
+      'A local catalogue of AI skills, MCP server configurations and custom agents for macOS and Windows.',
+    socialLocale: 'en_GB',
     skipToContent: 'Skip to content',
     siteNavigation: 'Site sections',
     features: 'Features',
@@ -74,6 +78,8 @@ const translations = {
   },
 } satisfies Record<'ru' | 'en', PageCopy>;
 
+const russianCanonicalUrl = 'https://fantastudio.github.io/AgentToolRoom/';
+const englishCanonicalUrl = `${russianCanonicalUrl}en/`;
 const projectDirectory = path.resolve(import.meta.dirname, '..');
 const sourceDirectory = path.join(projectDirectory, 'site');
 const outputParent = path.join(projectDirectory, '.local');
@@ -95,6 +101,13 @@ const [latest] = releases;
 
 const russian = renderPage('ru', russianContent);
 const english = renderPage('en', englishContent);
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${russianCanonicalUrl}</loc></url>
+  <url><loc>${englishCanonicalUrl}</loc></url>
+</urlset>
+`;
+
 await mkdir(outputParent, { recursive: true });
 const stagingDirectory = await mkdtemp(path.join(outputParent, 'pages-'));
 try {
@@ -105,6 +118,7 @@ try {
     writeFile(path.join(stagingDirectory, 'index.html'), russian),
     writeFile(path.join(englishDirectory, 'index.html'), english),
     cp(changelogPath, path.join(stagingDirectory, 'CHANGELOG.md')),
+    writeFile(path.join(stagingDirectory, 'sitemap.xml'), sitemap),
     cp(
       path.join(sourceDirectory, 'styles.css'),
       path.join(stagingDirectory, 'styles.css'),
@@ -161,6 +175,10 @@ function renderPage(
       releaseUrl: `${releaseBase}/tag/${latest.tag}`,
       downloadUrl: `${releaseBase}/download/${latest.tag}`,
       language,
+      canonicalUrl: isEnglish ? englishCanonicalUrl : russianCanonicalUrl,
+      russianCanonicalUrl,
+      englishCanonicalUrl,
+      alternateSocialLocale: translations[isEnglish ? 'ru' : 'en'].socialLocale,
       russianUrl: isEnglish ? '../' : './',
       englishUrl: isEnglish ? './' : 'en/',
       russianCurrent: isEnglish ? 'false' : 'page',

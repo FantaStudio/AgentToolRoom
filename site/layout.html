@@ -6,14 +6,26 @@
     <meta name="theme-color" content="#f7f5ee" />
     <meta name="description" content="{{ description }}" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Agent Toolroom" />
+    <meta property="og:locale" content="{{ socialLocale }}" />
+    <meta
+      property="og:locale:alternate"
+      content="{{ alternateSocialLocale }}"
+    />
+    <meta property="og:title" content="{{ title }}" />
     <meta property="og:description" content="{{ socialDescription }}" />
+    <meta property="og:url" content="{{ canonicalUrl }}" />
     <meta
       property="og:image"
-      content="https://fantastudio.github.io/AgentToolRoom/media/library.png"
+      content="{{ russianCanonicalUrl }}media/library.png"
     />
-    <link rel="alternate" hreflang="ru" href="{{ russianUrl }}" />
-    <link rel="alternate" hreflang="en" href="{{ englishUrl }}" />
+    <link rel="canonical" href="{{ canonicalUrl }}" />
+    <link rel="alternate" hreflang="ru" href="{{ russianCanonicalUrl }}" />
+    <link rel="alternate" hreflang="en" href="{{ englishCanonicalUrl }}" />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="{{ russianCanonicalUrl }}"
+    />
     <link
       rel="icon"
       href="{{ russianUrl }}media/mark.svg"
