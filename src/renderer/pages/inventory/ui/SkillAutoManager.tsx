@@ -5,6 +5,8 @@ import {
   SkillAutoProgress,
   useSkillAutoOverview,
 } from '../../../features/skill-auto-updates';
+import { useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import { listSkillAutoUpdates, setSkillAutoUpdate } from '../../../shared/api';
 import {
   Badge,
@@ -21,11 +23,17 @@ import {
 import styles from './InventoryPage.module.css';
 import { autoUpdateScope, SkillAutoOutcome } from './SkillAutoUpdate';
 
-function emptyMessage(query: string, enabledOnly: boolean) {
-  if (query) return 'Скиллы не найдены.';
+function emptyMessage(query: string, enabledOnly: boolean, text: Text) {
+  if (query) return text('Скиллы не найдены.', 'No skills found.');
   return enabledOnly
-    ? 'Автообновления отключены для всех скиллов.'
-    : 'Нет скиллов с записанной версией GitHub.';
+    ? text(
+        'Автообновления отключены для всех скиллов.',
+        'Automatic updates are off for all skills.',
+      )
+    : text(
+        'Нет скиллов с записанной версией GitHub.',
+        'No skills have a recorded GitHub version.',
+      );
 }
 
 function displayKey({ name, repository }: SkillAutoItem) {
@@ -54,6 +62,7 @@ function AutoSubscription({
   pending: string | null;
   onChange: (item: SkillAutoItem, control: HTMLButtonElement | null) => void;
 }>) {
+  const text = useText();
   const sourceLabel = repeated
     ? `${item.repository}/${item.path} (${item.ref ?? 'HEAD'})`
     : item.repository;
@@ -71,7 +80,10 @@ function AutoSubscription({
         <Switch
           ref={control}
           id={`auto-${item.source}`}
-          aria-label={`Автообновление для ${item.name}, ${sourceLabel}`}
+          aria-label={text(
+            `Автообновление для ${item.name}, ${sourceLabel}`,
+            `Automatic updates for ${item.name}, ${sourceLabel}`,
+          )}
           aria-busy={pending === item.source}
           aria-disabled={pending !== null}
           checked={item.enabled}
@@ -84,8 +96,11 @@ function AutoSubscription({
         <div className={styles.skillAutoResult}>
           <span>
             {item.locations
-              ? `Связанные папки (${String(item.locations)})`
-              : 'Установки не найдены'}
+              ? text(
+                  `Связанные папки (${String(item.locations)})`,
+                  `Linked folders (${String(item.locations)})`,
+                )
+              : text('Установки не найдены', 'No installations found')}
           </span>
           <SkillAutoOutcome
             lastRun={item.lastRun}
@@ -98,6 +113,7 @@ function AutoSubscription({
 }
 
 export function SkillAutoManager() {
+  const text = useText();
   const overview = useSkillAutoOverview();
   const activity = overview?.activity;
   const finished =
@@ -206,14 +222,18 @@ export function SkillAutoManager() {
         aria-haspopup="dialog"
         aria-label={
           overview
-            ? `Автообновления, включено ${String(overview.enabledCount)}`
-            : 'Автообновления'
+            ? text(
+                `Автообновления, включено ${String(overview.enabledCount)}`,
+                `Automatic updates, enabled for ${String(overview.enabledCount)}`,
+              )
+            : text('Автообновления', 'Automatic updates')
         }
         onClick={() => {
           setOpen(true);
         }}
       >
-        <Clock3 aria-hidden="true" /> Автообновления
+        <Clock3 aria-hidden="true" />
+        {text(' Автообновления', ' Automatic updates')}
         {overview && (
           <Badge variant="secondary" aria-hidden="true">
             {overview.enabledCount}
@@ -234,15 +254,21 @@ export function SkillAutoManager() {
       >
         <SheetHeader className={styles.sourceHeading}>
           <div className={styles.sourceTitle}>
-            <SheetTitle>Автообновления</SheetTitle>
+            <SheetTitle>
+              {text('Автообновления', 'Automatic updates')}
+            </SheetTitle>
             <SheetClose asChild>
               <Button type="button" variant="outline">
-                Закрыть
+                {text('Закрыть', 'Close')}
               </Button>
             </SheetClose>
           </div>
           <SheetDescription>
-            Проверка раз в сутки, пока работает Toolroom. {autoUpdateScope}
+            {text(
+              'Проверка раз в сутки, пока работает Toolroom.',
+              'Toolroom checks once a day while it is running.',
+            )}{' '}
+            {autoUpdateScope(text)}
           </SheetDescription>
           <SkillAutoProgress
             activity={
@@ -253,8 +279,11 @@ export function SkillAutoManager() {
         <div className={styles.autoFilters}>
           <Input
             ref={search}
-            aria-label="Поиск скиллов с автообновлением"
-            placeholder="Скилл или репозиторий"
+            aria-label={text(
+              'Поиск скиллов с автообновлением',
+              'Search skills with automatic updates',
+            )}
+            placeholder={text('Скилл или репозиторий', 'Skill or repository')}
             value={query}
             onChange={(event) => {
               setQuery(event.currentTarget.value);
@@ -270,23 +299,28 @@ export function SkillAutoManager() {
               setEnabledOnly((current) => !current);
             }}
           >
-            Включены
+            {text('Включены', 'Enabled')}
           </Button>
         </div>
         <section className={styles.autoResults}>
           {readFailed && (
             <p role="alert" className={styles.sourceError}>
-              Не удалось загрузить список.
+              {text('Не удалось загрузить список.', 'Could not load the list.')}
             </p>
           )}
           {writeFailed && (
             <p role="alert" className={styles.sourceError}>
-              Не удалось применить настройку. Список обновится автоматически.
+              {text(
+                'Не удалось применить настройку. Список обновится автоматически.',
+                'Could not apply the setting. The list will refresh automatically.',
+              )}
             </p>
           )}
-          {!shown && !readFailed && <output>Загружаем скиллы…</output>}
+          {!shown && !readFailed && (
+            <output>{text('Загружаем скиллы…', 'Loading skills…')}</output>
+          )}
           {shown?.length === 0 && (
-            <output>{emptyMessage(filter, enabledOnly)}</output>
+            <output>{emptyMessage(filter, enabledOnly, text)}</output>
           )}
           {shown && shown.length > 0 && (
             <ul>

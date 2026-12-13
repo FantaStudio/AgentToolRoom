@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { RefObject } from 'react';
 import type { MarketItem } from '../../../../contracts/marketplace';
+import { useText } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui/shadcn';
 import { MarketPackageSelection } from './MarketPackageSelection';
 import styles from './MarketplacePage.module.css';
@@ -24,6 +25,7 @@ export function MarketInspector({
   onWorking,
   onLibrary,
 }: Props) {
+  const t = useText();
   const reference = useMemo(
     () => ({ type: 'id' as const, id: selection.id }),
     [selection.id],
@@ -36,7 +38,7 @@ export function MarketInspector({
     >
       <header>
         <h2 id="market-inspector-title" ref={heading} tabIndex={-1}>
-          Сведения о пакете
+          {t('Сведения о пакете', 'Package details')}
         </h2>
         <Button
           variant="outline"
@@ -44,7 +46,7 @@ export function MarketInspector({
           disabled={working}
           onClick={onClose}
         >
-          Закрыть
+          {t('Закрыть', 'Close')}
         </Button>
       </header>
       <MarketPackageSelection

@@ -8,10 +8,10 @@ import type {
 import { checkSkillUpdates } from '../../../shared/api';
 
 export const skillFilters = [
-  { id: 'all', label: 'Все' },
-  { id: 'own', label: 'Свои' },
-  { id: 'installed', label: 'Установленные' },
-  { id: 'unknown', label: 'Без источника' },
+  { id: 'all', label: ['Все', 'All'] },
+  { id: 'own', label: ['Свои', 'My skills'] },
+  { id: 'installed', label: ['Установленные', 'Installed'] },
+  { id: 'unknown', label: ['Без источника', 'No known source'] },
 ] as const;
 
 export type SkillFilter = (typeof skillFilters)[number]['id'];

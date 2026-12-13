@@ -11,6 +11,8 @@ import type {
   MarketBrowseResult,
   MarketItem,
 } from '../../../../contracts/marketplace';
+import { useLocale, useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import {
   CatalogueCard,
   CatalogueCount,
@@ -28,7 +30,7 @@ import type { MarketOrder } from '../model/marketplacePopularity';
 import {
   describeSourceFailures,
   marketCount,
-  marketSourceLabels,
+  marketSourceLabel,
 } from '../model/marketplaceView';
 import {
   ClawHubResultsControls,
@@ -53,9 +55,12 @@ function MarketplaceCard({
   expanded: boolean;
   onSelect: SelectItem;
 }>) {
+  const t = useText();
   const installable = item.setup === 'ready';
   const ActionIcon = installable ? Download : SquareArrowOutUpRight;
-  const action = installable ? 'Установить' : 'Подробнее о';
+  const action = installable
+    ? t('Установить', 'Install')
+    : t('Подробнее о', 'Details for');
 
   function openDetails(event: MouseEvent<HTMLButtonElement>) {
     onSelect(item, event.currentTarget);
@@ -80,7 +85,7 @@ function MarketplaceCard({
         item.loadDescription && !item.description ? (
           <MarketDescription id={item.id} />
         ) : (
-          (item.description ?? unavailableDescription)
+          (item.description ?? unavailableDescription(t))
         )
       }
       details={
@@ -91,18 +96,18 @@ function MarketplaceCard({
       footer={
         <>
           <div className={styles.publisher}>
-            <span>{marketSourceLabels[item.source]}</span>
+            <span>{marketSourceLabel(item.source, t)}</span>
             <small>{item.origin}</small>
           </div>
           <Button
             variant="outline"
             size="sm"
             disabled={disabled}
-            aria-label={`${action} ${item.name} из ${item.origin}`}
+            aria-label={`${action} ${item.name} ${t('из', 'from')} ${item.origin}`}
             onClick={openDetails}
           >
             <ActionIcon aria-hidden="true" />
-            {installable ? 'Установить' : 'Подробнее'}
+            {installable ? action : t('Подробнее', 'Details')}
           </Button>
         </>
       }
@@ -110,14 +115,20 @@ function MarketplaceCard({
   );
 }
 
-function queryHint({ kind, query, source }: MarketBrowse) {
+function queryHint({ kind, query, source }: MarketBrowse, t: Text) {
   if (
     query.length === 1 &&
     (source === 'skills' || source === 'skillsmp' || source === 'clawhub')
   )
-    return 'Введите хотя бы два символа, чтобы найти скилл.';
+    return t(
+      'Введите хотя бы два символа, чтобы найти скилл.',
+      'Enter at least two characters to find a skill.',
+    );
   if (kind === 'mcp' && query && query.length < 3)
-    return 'Введите хотя бы три символа, чтобы найти MCP-сервер.';
+    return t(
+      'Введите хотя бы три символа, чтобы найти MCP-сервер.',
+      'Enter at least three characters to find an MCP server.',
+    );
   return null;
 }
 
@@ -125,19 +136,41 @@ function resultFeedback(
   result: MarketBrowseResult | null,
   request: MarketBrowse,
   hint: string | null,
+  t: Text,
 ) {
   if (!result) return null;
   if (result.state === 'rate-limited')
-    return { error: true, message: 'Каталог ограничил число запросов.' };
+    return {
+      error: true,
+      message: t(
+        'Каталог ограничил число запросов.',
+        'The catalogue has rate limited requests.',
+      ),
+    };
   if (result.state === 'unavailable')
-    return { error: true, message: 'Каталог временно недоступен.' };
+    return {
+      error: true,
+      message: t(
+        'Каталог временно недоступен.',
+        'The catalogue is temporarily unavailable.',
+      ),
+    };
   if (result.items.length) return null;
-  let empty = 'По этим условиям ничего не найдено.';
+  let empty = t(
+    'По этим условиям ничего не найдено.',
+    'No results match these filters.',
+  );
   if (result.cursor)
     empty =
       request.source === 'clawhub' || request.category === 'all'
-        ? 'В просмотренных страницах пока нет совпадений.'
-        : 'В загруженных страницах нет пакетов этой категории.';
+        ? t(
+            'В просмотренных страницах пока нет совпадений.',
+            'No matches in the pages checked so far.',
+          )
+        : t(
+            'В загруженных страницах нет пакетов этой категории.',
+            'No packages in this category on the loaded pages.',
+          );
   return { error: false, message: hint ?? empty };
 }
 
@@ -152,15 +185,21 @@ function MarketPagination({
   onMore: () => void;
   onRetry: () => void;
 }>) {
+  const t = useText();
   const restart = failed?.length === 0;
-  const actionLabel = restart ? 'Обновить результаты' : 'Показать ещё';
+  const actionLabel = restart
+    ? t('Обновить результаты', 'Refresh results')
+    : t('Показать ещё', 'Show more');
   return (
     <div className={styles.more}>
       {failed && (
         <p role="alert">
           {restart
-            ? 'Обновите результаты, чтобы продолжить.'
-            : `Следующая страница недоступна. ${describeSourceFailures(failed)}`}
+            ? t(
+                'Обновите результаты, чтобы продолжить.',
+                'Refresh the results to continue.',
+              )
+            : `${t('Следующая страница недоступна.', 'The next page is unavailable.')} ${describeSourceFailures(failed, t)}`}
         </p>
       )}
       <Button
@@ -170,7 +209,7 @@ function MarketPagination({
         onClick={restart ? onRetry : onMore}
       >
         <ArrowDown aria-hidden="true" />
-        {loading ? 'Загружаем…' : actionLabel}
+        {loading ? t('Загружаем…', 'Loading…') : actionLabel}
       </Button>
     </div>
   );
@@ -210,8 +249,11 @@ function MarketResultSummary({
     hideCount: boolean;
     sortFeedback: string | undefined;
   }>) {
+  const locale = useLocale();
+  const t = useText();
   const preview = request.kind === 'all' && request.source === 'all';
-  const count = result && !hideCount ? marketCount(result, preview) : null;
+  const count =
+    result && !hideCount ? marketCount(result, preview, locale) : null;
   const clawHub =
     request.source === 'clawhub'
       ? (request.clawHub ?? defaultClawHubBrowse)
@@ -222,7 +264,7 @@ function MarketResultSummary({
       <div className={styles.resultHeader} data-sortable={canSort}>
         <div>
           <CatalogueCount>
-            {result ? count : 'Загружаем каталог…'}
+            {result ? count : t('Загружаем каталог…', 'Loading catalogue…')}
           </CatalogueCount>
           {sortFeedback && (
             <output className={styles.sortFeedback}>{sortFeedback}</output>
@@ -236,9 +278,9 @@ function MarketResultSummary({
         )}
         {canSort && !clawHub && (
           <CatalogueFilterMenu
-            name="Сортировка загруженных"
+            name={t('Сортировка загруженных', 'Sort loaded packages')}
             selected={order}
-            options={marketOrders}
+            options={marketOrders(t)}
             icon={<ArrowDownWideNarrow aria-hidden="true" />}
             onSelect={onOrder}
           />
@@ -247,11 +289,16 @@ function MarketResultSummary({
       {result?.state === 'partial' && (
         <div className={[styles.notice, styles.partial].join(' ')}>
           <output>
-            <span>Часть каталогов недоступна.</span>
-            <small>{describeSourceFailures(result.failures)}</small>
+            <span>
+              {t(
+                'Часть каталогов недоступна.',
+                'Some catalogues are unavailable.',
+              )}
+            </span>
+            <small>{describeSourceFailures(result.failures, t)}</small>
           </output>
           <Button variant="outline" type="button" size="sm" onClick={onRetry}>
-            Повторить поиск
+            {t('Повторить поиск', 'Retry search')}
           </Button>
         </div>
       )}
@@ -273,8 +320,10 @@ export function MarketResults({
   onRetry,
   onSelect,
 }: Props) {
-  const hint = queryHint(request);
-  const feedback = resultFeedback(result, request, hint);
+  const locale = useLocale();
+  const t = useText();
+  const hint = queryHint(request, t);
+  const feedback = resultFeedback(result, request, hint, t);
   const items = result?.items ?? [];
   const canSort = supportsPopularity(request);
   const popularity =
@@ -282,12 +331,15 @@ export function MarketResults({
     request.source !== 'clawhub' &&
     order === 'popular' &&
     items.length
-      ? popularListings(items)
+      ? popularListings(items, locale)
       : null;
   const displayed = popularity?.items ?? items;
 
   return (
-    <section aria-label="Результаты поиска" className={styles.results}>
+    <section
+      aria-label={t('Результаты поиска', 'Search results')}
+      className={styles.results}
+    >
       <MarketResultSummary
         result={result}
         request={request}
@@ -308,10 +360,10 @@ export function MarketResults({
             {feedback.error && (
               <>
                 {!!result?.failures.length && (
-                  <p>{describeSourceFailures(result.failures)}</p>
+                  <p>{describeSourceFailures(result.failures, t)}</p>
                 )}
                 <Button variant="outline" type="button" onClick={onRetry}>
-                  Повторить поиск
+                  {t('Повторить поиск', 'Retry search')}
                 </Button>
               </>
             )}

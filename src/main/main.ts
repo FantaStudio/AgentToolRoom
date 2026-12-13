@@ -47,6 +47,8 @@ import {
 } from './agent-integration-runtime';
 import { CatalogueFiles } from './catalogue-files';
 import { CatalogueService } from './catalogue-service';
+import { DesktopPreferenceStore } from './desktop-preferences';
+import { registerDesktopPreferencesIpc } from './desktop-preferences-ipc';
 import { readLaunchAtLogin, setLaunchAtLogin } from './launch-at-login';
 import { skillCatalogueCacheFile } from './marketplace-catalogue-cache';
 import { SkillCatalogueUpdater } from './marketplace-catalogue-updater';
@@ -112,7 +114,11 @@ async function start() {
     callback(false);
   });
 
-  const startBackgroundTasks = registerIpc(origin);
+  const preferences = new DesktopPreferenceStore(
+    path.join(app.getPath('userData'), 'desktop-preferences.json'),
+  );
+  await preferences.beginSession().catch(() => undefined);
+  const startBackgroundTasks = registerIpc(origin, preferences);
   await openWindow(entry);
   startBackgroundTasks();
   function activate() {
@@ -127,7 +133,7 @@ async function start() {
   app.on('second-instance', activate);
 }
 
-function registerIpc(origin: string) {
+function registerIpc(origin: string, preferences: DesktopPreferenceStore) {
   const userData = app.getPath('userData');
   const catalogueFile = skillCatalogueCacheFile(userData);
   const catalogueUpdates = new SkillCatalogueUpdater(catalogueFile);
@@ -137,6 +143,10 @@ function registerIpc(origin: string) {
     path.join(userData, 'toolroom-catalogue.sqlite'),
   );
   const files = new CatalogueFiles(catalogue, home);
+  async function usesEnglish() {
+    const snapshot = await preferences.read().catch(() => null);
+    return snapshot?.locale === 'en';
+  }
   function notifyCatalogueChanged() {
     const contents = mainWindow?.webContents;
     if (contents && !contents.isDestroyed())
@@ -170,11 +180,15 @@ function registerIpc(origin: string) {
     async (entry) => {
       const window = mainWindow;
       if (!window) return false;
+      const english = await usesEnglish();
+      const explanation = english
+        ? 'The previous folder will be backed up. Editors that use this file will receive the update.'
+        : 'Предыдущая версия папки сохранится в резервной копии. Редакторы, которые используют этот файл, получат обновление.';
       const { response } = await dialog.showMessageBox(window, {
         type: 'question',
-        message: `Обновить ${entry.name}?`,
-        detail: `${entry.sourcePath}\n\nПредыдущая версия папки сохранится в резервной копии. Редакторы, которые используют этот файл, получат обновление.`,
-        buttons: ['Отмена', 'Обновить'],
+        message: english ? `Update ${entry.name}?` : `Обновить ${entry.name}?`,
+        detail: `${entry.sourcePath}\n\n${explanation}`,
+        buttons: english ? ['Cancel', 'Update'] : ['Отмена', 'Обновить'],
         defaultId: 0,
         cancelId: 0,
       });
@@ -227,6 +241,7 @@ function registerIpc(origin: string) {
   }
   registerMarketplaceIpc(marketplace, authorize);
   registerAgentIntegrationIpc(authorize);
+  registerDesktopPreferencesIpc(authorize, preferences);
   const startAppUpdates = registerAppUpdateIpc(authorize, (snapshot) => {
     const contents = mainWindow?.webContents;
     if (contents && !contents.isDestroyed())
@@ -353,10 +368,11 @@ function registerIpc(origin: string) {
     async (event, ...args: unknown[]) => {
       authorize(event);
       catalogueArguments.parse(args);
+      const english = await usesEnglish();
       const root = await choosePath({
-        title: 'Подключить папку проекта',
+        title: english ? 'Attach project folder' : 'Подключить папку проекта',
         properties: ['openDirectory'],
-        buttonLabel: 'Подключить',
+        buttonLabel: english ? 'Attach' : 'Подключить',
       });
       return root
         ? catalogue.mutate({ type: 'attach-project', path: root })
@@ -369,13 +385,20 @@ function registerIpc(origin: string) {
       authorize(event);
       const [source] = chooseSourceArguments.parse(args);
       const directory = source.kind === 'directory';
+      const english = await usesEnglish();
+      const directoryTitle = english
+        ? 'Choose a source folder'
+        : 'Выбрать папку источника';
+      const fileTitle = english
+        ? 'Choose a configuration file'
+        : 'Выбрать файл настроек';
       const selected = await choosePath({
-        title: directory ? 'Выбрать папку источника' : 'Выбрать файл настроек',
+        title: directory ? directoryTitle : fileTitle,
         properties: [
           directory ? 'openDirectory' : 'openFile',
           'showHiddenFiles',
         ],
-        buttonLabel: 'Подключить',
+        buttonLabel: english ? 'Attach' : 'Подключить',
       });
       return selected
         ? catalogue.mutate({ type: 'add-source', ...source, path: selected })

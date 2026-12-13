@@ -5,5 +5,5 @@ export {
 export {
   SkillAutoFooter,
   SkillAutoProgress,
-  skillAutoOutcomeLabels,
+  skillAutoOutcomeLabel,
 } from './ui/SkillAutoProgress';

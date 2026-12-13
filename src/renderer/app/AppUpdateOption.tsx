@@ -11,28 +11,45 @@ import {
   openAppUpdateRelease,
   setAppUpdateAutomatic,
 } from '../shared/api';
+import { useText } from '../shared/i18n';
+import type { Text } from '../shared/i18n';
 import { Button, Switch } from '../shared/ui/shadcn';
 import styles from './SettingsSheet.module.css';
 
-const statusMessage: Record<AppUpdateSnapshot['status'], string> = {
-  idle: 'Проверка ещё не выполнялась.',
-  checking: 'Проверяем наличие обновлений…',
-  current: 'Установлена последняя версия.',
-  available: 'Доступна новая версия.',
-  manual: 'Доступна новая версия для скачивания.',
-  downloading: 'Загружаем обновление…',
-  ready: 'Обновление готово к установке.',
-  error: 'Не удалось обновить приложение. Попробуйте ещё раз.',
+const statusMessage: Record<
+  AppUpdateSnapshot['status'],
+  readonly [string, string]
+> = {
+  idle: ['Проверка ещё не выполнялась.', 'No update check yet.'],
+  checking: ['Проверяем наличие обновлений…', 'Checking for updates…'],
+  current: ['Установлена последняя версия.', 'You have the latest version.'],
+  available: ['Доступна новая версия.', 'An update is available.'],
+  manual: [
+    'Доступна новая версия для скачивания.',
+    'An update is available to download.',
+  ],
+  downloading: ['Загружаем обновление…', 'Downloading the update…'],
+  ready: ['Обновление готово к установке.', 'The update is ready to install.'],
+  error: [
+    'Не удалось обновить приложение. Попробуйте ещё раз.',
+    'Could not update the app. Try again.',
+  ],
 };
 
-function updateMessage(snapshot: AppUpdateSnapshot) {
+function updateMessage(snapshot: AppUpdateSnapshot, text: Text) {
   if (snapshot.platform === 'unsupported') {
-    return 'Обновления недоступны в этой сборке.';
+    return text(
+      'Обновления недоступны в этой сборке.',
+      'Updates are unavailable in this build.',
+    );
   }
   if (canDownloadUpdate(snapshot) && snapshot.version) {
-    return `Доступна версия ${snapshot.version}.`;
+    return text(
+      `Доступна версия ${snapshot.version}.`,
+      `Version ${snapshot.version} is available.`,
+    );
   }
-  return statusMessage[snapshot.status];
+  return text(...statusMessage[snapshot.status]);
 }
 
 export function canDownloadUpdate(
@@ -48,24 +65,39 @@ function isBrowserDownload(snapshot: AppUpdateSnapshot | null) {
   );
 }
 
-function updateAction(snapshot: AppUpdateSnapshot | null) {
-  if (!snapshot) return { label: 'Повторить попытку', request: getAppUpdate };
+function updateAction(snapshot: AppUpdateSnapshot | null, text: Text) {
+  if (!snapshot)
+    return {
+      label: text('Повторить попытку', 'Try again'),
+      request: getAppUpdate,
+    };
   if (isBrowserDownload(snapshot)) {
     return {
       label:
-        snapshot.platform === 'macos' ? 'Скачать ZIP' : 'Скачать установщик',
+        snapshot.platform === 'macos'
+          ? text('Скачать ZIP', 'Download ZIP')
+          : text('Скачать установщик', 'Download installer'),
       request: installAppUpdate,
     };
   }
   if (snapshot.platform === 'windows') {
     if (snapshot.status === 'available' || snapshot.status === 'downloading') {
-      return { label: 'Скачать обновление', request: downloadAppUpdate };
+      return {
+        label: text('Скачать обновление', 'Download update'),
+        request: downloadAppUpdate,
+      };
     }
     if (snapshot.status === 'ready') {
-      return { label: 'Установить и перезапустить', request: installAppUpdate };
+      return {
+        label: text('Установить и перезапустить', 'Install and restart'),
+        request: installAppUpdate,
+      };
     }
   }
-  return { label: 'Проверить обновления', request: checkForAppUpdate };
+  return {
+    label: text('Проверить обновления', 'Check for updates'),
+    request: checkForAppUpdate,
+  };
 }
 
 export function useAppUpdate() {
@@ -137,7 +169,8 @@ function AppUpdateActions({
   working: boolean;
   messageId: string;
 }>) {
-  const action = updateAction(snapshot);
+  const text = useText();
+  const action = updateAction(snapshot, text);
   const showAction = snapshot
     ? snapshot.platform !== 'unsupported'
     : failed || pending;
@@ -166,7 +199,7 @@ function AppUpdateActions({
           aria-disabled={working}
           onClick={updateClick(working, run, openAppUpdateRelease)}
         >
-          Страница релиза
+          {text('Страница релиза', 'Release page')}
         </Button>
       )}
       {showCheck && (
@@ -175,13 +208,17 @@ function AppUpdateActions({
           size="sm"
           variant={browserDownload ? 'link' : 'outline'}
           aria-label={
-            browserDownload ? 'Проверить обновления снова' : undefined
+            browserDownload
+              ? text('Проверить обновления снова', 'Check for updates again')
+              : undefined
           }
           aria-describedby={messageId}
           aria-disabled={working}
           onClick={updateClick(working, run, checkForAppUpdate)}
         >
-          {browserDownload ? 'Проверить' : 'Проверить обновления'}
+          {browserDownload
+            ? text('Проверить', 'Check')
+            : text('Проверить обновления', 'Check for updates')}
         </Button>
       )}
     </div>
@@ -196,6 +233,7 @@ export function AppUpdateOption({
   headingRef: Ref<HTMLHeadingElement>;
 }>) {
   const { snapshot, failed, pending, run } = model;
+  const text = useText();
   const [currentVersion, setCurrentVersion] = useState<string>();
   const titleId = useId();
   const messageId = useId();
@@ -219,9 +257,13 @@ export function AppUpdateOption({
     snapshot?.status === 'downloading';
   const errored = failed || snapshot?.status === 'error';
   let message = snapshot
-    ? updateMessage(snapshot)
-    : 'Загружаем состояние обновлений…';
-  if (failed) message = 'Не удалось выполнить действие. Попробуйте ещё раз.';
+    ? updateMessage(snapshot, text)
+    : text('Загружаем состояние обновлений…', 'Loading update status…');
+  if (failed)
+    message = text(
+      'Не удалось выполнить действие. Попробуйте ещё раз.',
+      'Could not complete the action. Try again.',
+    );
 
   return (
     <section
@@ -229,10 +271,11 @@ export function AppUpdateOption({
       aria-labelledby={titleId}
     >
       <h3 id={titleId} ref={headingRef} tabIndex={-1}>
-        Обновления приложения
+        {text('Обновления приложения', 'App updates')}
       </h3>
       <p>
-        Установленная версия: <strong>{currentVersion ?? '—'}</strong>
+        {text('Установленная версия:', 'Installed version:')}{' '}
+        <strong>{currentVersion ?? '—'}</strong>
       </p>
       <output id={messageId} className={errored ? styles.error : undefined}>
         {message}
@@ -240,7 +283,12 @@ export function AppUpdateOption({
       <div className={styles.updateControls}>
         {supported && (
           <label>
-            <strong>Автоматически проверять обновления</strong>
+            <strong>
+              {text(
+                'Автоматически проверять обновления',
+                'Check for updates automatically',
+              )}
+            </strong>
             <Switch
               checked={snapshot.automatic}
               aria-disabled={pending}
@@ -256,7 +304,12 @@ export function AppUpdateOption({
           messageId={messageId}
         />
         {snapshot?.platform === 'macos' && (
-          <p>Распакуйте ZIP и замените Agent Toolroom в «Программах».</p>
+          <p>
+            {text(
+              'Распакуйте ZIP и замените Agent Toolroom в «Программах».',
+              'Unzip the archive and replace Agent Toolroom in Applications.',
+            )}
+          </p>
         )}
       </div>
     </section>

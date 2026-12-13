@@ -1,6 +1,10 @@
 import type { ToolroomApi } from '../../../contracts/app-info';
 import type { AgentIntegrationCopy } from '../../../contracts/agent-integration';
 import type { AppUpdateSnapshot } from '../../../contracts/app-update';
+import type {
+  DesktopLocale,
+  ProjectSupportTarget,
+} from '../../../contracts/desktop-preferences';
 import type { SkillDestination } from '../../../contracts/skill-actions';
 import type { SkillAutoAction } from '../../../contracts/skill-auto';
 import type {
@@ -26,6 +30,22 @@ function desktop() {
 
 export async function getAppInfo() {
   return desktop().getAppInfo();
+}
+
+export async function getDesktopPreferences() {
+  return desktop().getDesktopPreferences();
+}
+
+export async function setDesktopLocale(locale: DesktopLocale) {
+  return desktop().setDesktopLocale(locale);
+}
+
+export async function dismissProjectSupport() {
+  return desktop().dismissProjectSupport();
+}
+
+export async function openProjectSupport(target: ProjectSupportTarget) {
+  return desktop().openProjectSupport(target);
 }
 
 export async function getAppUpdate() {

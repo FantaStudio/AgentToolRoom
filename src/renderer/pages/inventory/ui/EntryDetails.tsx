@@ -7,6 +7,8 @@ import type {
   TrashSkillsResult,
 } from '../../../../contracts/catalogue';
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
+import { useLocale, useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import {
   Button,
   Sheet,
@@ -25,7 +27,7 @@ import { formattedDate, originLabel } from './labels';
 import { SkillDetails } from './SkillDetails';
 import { SkillRemovalDialog } from './SkillRemovalDialog';
 
-function mcpFormatLabel(entry: CatalogueEntry) {
+function mcpFormatLabel(entry: CatalogueEntry, text: Text) {
   switch (entry.mcpFormat) {
     case 'mcp_servers':
       return 'Codex TOML';
@@ -42,53 +44,62 @@ function mcpFormatLabel(entry: CatalogueEntry) {
     case 'continue-yaml':
       return 'YAML (mcpServers)';
     default:
-      return 'Не указан';
+      return text('Не указан', 'Not specified');
   }
 }
 
 function ConfigState({ enabled }: Readonly<{ enabled: boolean | null }>) {
-  if (enabled === null) return 'В конфиге не указано';
+  const text = useText();
+  if (enabled === null)
+    return text('В конфиге не указано', 'Not specified in the configuration');
   const StatusIcon = enabled ? CheckCircle2 : MinusCircle;
   return (
     <span className={styles.configState} data-enabled={enabled}>
       <StatusIcon aria-hidden="true" />
-      {enabled ? 'Включён в конфиге' : 'Отключён в конфиге'}
+      {enabled
+        ? text('Включён в конфиге', 'Enabled in the configuration')
+        : text('Отключён в конфиге', 'Disabled in the configuration')}
     </span>
   );
 }
 
 function McpEvidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
+  const text = useText();
   return (
     <>
       <div>
-        <dt>Формат</dt>
-        <dd>{mcpFormatLabel(entry)}</dd>
+        <dt>{text('Формат', 'Format')}</dt>
+        <dd>{mcpFormatLabel(entry, text)}</dd>
       </div>
       <div>
-        <dt>Включение</dt>
+        <dt>{text('Включение', 'Enabled state')}</dt>
         <dd>
           <ConfigState enabled={entry.enabled} />
         </dd>
       </div>
       <div>
-        <dt>Доступность</dt>
-        <dd>Не проверялась</dd>
+        <dt>{text('Доступность', 'Availability')}</dt>
+        <dd>{text('Не проверялась', 'Not checked')}</dd>
       </div>
     </>
   );
 }
 
 function Evidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
+  const text = useText();
+  const locale = useLocale();
   return (
     <dl className={styles.properties}>
       <div>
-        <dt>Область</dt>
+        <dt>{text('Область', 'Scope')}</dt>
         <dd>
-          {entry.project ? `Проект ${entry.project}` : 'Пользовательская'}
+          {entry.project
+            ? text(`Проект ${entry.project}`, `Project ${entry.project}`)
+            : text('Пользовательская', 'User')}
         </dd>
       </div>
       <div>
-        <dt>Найден в</dt>
+        <dt>{text('Найден в', 'Found in')}</dt>
         <dd className={styles.editors}>
           {[...new Set(entry.origins.map(originLabel))].map((origin) => (
             <span key={origin}>{origin}</span>
@@ -96,22 +107,30 @@ function Evidence({ entry }: Readonly<{ entry: CatalogueEntry }>) {
         </dd>
       </div>
       <div>
-        <dt>{entry.kind === 'mcp' ? 'Конфиг создан' : 'Файл создан'}</dt>
+        <dt>
+          {entry.kind === 'mcp'
+            ? text('Конфиг создан', 'Configuration created')
+            : text('Файл создан', 'File created')}
+        </dt>
         <dd>
           {entry.createdAt ? (
             <time dateTime={entry.createdAt}>
-              {formattedDate(entry.createdAt)}
+              {formattedDate(entry.createdAt, locale)}
             </time>
           ) : (
-            'Дата недоступна'
+            text('Дата недоступна', 'Date unavailable')
           )}
         </dd>
       </div>
       <div>
-        <dt>{entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён'}</dt>
+        <dt>
+          {entry.kind === 'mcp'
+            ? text('Конфиг изменён', 'Configuration modified')
+            : text('Файл изменён', 'File modified')}
+        </dt>
         <dd>
           <time dateTime={entry.modifiedAt}>
-            {formattedDate(entry.modifiedAt)}
+            {formattedDate(entry.modifiedAt, locale)}
           </time>
         </dd>
       </div>
@@ -155,12 +174,20 @@ export function EntryDetails({
   onCheckSkills,
   onTrashSkills,
 }: Props) {
+  const text = useText();
   const heading = useRef<HTMLHeadingElement | null>(null);
   const removeTrigger = useRef<HTMLButtonElement>(null);
   const [removal, setRemoval] = useState<SkillRemoval | null>(null);
   const description = entry
-    ? (entry.description ?? 'Описание не указано в источнике.')
-    : 'Запись отсутствует в результатах последней проверки.';
+    ? (entry.description ??
+      text(
+        'Описание не указано в источнике.',
+        'The source provides no description.',
+      ))
+    : text(
+        'Запись отсутствует в результатах последней проверки.',
+        'This entry is absent from the latest scan.',
+      );
 
   return (
     <Sheet
@@ -186,7 +213,7 @@ export function EntryDetails({
             {entry && <CatalogueKindBadge kind={entry.kind} />}
           </div>
           <SheetTitle ref={heading} tabIndex={-1}>
-            {entry?.name ?? 'Запись не найдена'}
+            {entry?.name ?? text('Запись не найдена', 'Entry not found')}
           </SheetTitle>
           <SheetDescription>{description}</SheetDescription>
           <SheetClose asChild>
@@ -195,7 +222,7 @@ export function EntryDetails({
               variant="outline"
               className={styles.inspectorClose}
             >
-              Закрыть
+              {text('Закрыть', 'Close')}
             </Button>
           </SheetClose>
         </SheetHeader>

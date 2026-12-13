@@ -1,5 +1,6 @@
 import { ArrowUpRight, FolderPlus, ListChecks, PanelTop } from 'lucide-react';
 import { useId, useRef } from 'react';
+import { useText } from '../../../shared/i18n';
 import {
   Button,
   Popover,
@@ -25,6 +26,7 @@ export function FirstRunGuide({
   onChooseProject,
   onChooseEditor,
 }: Props) {
+  const text = useText();
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const moveToEditor = useRef(false);
@@ -33,7 +35,8 @@ export function FirstRunGuide({
     <Popover open={open} modal={false} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline">
-          <ListChecks aria-hidden="true" /> Гайд
+          <ListChecks aria-hidden="true" />
+          {text(' Гайд', ' Guide')}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -54,7 +57,7 @@ export function FirstRunGuide({
         }}
       >
         <h2 id={titleId} tabIndex={-1} ref={heading}>
-          Первые шаги
+          {text('Первые шаги', 'Getting started')}
         </h2>
         <div className={styles.guideLinks}>
           <button
@@ -66,8 +69,13 @@ export function FirstRunGuide({
           >
             <FolderPlus aria-hidden="true" />
             <span>
-              <strong>Подключить проект</strong>
-              <small>Добавить инструменты из его папки</small>
+              <strong>{text('Подключить проект', 'Attach a project')}</strong>
+              <small>
+                {text(
+                  'Добавить инструменты из его папки',
+                  'Include tools from its folder',
+                )}
+              </small>
             </span>
             <ArrowUpRight aria-hidden="true" />
           </button>
@@ -80,8 +88,10 @@ export function FirstRunGuide({
           >
             <PanelTop aria-hidden="true" />
             <span>
-              <strong>Выбрать редактор</strong>
-              <small>Посмотреть его инструменты</small>
+              <strong>{text('Выбрать редактор', 'Choose an editor')}</strong>
+              <small>
+                {text('Посмотреть его инструменты', 'See its tools')}
+              </small>
             </span>
             <ArrowUpRight aria-hidden="true" />
           </button>
@@ -93,7 +103,7 @@ export function FirstRunGuide({
             size="xs"
             className={styles.guideDismiss}
           >
-            Скрыть
+            {text('Скрыть', 'Dismiss')}
           </Button>
         </PopoverClose>
         <PopoverArrow className={styles.guideArrow} width={12} height={6} />

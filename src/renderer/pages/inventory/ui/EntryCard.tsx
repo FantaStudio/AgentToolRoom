@@ -8,6 +8,8 @@ import {
 import type { ReactNode } from 'react';
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
 import type { SkillUpdateState } from '../../../../contracts/skill-management';
+import { useLocale, useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import {
   CatalogueCard,
   catalogueKindLabel,
@@ -24,7 +26,7 @@ import {
 
 export type InspectEntry = (id: string, trigger: HTMLButtonElement) => void;
 
-function cardScope(entry: CatalogueEntry): ReactNode {
+function cardScope(entry: CatalogueEntry, text: Text): ReactNode {
   if (entry.project) {
     return (
       <>
@@ -56,7 +58,9 @@ function cardScope(entry: CatalogueEntry): ReactNode {
   return (
     <>
       <Layers3 aria-hidden="true" /> {entry.editors.length}{' '}
-      {entry.editors.length >= 5 ? 'редакторов' : 'редактора'}
+      {entry.editors.length >= 5
+        ? text('редакторов', 'editors')
+        : text('редактора', 'editors')}
     </>
   );
 }
@@ -70,14 +74,20 @@ export function EntryCard({
   update: SkillUpdateState | undefined;
   onInspect: InspectEntry;
 }>) {
+  const text = useText();
+  const locale = useLocale();
   const scope =
     entry.project ?? [...new Set(entry.origins.map(originLabel))].join(', ');
-  const dateLabel = entry.kind === 'mcp' ? 'Конфиг изменён' : 'Файл изменён';
+  const dateLabel =
+    entry.kind === 'mcp'
+      ? text('Конфиг изменён', 'Configuration modified')
+      : text('Файл изменён', 'File modified');
   const origin = skillOrigin(entry);
   let skillLabel: string | undefined;
-  if (update === 'available') skillLabel = 'Есть обновление';
-  else if (origin === 'installed') skillLabel = 'Установлен';
-  else if (origin === 'own') skillLabel = 'Свой';
+  if (update === 'available')
+    skillLabel = text('Есть обновление', 'Update available');
+  else if (origin === 'installed') skillLabel = text('Установлен', 'Installed');
+  else if (origin === 'own') skillLabel = text('Свой', 'Own skill');
 
   return (
     <CatalogueCard
@@ -101,7 +111,7 @@ export function EntryCard({
         <button
           type="button"
           aria-haspopup="dialog"
-          aria-label={`${entry.name}, ${catalogueKindLabel(entry.kind)}, ${scope}`}
+          aria-label={`${entry.name}, ${catalogueKindLabel(entry.kind, text)}, ${scope}`}
           aria-describedby={skillLabel ? `skill-status-${entry.id}` : undefined}
           onClick={(event) => {
             onInspect(entry.id, event.currentTarget);
@@ -110,15 +120,18 @@ export function EntryCard({
           {entry.name}
         </button>
       }
-      description={entry.description ?? 'Описание не указано'}
+      description={
+        entry.description ??
+        text('Описание не указано', 'No description provided')
+      }
       footer={
         <>
-          <span>{cardScope(entry)}</span>
+          <span>{cardScope(entry, text)}</span>
           <time
             dateTime={entry.modifiedAt}
-            aria-label={`${dateLabel} ${formattedDate(entry.modifiedAt)}`}
+            aria-label={`${dateLabel} ${formattedDate(entry.modifiedAt, locale)}`}
           >
-            {compactDate(entry.modifiedAt)}
+            {compactDate(entry.modifiedAt, locale)}
           </time>
         </>
       }

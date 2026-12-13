@@ -5,6 +5,7 @@ import type {
   CatalogueSnapshot,
   CatalogueSource,
 } from '../../../../contracts/catalogue';
+import { useLocale, useText } from '../../../shared/i18n';
 import {
   Button,
   Popover,
@@ -61,10 +62,11 @@ function SourceProblems({
   issues: readonly CatalogueIssue[];
   missing: readonly CatalogueSource[];
 }>) {
+  const text = useText();
   if (!issues.length && !missing.length) return null;
   const label = issues.length
-    ? 'Не все источники прочитаны'
-    : 'Не найденные источники';
+    ? text('Не все источники прочитаны', 'Some sources could not be read')
+    : text('Не найденные источники', 'Sources not found');
 
   return (
     <SourceDisclosure label={label} icon={<CircleAlert aria-hidden="true" />}>
@@ -72,7 +74,9 @@ function SourceProblems({
         <ul>
           {issues.map(({ sourcePath, reason }) => (
             <li key={`${sourcePath}-${reason}`}>
-              <strong>{issueLabels[reason]}</strong>
+              <strong>
+                {text(issueLabels[reason][0], issueLabels[reason][1])}
+              </strong>
               <code>{sourcePath}</code>
             </li>
           ))}
@@ -80,7 +84,9 @@ function SourceProblems({
       )}
       {missing.length > 0 && (
         <>
-          {issues.length > 0 && <h2>Не найденные источники</h2>}
+          {issues.length > 0 && (
+            <h2>{text('Не найденные источники', 'Sources not found')}</h2>
+          )}
           <ul>
             {missing.map(({ sourcePath }) => (
               <li key={sourcePath}>
@@ -113,6 +119,8 @@ export function LibraryHeading({
   onSources,
   guide,
 }: Props) {
+  const text = useText();
+  const locale = useLocale();
   const issues =
     snapshot?.issues.filter((issue) => matchesScope(issue.editors, scope)) ??
     [];
@@ -127,17 +135,20 @@ export function LibraryHeading({
     <>
       <section className={styles.hero} aria-labelledby="catalogue-title">
         <div className={styles.heroText}>
-          <h1 id="catalogue-title">Библиотека инструментов</h1>
+          <h1 id="catalogue-title">
+            {text('Библиотека инструментов', 'Tool library')}
+          </h1>
           <output className={styles.scanStatus}>
-            {refreshing && 'Обновляем каталог…'}
+            {refreshing &&
+              text('Обновляем каталог…', 'Refreshing the catalogue…')}
             {!refreshing && scannedAt && (
               <>
-                Проверено в{' '}
+                {text('Проверено в', 'Checked at')}{' '}
                 <time
                   dateTime={scannedAt}
-                  aria-label={formattedDate(scannedAt)}
+                  aria-label={formattedDate(scannedAt, locale)}
                 >
-                  {scanTime(scannedAt)}
+                  {scanTime(scannedAt, locale)}
                 </time>
               </>
             )}
@@ -158,7 +169,9 @@ export function LibraryHeading({
       </section>
       <div className={styles.libraryTools}>
         <fieldset className={styles.libraryActions}>
-          <legend className="sr-only">Управление библиотекой</legend>
+          <legend className="sr-only">
+            {text('Управление библиотекой', 'Library controls')}
+          </legend>
           <Button
             type="button"
             variant="outline"
@@ -166,7 +179,8 @@ export function LibraryHeading({
             aria-haspopup="dialog"
             onClick={onSources}
           >
-            <FolderCog aria-hidden="true" /> Источники
+            <FolderCog aria-hidden="true" />
+            {text(' Источники', ' Sources')}
           </Button>
           <SkillAutoManager />
           {guide}
@@ -176,7 +190,7 @@ export function LibraryHeading({
             <SourceProblems issues={issues} missing={missing} />
             {projects.length > 0 && (
               <SourceDisclosure
-                label="Подключённые папки"
+                label={text('Подключённые папки', 'Attached folders')}
                 icon={<Folder aria-hidden="true" />}
               >
                 <ul>

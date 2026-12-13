@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { useLocale, useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import { Tabs, TabsContent } from '../../../shared/ui/shadcn';
 import type { CatalogueFileRef } from '../../../../contracts/catalogue';
 import {
@@ -34,6 +36,8 @@ import { SourcesSheet } from './SourcesSheet';
 type Inspection = Readonly<{ id: string; open: boolean }>;
 
 export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
+  const locale = useLocale();
+  const text = useText();
   const {
     snapshot,
     error,
@@ -76,7 +80,7 @@ export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
     skills,
     updates: skillUpdates.updates,
   };
-  const entries = visibleEntries(catalogue, view);
+  const entries = visibleEntries(catalogue, view, locale);
   const inspected = catalogue.find((entry) => entry.id === inspection?.id);
   const inspectedUpdate = inspected
     ? skillUpdateFor(inspected, skillUpdates.updates)
@@ -90,6 +94,7 @@ export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
   const updateEmpty =
     kind === 'updates' && !filtered
       ? updateEmptyMessage(
+          text,
           canCheckSkills,
           !!skillUpdates.checkedAt,
           skillUpdates.failed || incompleteSkillCheck,
@@ -299,12 +304,22 @@ export function InventoryPage({ active }: Readonly<{ active: boolean }>) {
 }
 
 function updateEmptyMessage(
+  text: Text,
   canCheck: boolean,
   wasChecked: boolean,
   incomplete: boolean,
 ) {
-  if (!canCheck) return 'Нет скиллов с версией для сверки.';
-  if (incomplete) return 'Обновления пока не подтверждены.';
-  if (!wasChecked) return 'Запустите проверку обновлений.';
-  return 'Обновлений не найдено.';
+  if (!canCheck)
+    return text(
+      'Нет скиллов с версией для сверки.',
+      'No skills have a version to compare.',
+    );
+  if (incomplete)
+    return text(
+      'Обновления пока не подтверждены.',
+      'Updates are not confirmed yet.',
+    );
+  if (!wasChecked)
+    return text('Запустите проверку обновлений.', 'Check for updates first.');
+  return text('Обновлений не найдено.', 'No updates found.');
 }

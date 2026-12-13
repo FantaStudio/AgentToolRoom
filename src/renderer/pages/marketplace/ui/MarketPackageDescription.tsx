@@ -8,8 +8,12 @@ import {
   readMarketplaceDescription,
   translateMarketplaceDescription,
 } from '../../../shared/api';
+import { useLocale, useText } from '../../../shared/i18n';
 import { Switch } from '../../../shared/ui/shadcn';
-import { unavailableDescription } from './MarketDescription';
+import {
+  loadingDescription,
+  unavailableDescription,
+} from './MarketDescription';
 import styles from './MarketplacePage.module.css';
 
 function usePublishedDescription(item: MarketItem, active: boolean) {
@@ -45,10 +49,8 @@ function useMarketplaceTranslation(
     original: string;
     result: MarketTranslation;
   }>();
-  const russianInterface = document.documentElement.lang.split('-')[0] === 'ru';
-
   useEffect(() => {
-    if (!active || !russianInterface || !subject || !original) return;
+    if (!active || !subject || !original) return;
     let current = true;
     void translateMarketplaceDescription(subject)
       .catch((): MarketTranslation => ({ state: 'unavailable' }))
@@ -58,9 +60,14 @@ function useMarketplaceTranslation(
     return () => {
       current = false;
     };
-  }, [subject, original, russianInterface, active]);
+  }, [subject, original, active]);
 
-  if (translated?.id !== subject || translated?.original !== original) return;
+  if (
+    !active ||
+    translated?.id !== subject ||
+    translated?.original !== original
+  )
+    return;
   const result = translated?.result;
   if (result?.state === 'translated' && result.original !== original) return;
   return result;
@@ -75,22 +82,35 @@ export function MarketPackageDescription({
   active: boolean;
   verified: Pick<MarketPackage, 'id' | 'description'> | null;
 }>) {
+  const t = useText();
+  const locale = useLocale();
   const [showRussian, setShowRussian] = useState(true);
   const { published, loading } = usePublishedDescription(item, active);
   const original = published ?? verified?.description;
   const subject = published ? item.id : verified?.id;
-  const translation = useMarketplaceTranslation(active, subject, original);
+  const translation = useMarketplaceTranslation(
+    active && locale === 'ru',
+    subject,
+    original,
+  );
   const russian = translation?.state === 'translated' ? translation.text : null;
   const visibleOriginal =
-    original ?? (loading ? 'Подгружаем описание…' : unavailableDescription);
+    original ?? (loading ? loadingDescription(t) : unavailableDescription(t));
 
   return (
-    <section className={styles.packageDescription} aria-label="Описание пакета">
+    <section
+      className={styles.packageDescription}
+      aria-label={t('Описание пакета', 'Package description')}
+    >
       <div className={styles.descriptionHeader}>
-        <span>{!published && original ? 'Описание файла' : 'Описание'}</span>
+        <span>
+          {!published && original
+            ? t('Описание файла', 'File description')
+            : t('Описание', 'Description')}
+        </span>
         {russian && (
           <label>
-            Перевод на русский
+            {t('Перевод на русский', 'Russian translation')}
             <Switch checked={showRussian} onCheckedChange={setShowRussian} />
           </label>
         )}
@@ -99,7 +119,7 @@ export function MarketPackageDescription({
         {showRussian && russian ? russian : visibleOriginal}
       </p>
       {translation?.state === 'unavailable' && (
-        <output>Перевод недоступен</output>
+        <output>{t('Перевод недоступен', 'Translation unavailable')}</output>
       )}
     </section>
   );

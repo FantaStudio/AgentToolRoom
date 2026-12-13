@@ -3,12 +3,17 @@ import type {
   MarketItem,
   MarketMeasure,
 } from '../../../../contracts/marketplace';
+import { getText } from '../../../shared/i18n';
+import type { Locale, Text } from '../../../shared/i18n';
 
-export const marketOrders = [
-  { id: 'source', label: 'Как в каталоге' },
-  { id: 'popular', label: 'По популярности' },
-] as const;
-export type MarketOrder = (typeof marketOrders)[number]['id'];
+export type MarketOrder = 'source' | 'popular';
+
+export function marketOrders(t: Text) {
+  return [
+    { id: 'source', label: t('Как в каталоге', 'Catalogue order') },
+    { id: 'popular', label: t('По популярности', 'By popularity') },
+  ] as const;
+}
 
 const sourceMeasure: Partial<
   Record<MarketItem['source'], MarketMeasure['kind']>
@@ -21,12 +26,12 @@ const sourceMeasure: Partial<
   'github-mcp': 'repository-stars',
 };
 
-const orderLabels: Record<MarketMeasure['kind'], string> = {
-  installs: 'По установкам',
-  downloads: 'По скачиваниям',
-  stars: 'По звёздам ClawHub',
-  'repository-stars': 'По звёздам GitHub',
-};
+const orderLabels = {
+  installs: ['По установкам', 'By installs'],
+  downloads: ['По скачиваниям', 'By downloads'],
+  stars: ['По звёздам ClawHub', 'By ClawHub stars'],
+  'repository-stars': ['По звёздам GitHub', 'By GitHub stars'],
+} as const satisfies Record<MarketMeasure['kind'], Parameters<Text>>;
 
 export function supportsPopularity({ source, kind }: MarketBrowse) {
   return source === 'all'
@@ -34,7 +39,11 @@ export function supportsPopularity({ source, kind }: MarketBrowse) {
     : sourceMeasure[source] !== undefined;
 }
 
-export function popularListings(items: readonly MarketItem[]) {
+export function popularListings(
+  items: readonly MarketItem[],
+  locale: Locale = 'ru',
+) {
+  const t = getText(locale);
   const groups = new Map<
     MarketItem['source'],
     { item: MarketItem; slot: number }[]
@@ -62,41 +71,73 @@ export function popularListings(items: readonly MarketItem[]) {
     }
   }
 
-  if (!metric) return { items, feedback: 'Мало данных для сортировки' };
-  const label = groups.size === 1 ? orderLabels[metric] : 'Внутри источников';
+  if (!metric)
+    return {
+      items,
+      feedback: t('Мало данных для сортировки', 'Not enough data to sort'),
+    };
+  const [russian, english] = orderLabels[metric];
+  const label =
+    groups.size === 1
+      ? t(russian, english)
+      : t('Внутри источников', 'Within each source');
   const matchesSource = ordered.every((item, index) => item === items[index]);
-  const feedback = matchesSource ? `${label}. Порядок совпал` : label;
+  const feedback = matchesSource
+    ? `${label}. ${t('Порядок совпал', 'Order unchanged')}`
+    : label;
   return { items: ordered, feedback };
 }
 
-const plural = new Intl.PluralRules('ru-RU');
-const compact = new Intl.NumberFormat('ru-RU', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-const full = new Intl.NumberFormat('ru-RU');
+function measureFormatters(locale: Locale) {
+  return {
+    plural: new Intl.PluralRules(locale),
+    compact: new Intl.NumberFormat(locale, {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }),
+    full: new Intl.NumberFormat(locale),
+  };
+}
+
+const formatters = { ru: measureFormatters('ru'), en: measureFormatters('en') };
+
+export function formatMarketCount(value: number, locale: Locale) {
+  return formatters[locale].full.format(value);
+}
 const measureLabels = {
-  installs: { one: 'установка', few: 'установки', many: 'установок' },
-  downloads: { one: 'скачивание', few: 'скачивания', many: 'скачиваний' },
+  installs: {
+    one: ['установка', 'install'],
+    few: ['установки', 'installs'],
+    many: ['установок', 'installs'],
+  },
+  downloads: {
+    one: ['скачивание', 'download'],
+    few: ['скачивания', 'downloads'],
+    many: ['скачиваний', 'downloads'],
+  },
   stars: {
-    one: 'звезда ClawHub',
-    few: 'звезды ClawHub',
-    many: 'звёзд ClawHub',
+    one: ['звезда ClawHub', 'ClawHub star'],
+    few: ['звезды ClawHub', 'ClawHub stars'],
+    many: ['звёзд ClawHub', 'ClawHub stars'],
   },
   'repository-stars': {
-    one: 'звезда репозитория GitHub',
-    few: 'звезды репозитория GitHub',
-    many: 'звёзд репозитория GitHub',
+    one: ['звезда репозитория GitHub', 'GitHub repository star'],
+    few: ['звезды репозитория GitHub', 'GitHub repository stars'],
+    many: ['звёзд репозитория GitHub', 'GitHub repository stars'],
   },
 } as const;
 
 export function marketMeasureText(
   { kind, value }: MarketMeasure,
   exact = false,
+  locale: Locale = 'ru',
 ) {
+  const { plural, full, compact } = formatters[locale];
+  const t = getText(locale);
   const forms = measureLabels[kind];
   const rule = !exact && value >= 1000 ? 'many' : plural.select(value);
-  const label = rule === 'one' || rule === 'few' ? forms[rule] : forms.many;
+  const [russian, english] =
+    rule === 'one' || rule === 'few' ? forms[rule] : forms.many;
   const number = exact ? full.format(value) : compact.format(value);
-  return `${number} ${label}`;
+  return `${number} ${t(russian, english)}`;
 }

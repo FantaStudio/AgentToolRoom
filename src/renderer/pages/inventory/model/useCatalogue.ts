@@ -20,37 +20,62 @@ import {
   trashSkillFiles,
   updateSkill,
 } from '../../../shared/api';
+import { useText } from '../../../shared/i18n';
 
 export type CatalogueAction = 'refresh' | 'attach' | 'source' | 'skill';
 
 const refreshInterval = 30_000;
-const scanFailed = 'Не удалось прочитать каталог. Повторите проверку.';
+const catalogueErrors = {
+  scan: [
+    'Не удалось прочитать каталог. Повторите проверку.',
+    'Could not read the catalogue. Try again.',
+  ],
+  projectLimit: [
+    'Достигнут предел подключённых папок проекта.',
+    'The project folder limit has been reached.',
+  ],
+  invalidSource: [
+    'Выберите папку или файл настроек с именем, которое использует этот провайдер.',
+    'Choose a folder or a settings file that uses this provider’s filename.',
+  ],
+  sourceLimit: [
+    'Достигнут предел дополнительных источников.',
+    'The additional source limit has been reached.',
+  ],
+  source: [
+    'Не удалось обновить источник. Повторите попытку.',
+    'Could not update the source. Try again.',
+  ],
+} as const;
 
-function errorMessage(error: unknown) {
+function catalogueError(error: unknown) {
   if (
     error instanceof Error &&
     error.message.includes('CATALOGUE_PROJECT_LIMIT')
   ) {
-    return 'Достигнут предел подключённых папок проекта.';
+    return 'projectLimit';
   }
-  return scanFailed;
+  return 'scan';
 }
 
-function sourceErrorMessage(error: unknown) {
+function sourceUpdateError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
-  if (message.includes('CATALOGUE_INVALID_SOURCE'))
-    return 'Выберите папку или файл настроек с именем, которое использует этот провайдер.';
-  if (message.includes('CATALOGUE_SOURCE_LIMIT'))
-    return 'Достигнут предел дополнительных источников.';
-  return 'Не удалось обновить источник. Повторите попытку.';
+  if (message.includes('CATALOGUE_INVALID_SOURCE')) return 'invalidSource';
+  if (message.includes('CATALOGUE_SOURCE_LIMIT')) return 'sourceLimit';
+  return 'source';
 }
 
 export function useCatalogue() {
+  const text = useText();
   const [snapshot, setSnapshot] = useState<CatalogueSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReturnType<typeof catalogueError> | null>(
+    null,
+  );
   const [action, setAction] = useState<CatalogueAction | null>(null);
-  const [sourceError, setSourceError] = useState<string | null>(null);
-  const [skillError, setSkillError] = useState<string | null>(null);
+  const [sourceError, setSourceError] = useState<ReturnType<
+    typeof sourceUpdateError
+  > | null>(null);
+  const [skillError, setSkillError] = useState(false);
 
   function accept(next: CatalogueSnapshot) {
     setSnapshot((current) =>
@@ -66,7 +91,7 @@ export function useCatalogue() {
         const next = await getCatalogue();
         if (active) accept(next);
       } catch {
-        if (active) setError(scanFailed);
+        if (active) setError('scan');
       }
     }
 
@@ -90,17 +115,16 @@ export function useCatalogue() {
   ) {
     setAction(next);
     if (next === 'source') setSourceError(null);
-    if (next === 'skill') setSkillError(null);
+    if (next === 'skill') setSkillError(false);
     try {
       const result = await read();
       if (!result) return false;
       accept(result);
       return true;
     } catch (error_) {
-      if (next === 'source') setSourceError(sourceErrorMessage(error_));
-      else if (next === 'skill')
-        setSkillError('Не удалось сохранить отметку скилла.');
-      else setError(errorMessage(error_));
+      if (next === 'source') setSourceError(sourceUpdateError(error_));
+      else if (next === 'skill') setSkillError(true);
+      else setError(catalogueError(error_));
       return false;
     } finally {
       setAction(null);
@@ -130,10 +154,17 @@ export function useCatalogue() {
 
   return {
     snapshot,
-    error,
+    error: error && text(catalogueErrors[error][0], catalogueErrors[error][1]),
     action,
-    sourceError,
-    skillError,
+    sourceError:
+      sourceError &&
+      text(catalogueErrors[sourceError][0], catalogueErrors[sourceError][1]),
+    skillError: skillError
+      ? text(
+          'Не удалось сохранить отметку скилла.',
+          'Could not save the skill label.',
+        )
+      : null,
     refresh: () => update('refresh', refreshCatalogue),
     attach: () => update('attach', attachCatalogueProject),
     chooseSource: (selection: SourceSelection) =>

@@ -26,6 +26,11 @@ import {
 } from '../contracts/app-info';
 import type { ToolroomApi } from '../contracts/app-info';
 import {
+  desktopPreferencesChannels,
+  desktopPreferencesSchema,
+  projectSupportResultSchema,
+} from '../contracts/desktop-preferences';
+import {
   appUpdateChannels,
   appUpdateSnapshotSchema,
 } from '../contracts/app-update';
@@ -55,6 +60,32 @@ const toolroom: ToolroomApi = {
   async getAppInfo() {
     const response: unknown = await ipcRenderer.invoke(appInfoChannel);
     return appInfoSchema.parse(response);
+  },
+  async getDesktopPreferences() {
+    const response: unknown = await ipcRenderer.invoke(
+      desktopPreferencesChannels.read,
+    );
+    return desktopPreferencesSchema.parse(response);
+  },
+  async setDesktopLocale(locale) {
+    const response: unknown = await ipcRenderer.invoke(
+      desktopPreferencesChannels.setLocale,
+      locale,
+    );
+    return desktopPreferencesSchema.parse(response);
+  },
+  async dismissProjectSupport() {
+    const response: unknown = await ipcRenderer.invoke(
+      desktopPreferencesChannels.dismissSupport,
+    );
+    return desktopPreferencesSchema.parse(response);
+  },
+  async openProjectSupport(target) {
+    const response: unknown = await ipcRenderer.invoke(
+      desktopPreferencesChannels.openSupport,
+      target,
+    );
+    return projectSupportResultSchema.parse(response);
   },
   async getAppUpdate() {
     const response: unknown = await ipcRenderer.invoke(appUpdateChannels.read);

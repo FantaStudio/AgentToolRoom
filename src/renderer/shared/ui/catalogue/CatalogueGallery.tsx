@@ -1,20 +1,22 @@
 import { Bot, FileCode, FileSearch, Package, Plug } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { EntryKind } from '../../../../contracts/catalogue';
+import { getText, useText } from '../../i18n';
+import type { Text } from '../../i18n';
 import { Badge, Card, CardContent, Skeleton } from '../shadcn';
 import styles from './CatalogueGallery.module.css';
 
 type Kind = EntryKind | 'plugin';
 const treatments = {
-  skill: { Icon: FileCode, label: 'Скилл' },
-  mcp: { Icon: Plug, label: 'MCP' },
-  agent: { Icon: Bot, label: 'Агент' },
-  plugin: { Icon: Package, label: 'Плагин' },
-};
+  skill: { Icon: FileCode, label: ['Скилл', 'Skill'] },
+  mcp: { Icon: Plug, label: ['MCP', 'MCP'] },
+  agent: { Icon: Bot, label: ['Агент', 'Agent'] },
+  plugin: { Icon: Package, label: ['Плагин', 'Plugin'] },
+} as const;
 const placeholders = ['one', 'two', 'three', 'four', 'five', 'six'];
 
-export function catalogueKindLabel(kind: Kind) {
-  return treatments[kind].label;
+export function catalogueKindLabel(kind: Kind, text: Text = getText('ru')) {
+  return text(treatments[kind].label[0], treatments[kind].label[1]);
 }
 
 export function CatalogueKindIcon({ kind }: Readonly<{ kind: Kind }>) {
@@ -23,10 +25,11 @@ export function CatalogueKindIcon({ kind }: Readonly<{ kind: Kind }>) {
 }
 
 export function CatalogueKindBadge({ kind }: Readonly<{ kind: Kind }>) {
+  const text = useText();
   return (
     <Badge variant="secondary" className={styles.kindLabel} data-kind={kind}>
       <CatalogueKindIcon kind={kind} />
-      {catalogueKindLabel(kind)}
+      {catalogueKindLabel(kind, text)}
     </Badge>
   );
 }

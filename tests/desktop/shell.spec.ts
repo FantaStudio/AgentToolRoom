@@ -2128,6 +2128,179 @@ test('reads and changes login startup with system approval and save feedback', a
   await expect(startup).not.toBeChecked();
 });
 
+test('switches desktop language and remembers a dismissed GitHub invitation', async ({
+  home,
+}, testInfo) => {
+  const profile = testInfo.outputPath('profile');
+  const journal = testInfo.outputPath('project-support-actions.txt');
+  await fixture(
+    profile,
+    'desktop-preferences.json',
+    JSON.stringify({
+      locale: 'ru',
+      firstSessionAt: Date.now() - 86_400_000 - 1000,
+      sessions: 1,
+      supportDismissed: false,
+    }),
+  );
+  await writeSkillCatalogueCache(skillCatalogueCacheFile(profile), {
+    nextCheck: Date.now() + 86_400_000,
+    snapshot: null,
+  });
+  await writeFile(journal, '', 'utf8');
+
+  let application = await launchDesktop(home, profile);
+  try {
+    const early = await application.firstWindow();
+    await expect(
+      early.getByRole('heading', { name: 'Библиотека инструментов' }),
+    ).toBeVisible();
+    await expect(
+      early.getByRole('region', { name: 'Toolroom помогает в работе?' }),
+    ).toHaveCount(0);
+    await skipGuide(early);
+    await application.close();
+
+    application = await launchDesktop(home, profile);
+    await mockMarketplace(application, journal);
+    const page = await application.firstWindow();
+    const invitation = page.getByRole('region', {
+      name: 'Toolroom помогает в работе?',
+    });
+    await expect(invitation).toBeVisible();
+    await invitation
+      .getByRole('button', { name: 'Поставить звезду на GitHub' })
+      .press('Enter');
+    const repository = 'https://github.com/FantaStudio/AgentToolRoom';
+    const author = 'https://github.com/FantaStudio';
+    await expect.poll(() => readFile(journal, 'utf8')).toBe(`${repository}\n`);
+
+    await page.getByRole('tab', { name: 'Маркетплейс', exact: true }).click();
+    const russianSearch = page.getByRole('textbox', {
+      name: 'Поиск в маркетплейсе',
+    });
+    await russianSearch.fill('release-helper');
+    await russianSearch.press('Enter');
+    await page
+      .getByRole('button', { name: 'Настройки', exact: true })
+      .press('Enter');
+    const language = page.getByRole('combobox', { name: 'Язык интерфейса' });
+    await expect(language).toHaveText('Русский');
+    await language.press('Enter');
+    await page.getByRole('option', { name: 'English', exact: true }).click();
+
+    const settings = page.getByRole('dialog', {
+      name: 'Settings',
+      exact: true,
+    });
+    const settingsButton = page.getByRole('button', {
+      name: 'Settings',
+      exact: true,
+    });
+    await expect(settings).toBeVisible();
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(
+      settings.getByRole('combobox', { name: 'Interface language' }),
+    ).toHaveText('English');
+    await expect(
+      settings.getByRole('combobox', { name: 'Interface language' }),
+    ).toBeFocused();
+    await expect(
+      settings.getByRole('region', { name: 'App updates' }),
+    ).toContainText('Updates are unavailable in this build.');
+    await settings
+      .getByRole('region', { name: 'Support the project' })
+      .getByRole('button', { name: 'Follow the author' })
+      .click();
+    await expect
+      .poll(() => readFile(journal, 'utf8'))
+      .toBe(`${repository}\n${author}\n`);
+    await expect(
+      page.evaluate(async () => {
+        const bridge = (window as Window & { toolroom?: ToolroomApi }).toolroom;
+        if (!bridge) throw new Error('Missing application bridge');
+        await Reflect.apply(bridge.openProjectSupport.bind(bridge), bridge, [
+          'unrecognized',
+        ]);
+      }),
+    ).rejects.toThrow(/invalid_value/u);
+    expect(await readFile(journal, 'utf8')).toBe(`${repository}\n${author}\n`);
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    await expect(settingsButton).toBeFocused();
+    await expect(
+      page.getByRole('heading', { name: 'Marketplace' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('textbox', { name: 'Search marketplace' }),
+    ).toHaveValue('release-helper');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    const englishLibrary = page.getByRole('tab', {
+      name: 'Library',
+      exact: true,
+    });
+    await englishLibrary.click();
+    await expect(
+      page.getByRole('heading', { name: 'Tool library' }),
+    ).toBeVisible();
+    const inspector = await inspect(page, 'schema-review');
+    await expect(
+      inspector.getByText('Сверяет изменения API с JSON Schema.'),
+    ).toBeVisible();
+    await expect(
+      inspector.getByRole('heading', { name: 'Source file' }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(inspector).toBeHidden();
+
+    await page
+      .getByRole('region', { name: 'Finding Toolroom useful?' })
+      .getByRole('button', { name: 'Dismiss invitation' })
+      .press('Enter');
+    await expect(
+      page.getByRole('region', { name: 'Finding Toolroom useful?' }),
+    ).toHaveCount(0);
+    await expect(englishLibrary).toBeFocused();
+    await application.close();
+
+    application = await launchDesktop(home, profile);
+    const reopened = await application.firstWindow();
+    await expect(
+      reopened.getByRole('heading', { name: 'Tool library' }),
+    ).toBeVisible();
+    await expect(
+      reopened.getByRole('region', { name: 'Finding Toolroom useful?' }),
+    ).toHaveCount(0);
+    await reopened
+      .getByRole('button', { name: 'Settings', exact: true })
+      .press('Enter');
+    const reopenedSettings = reopened.getByRole('dialog', {
+      name: 'Settings',
+      exact: true,
+    });
+    await expect(
+      reopenedSettings
+        .getByRole('region', { name: 'Support the project' })
+        .getByRole('button', { name: 'Star on GitHub' }),
+    ).toBeVisible();
+    await reopenedSettings
+      .getByRole('combobox', { name: 'Interface language' })
+      .press('Enter');
+    await reopened
+      .getByRole('option', { name: 'Русский', exact: true })
+      .click();
+    await expect(
+      reopened.getByRole('dialog', { name: 'Настройки', exact: true }),
+    ).toBeVisible();
+    await expect(reopened.locator('html')).toHaveAttribute('lang', 'ru');
+  } finally {
+    const child = application.process();
+    if (child.exitCode === null && child.signalCode === null)
+      await application.close();
+  }
+});
+
 test('shows application update availability and retries before install', async ({
   desktop,
 }, testInfo) => {
@@ -2270,14 +2443,18 @@ test('shows application update availability and retries before install', async (
   await expect(section.getByText('Доступна версия 0.2.0.')).toBeVisible();
   await section.getByRole('button', { name: 'Скачать ZIP' }).press('Enter');
   await expect.poll(() => readFile(journal, 'utf8')).toBe('download\n');
-  await section.getByRole('button', { name: 'Страница релиза' }).press('Enter');
+  const release = section.getByRole('button', { name: 'Страница релиза' });
+  await expect(release).toBeEnabled();
+  await release.press('Enter');
   await expect
     .poll(() => readFile(journal, 'utf8'))
     .toBe('download\nrelease\n');
   await expect(automatic).not.toBeChecked();
-  await section
-    .getByRole('button', { name: 'Проверить обновления снова' })
-    .press('Enter');
+  const checkAgain = section.getByRole('button', {
+    name: 'Проверить обновления снова',
+  });
+  await expect(checkAgain).toBeEnabled();
+  await checkAgain.press('Enter');
   await expect(
     section.getByText('Проверяем наличие обновлений…'),
   ).toBeVisible();
@@ -2480,6 +2657,10 @@ test('shows the gallery and preserves the restricted application bridge', async 
   expect(observation).toMatchObject({
     methods: [
       'getAppInfo',
+      'getDesktopPreferences',
+      'setDesktopLocale',
+      'dismissProjectSupport',
+      'openProjectSupport',
       'getAppUpdate',
       'setAppUpdateAutomatic',
       'checkForAppUpdate',

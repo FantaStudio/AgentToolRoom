@@ -6,6 +6,7 @@ import {
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 import type { ClawHubBrowse } from '../../../../contracts/marketplace';
+import { useLocale, useText } from '../../../shared/i18n';
 import { CatalogueFilterMenu } from '../../../shared/ui/catalogue';
 import {
   Button,
@@ -14,29 +15,28 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '../../../shared/ui/shadcn';
+import { formatMarketCount } from '../model/marketplacePopularity';
 import styles from './MarketplacePage.module.css';
 
 export const defaultClawHubBrowse: ClawHubBrowse = { order: 'recommended' };
 
-const orders = [
-  { id: 'recommended', label: 'Как в каталоге' },
-  { id: 'downloads', label: 'По скачиваниям' },
-  { id: 'stars', label: 'По звёздам ClawHub' },
-] as const;
 const metrics = [
-  { id: 'minDownloads', title: 'Скачивания от' },
-  { id: 'minStars', title: 'Звёзды от' },
+  { id: 'minDownloads', title: ['Скачивания от', 'Downloads from'] },
+  { id: 'minStars', title: ['Звёзды от', 'Stars from'] },
 ] as const;
-const format = new Intl.NumberFormat('ru-RU');
 
 export function ClawHubRankFeedback({
   filters,
   query,
 }: Readonly<{ filters: ClawHubBrowse; query: string }>) {
+  const t = useText();
+  const locale = useLocale();
   const minima = metrics
-    .flatMap(({ id, title }) => {
+    .flatMap(({ id, title: [russian, english] }) => {
       const value = filters[id];
-      return value === undefined ? [] : [`${title} ${format.format(value)}`];
+      return value === undefined
+        ? []
+        : [`${t(russian, english)} ${formatMarketCount(value, locale)}`];
     })
     .join(', ');
   const rankedSearch =
@@ -44,7 +44,14 @@ export function ClawHubRankFeedback({
   if (!rankedSearch && !minima) return null;
   return (
     <output className={styles.sortFeedback}>
-      {rankedSearch && <span>По результатам поиска ClawHub</span>}
+      {rankedSearch && (
+        <span>
+          {t(
+            'По результатам поиска ClawHub',
+            'Based on ClawHub search results',
+          )}
+        </span>
+      )}
       {minima && <span>{minima}</span>}
     </output>
   );
@@ -62,7 +69,13 @@ export function ClawHubResultsControls({
   filters: ClawHubBrowse;
   onChange: (filters: ClawHubBrowse) => void;
 }>) {
+  const t = useText();
   const [open, setOpen] = useState(false);
+  const orders = [
+    { id: 'recommended', label: t('Как в каталоге', 'Catalogue order') },
+    { id: 'downloads', label: t('По скачиваниям', 'By downloads') },
+    { id: 'stars', label: t('По звёздам ClawHub', 'By ClawHub stars') },
+  ] as const;
 
   function apply(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +91,7 @@ export function ClawHubResultsControls({
   return (
     <div className={styles.resultControls}>
       <CatalogueFilterMenu
-        name="Сортировка ClawHub"
+        name={t('Сортировка ClawHub', 'ClawHub sort order')}
         selected={filters.order}
         options={orders}
         icon={<ArrowDownWideNarrow aria-hidden="true" />}
@@ -94,19 +107,19 @@ export function ClawHubResultsControls({
             className={styles.minimumTrigger}
           >
             <SlidersHorizontal aria-hidden="true" />
-            Пороги
+            {t('Пороги', 'Minimums')}
             <ChevronDown aria-hidden="true" />
           </Button>
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          aria-label="Пороги популярности"
+          aria-label={t('Пороги популярности', 'Popularity minimums')}
           className={styles.minimumPanel}
         >
           <form onSubmit={apply}>
-            {metrics.map(({ id, title }) => (
+            {metrics.map(({ id, title: [russian, english] }) => (
               <label key={id}>
-                <span>{title}</span>
+                <span>{t(russian, english)}</span>
                 <Input
                   name={id}
                   type="number"
@@ -126,9 +139,9 @@ export function ClawHubResultsControls({
                   setOpen(false);
                 }}
               >
-                Сбросить
+                {t('Сбросить', 'Reset')}
               </Button>
-              <Button type="submit">Применить</Button>
+              <Button type="submit">{t('Применить', 'Apply')}</Button>
             </div>
           </form>
         </PopoverContent>
