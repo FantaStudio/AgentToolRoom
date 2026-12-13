@@ -79,8 +79,10 @@ began). Independent acceptance used the finished site files, served at
   Independent renders at 320, 390 and 1440 px had no horizontal overflow.
   The main check also covered 768 and 1024 px with scripting disabled and
   reduced motion enabled.
-- **AC-05 public deployment pending.** GitHub Pages returned HTTP 404 before
-  deployment. GitHub write access requires authentication.
+- **AC-05 passed publicly.** The original Pages deployment from `422cacf`
+  served all 21 expected files. All four public MP4s played and their
+  description tracks loaded in Chrome. The final evidence is in
+  [pull request #6](https://github.com/FantaStudio/AgentToolRoom/pull/6).
 
 `CHOKIDAR_USEPOLLING=1 npm run check` passed on Node 24.22.3 including types,
 zero-warning lint, formatting, architecture and 100 unit tests. Duplication
@@ -109,12 +111,84 @@ and an exported base checkout. The application-update scenario failed in
 both checkouts at `tests/desktop/shell.spec.ts:2276`: the fixture received
 `download` without the subsequent `release` browser action.
 
-For a local preview, serve only the site directory:
+For a local preview of the bilingual site, build and serve only the output:
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory site
+node scripts/build-pages.mts
+python3 -m http.server 4173 --bind 127.0.0.1 --directory .local/pages
 ```
 
 The GitHub repository's **Settings → Pages → Source** must be set to **GitHub
 Actions**. The Pages workflow publishes changes to the site on `main` and can
 also run manually from that branch.
+
+## English site and macOS first launch
+
+The owner asked for an English version with a RU / EN switch like the README,
+and for first-launch instructions in the v0.1.0 release notes.
+
+- **R6** Keep the Russian home at `/AgentToolRoom/` and serve a full English
+  counterpart at `/AgentToolRoom/en/`. A labelled RU / EN switch is available
+  on both pages. Both versions use the same styles, artwork, MP4s and GIFs.
+  The English demo descriptions and WebVTT tracks are translated. Each README
+  links to the site in its own language.
+- **R7** Add first-launch steps in both languages to the site, READMEs and
+  published v0.1.0 release notes. The steps apply to the official preview
+  whose ZIP matches the published SHA-256. Explain the first launch attempt,
+  **Done**, the per-app **Open Anyway** action in macOS Privacy & Security,
+  and the final confirmation. Preserve the release's existing assets, tag,
+  prerelease status and original information. Keep the guidance in the
+  maintainer checklist for future Mac releases with the same signing status.
+
+Use explicit static language URLs so visitors can open, bookmark and switch
+languages without JavaScript. A shared document layout owns the header,
+language menu and footer. Build both pages from their content with the
+project's pinned Node version and no additional dependencies. Publish the
+rendered site and shared media as a separate Pages artifact. This keeps
+navigation and metadata in sync without adding a browser runtime or changing
+the desktop pipeline. Show the macOS steps near the download and link to the
+relevant Apple instructions.
+[Apple guidance](https://support.apple.com/en-us/102445).
+
+### Acceptance scenarios
+
+- **AC-06** covers R6. Open each path directly below `/AgentToolRoom/` with
+  JavaScript disabled, switch both ways with the keyboard and verify the page
+  language, current-language indicator, headings, download links, shared
+  media and the localised descriptions. The switch stays visible and usable
+  on narrow screens.
+- **AC-07** covers R7. On both pages and in both READMEs, find the instructions
+  after the macOS download. Verify the four actions and checksum guidance
+  against Apple's procedure. Open the v0.1.0 release and verify both language
+  blocks, the original text, tag, status and download assets. The documented
+  exception is specific to Agent Toolroom.
+- **AC-08** covers R6–R7. On the public Pages host, verify both language URLs
+  and the switch once the workflow has deployed the update. Verify the
+  release notes through the public release page.
+
+### Follow-up verification
+
+- **AC-06 passed locally.** On macOS ARM64, isolated Chrome served the generated
+  RU and EN pages below `/AgentToolRoom/`. Tab and Enter switched both ways
+  with scripting disabled. At 320, 390, 768, 1024 and 1440 px, the pages had
+  visible language controls and no horizontal overflow. All four shared MP4s
+  played, their GIFs resolved and both sets of WebVTT descriptions loaded.
+- **AC-07 passed.** Independent acceptance checked the macOS section in each
+  language and both READMEs against Apple's instructions. The public v0.1.0
+  notes show both language sections. An anonymous read confirmed the original
+  content, tag, prerelease status, asset identities and digests were preserved.
+- **AC-08 release notes passed; Pages validation follows deployment.** The
+  public release page showed both sets of steps with the official checksum
+  link. Record the deployed page and media evidence in the pull request.
+
+The isolated checkout was based on `422cacf`. With Node 24.22.3,
+`node scripts/build-pages.mts`, `CHOKIDAR_USEPOLLING=1 npm run check` (100 tests),
+`npm run check:react`, and `actionlint .github/workflows/pages.yml` passed.
+`jscpd site scripts/build-pages.mts` reported 1.94% duplication.
+
+Standalone SonarQube for IDE 6.3.0 reported zero issues on the shared template,
+both content fragments, CSS, the TypeScript builder and both rendered HTML
+pages. The offline run detected all eight expected HTML, CSS and TypeScript
+canary findings. GitHub Actions YAML was checked with actionlint. WebVTT was
+verified through decoded browser tracks. The acceptance scope is the static
+site and release documentation.

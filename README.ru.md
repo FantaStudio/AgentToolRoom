@@ -44,10 +44,21 @@ _Библиотека Toolroom с демонстрационными данны�
 
 Скачайте [предварительную версию v0.1.0](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0) для своей платформы.
 
-- [**macOS 13 и новее на Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Распакуйте архив и перенесите **Agent Toolroom.app** в папку **Программы**. У сборки нет подписи Apple Developer ID и нотариального заверения Apple. [Руководство Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/102445)
+- [**macOS 13 и новее на Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Распакуйте архив и перенесите **Agent Toolroom.app** в папку **Программы**.
 - [**Windows x64**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-windows-x64.exe). Запустите установщик, чтобы установить Toolroom для своей учётной записи. Windows может показать предупреждение SmartScreen. [Как работает SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
 Сверьте контрольную сумму файла с соответствующей строкой в [SHA256SUMS.txt](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/SHA256SUMS.txt). На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
+
+### Первый запуск на macOS
+
+У сборки нет подписи Apple Developer ID и нотариального заверения Apple. Выполняйте эти шаги для ZIP из официального релиза после проверки контрольной суммы.
+
+1. Запустите **Agent Toolroom** из папки «Программы». Если macOS сообщит, что не может проверить приложение, нажмите **Готово**.
+2. Откройте **Системные настройки → Конфиденциальность и безопасность** и прокрутите до раздела **Безопасность**.
+3. Рядом с сообщением об Agent Toolroom нажмите **Все равно открыть**. Если кнопка пропала, повторите попытку запуска и вернитесь к настройкам.
+4. Подтвердите действие кнопкой **Открыть** и при необходимости введите пароль входа в Mac.
+
+[Инструкция Apple по запуску загруженных приложений](https://support.apple.com/ru-ru/guide/mac-help/mh40617/mac)
 
 ## Обновления приложения
 

@@ -17,7 +17,7 @@
   <a href="./LICENSE"><img src="./docs/media/badges/license.svg" alt="MIT license" /></a>
 </p>
 <p align="center">
-  <a href="https://fantastudio.github.io/AgentToolRoom/" hreflang="ru">Website &amp; docs (Russian)</a>&nbsp;&nbsp;&nbsp;
+  <a href="https://fantastudio.github.io/AgentToolRoom/en/">Website &amp; docs</a>&nbsp;&nbsp;&nbsp;
   <a href="#install">Install</a>&nbsp;&nbsp;&nbsp;
   <a href="./CHANGELOG.md">Changelog</a>&nbsp;&nbsp;&nbsp;
   <a href="./CONTRIBUTING.md">Contribute</a>
@@ -44,10 +44,21 @@ _The Toolroom library with sample data. The app interface is in Russian._
 
 Download the [v0.1.0 preview](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0) for your platform.
 
-- [**macOS 13 or later on Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Unzip the archive and move **Agent Toolroom.app** to **Applications**. The build has no Apple Developer ID signature or notarization. [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
+- [**macOS 13 or later on Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Unzip the archive and move **Agent Toolroom.app** to **Applications**.
 - [**Windows x64**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-windows-x64.exe). Run the setup executable to install Toolroom for your account. Windows may show a SmartScreen warning. [Microsoft’s SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
 Compare the download with the matching entry in [SHA256SUMS.txt](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/SHA256SUMS.txt). On macOS, use `shasum -a 256 <download>`. On Windows, run `Get-FileHash <download> -Algorithm SHA256` in PowerShell.
+
+### First launch on macOS
+
+The preview has no Apple Developer ID signature or notarization. Use these steps for the official ZIP once you have verified its checksum.
+
+1. Open **Agent Toolroom** from **Applications**. If macOS says it cannot verify the app, click **Done**.
+2. Open **System Settings → Privacy & Security** and scroll to **Security**.
+3. Click **Open Anyway** next to the message about Agent Toolroom. If the button is missing, try opening the app again and return to Settings.
+4. Confirm with **Open** and enter your Mac login password if prompted.
+
+[Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445)
 
 ## App updates
 

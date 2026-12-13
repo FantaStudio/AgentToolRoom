@@ -94,7 +94,10 @@ pair. An incomplete pair or invalid signature blocks the in-app install.
    installers and `SHA256SUMS.txt`, plus the Windows `.update.json` and
    `.update.json.sig` together if using signed updates. Compare uploaded
    names, sizes and digests before publishing. Describe first-install
-   warnings for each operating system in the release notes.
+   warnings for each operating system in the release notes. For a Mac build
+   without a Developer ID signature or notarization, include the per-app
+   first-launch steps in English and Russian. See the
+   [v0.1.0 release notes](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0#first-launch-on-macos).
 2. After publication, verify the release page and both download links from an
    unauthenticated client. The repository and release must be public for
    those links to work for ordinary users.
