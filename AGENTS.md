@@ -65,6 +65,7 @@ then verify its scenarios and record the evidence.
 Use docs/workflow.md and the relevant project skill:
 
 - toolroom-task: requirements, task record, implementation and local handoff.
+- toolroom-release: desktop release drafts, notes, and published documentation sync.
 - toolroom-electron: process boundaries, IPC, privileges and packaging changes.
 - toolroom-fsd: renderer placement, public APIs and architecture checks.
 - toolroom-ui: product UI, native components and rendered interaction acceptance.

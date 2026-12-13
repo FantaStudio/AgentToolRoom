@@ -1,5 +1,13 @@
 # Changelog
 
+<!-- release-history:start -->
+
+See the [published changelog](https://fantastudio.github.io/AgentToolRoom/CHANGELOG.md)
+and [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases)
+for current and previous versions.
+
+<!-- release-history:end -->
+
 ## 0.1.0 · First preview
 
 - Browse installed skills, MCP configurations and custom agents across
@@ -17,3 +25,7 @@
 The first downloads cover macOS on Apple Silicon and Windows x64. The
 interface is currently in Russian. The macOS app is ad hoc signed and has
 not been notarized by Apple.
+
+[Published release notes and downloads](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0).
+
+<!-- first-preview-notes -->

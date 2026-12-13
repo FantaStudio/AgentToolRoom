@@ -646,6 +646,35 @@ img {
   color: var(--ink);
 }
 
+.release-history {
+  display: grid;
+  padding-left: 0;
+  margin-bottom: 0.85rem;
+  list-style: none;
+}
+
+.release-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.release-history li + li {
+  margin-top: 0;
+}
+
+.release-history a {
+  font-weight: 750;
+}
+
+.release-history li > span,
+.release-history time {
+  font-size: 0.9rem;
+}
+
 .install-grid {
   margin-block: 1rem;
 }

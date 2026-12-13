@@ -6,27 +6,29 @@ on:
     paths:
       - 'site/**'
       - 'scripts/build-pages.mts'
+      - 'scripts/sync-release-docs.mts'
+      - 'CHANGELOG.md'
       - '.node-version'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Build and verify without deploying
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages${{ inputs.verify_only && '-verify' || '' }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -34,10 +36,32 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - run: node scripts/build-pages.mts
+      - name: Build Pages from published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .local
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > .local/releases-api.json
+          node scripts/sync-release-docs.mts .local/releases-api.json
+          node scripts/build-pages.mts .local/release-docs/releases.json .local/release-docs/CHANGELOG.md
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: ${{ !inputs.verify_only }}
         with:
           path: .local/pages
+
+  deploy:
+    if: ${{ !inputs.verify_only }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment

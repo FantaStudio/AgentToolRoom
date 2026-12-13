@@ -10,8 +10,7 @@
   Локальный каталог скиллов, MCP-серверов и агентов, настроенных в ваших редакторах и проектах.
 </p>
 <p align="center">
-  <a href="https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0"><img src="./docs/media/badges/version.ru.svg" alt="Версия v0.1.0" /></a>
-  <img src="./docs/media/badges/status.ru.svg" alt="Ранняя версия" />
+  <a href="https://fantastudio.github.io/AgentToolRoom/#install"><img src="https://fantastudio.github.io/AgentToolRoom/media/release.ru.svg" alt="Текущая версия на GitHub Pages" /></a>
   <img src="./docs/media/badges/platform.svg" alt="macOS на Apple Silicon" />
   <img src="./docs/media/badges/windows.svg" alt="Windows x64" />
   <a href="./LICENSE"><img src="./docs/media/badges/license.ru.svg" alt="Лицензия MIT" /></a>
@@ -19,7 +18,7 @@
 <p align="center">
   <a href="https://fantastudio.github.io/AgentToolRoom/">Сайт и документация</a>&nbsp;&nbsp;&nbsp;
   <a href="#установка">Установить</a>&nbsp;&nbsp;&nbsp;
-  <a href="./CHANGELOG.md">Что нового</a>&nbsp;&nbsp;&nbsp;
+  <a href="https://fantastudio.github.io/AgentToolRoom/CHANGELOG.md">Что нового</a>&nbsp;&nbsp;&nbsp;
   <a href="./CONTRIBUTING.md">Как помочь проекту</a>
 </p>
 
@@ -42,12 +41,12 @@ _Библиотека Toolroom с демонстрационными данны�
 
 ## Установка
 
-Скачайте [предварительную версию v0.1.0](https://github.com/FantaStudio/AgentToolRoom/releases/tag/v0.1.0) для своей платформы.
+Откройте [загрузки для macOS и Windows и контрольные суммы SHA-256](https://fantastudio.github.io/AgentToolRoom/#install) на сайте документации. Все версии доступны в [GitHub Releases](https://github.com/FantaStudio/AgentToolRoom/releases).
 
-- [**macOS 13 и новее на Apple Silicon**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-macos-arm64.zip). Распакуйте архив и перенесите **Agent Toolroom.app** в папку **Программы**.
-- [**Windows x64**](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/Agent-Toolroom-0.1.0-windows-x64.exe). Запустите установщик, чтобы установить Toolroom для своей учётной записи. Windows может показать предупреждение SmartScreen. [Как работает SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+- **macOS 13 и новее на Apple Silicon**. Распакуйте архив и перенесите **Agent Toolroom.app** в папку **Программы**.
+- **Windows x64**. Запустите установщик, чтобы установить Toolroom для своей учётной записи. Windows может показать предупреждение SmartScreen. [Как работает SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
-Сверьте контрольную сумму файла с соответствующей строкой в [SHA256SUMS.txt](https://github.com/FantaStudio/AgentToolRoom/releases/download/v0.1.0/SHA256SUMS.txt). На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
+Сверьте контрольную сумму файла с соответствующей строкой в `SHA256SUMS.txt`. На macOS используйте `shasum -a 256 <файл>`. На Windows выполните `Get-FileHash <файл> -Algorithm SHA256` в PowerShell.
 
 ### Первый запуск на macOS
 
