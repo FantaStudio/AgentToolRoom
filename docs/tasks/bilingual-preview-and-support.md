@@ -56,4 +56,23 @@ the authorized `v0.1.1` prerelease with the existing release process.
 
 ## Verification
 
-Pending implementation and independent acceptance.
+The release branch started from published site revision `855b5b3`. Local checks
+ran on Node 24.22.3 and macOS ARM64.
+
+- **AC-01 passed.** Independent Electron acceptance switched Russian to English
+  and back, retained the active marketplace search and publisher text, verified
+  trigger focus and document language, and reopened the same profile in English.
+- **AC-02 passed.** Independent real-Electron fixtures covered the new profile,
+  three early sessions, the eligible third session, both fixed GitHub URLs,
+  invalid IPC input and dismissal across restart. GitHub opening was intercepted
+  by the test. The complete desktop matrix initially passed 27 of 28 scenarios.
+  The remaining MCP setup test attempted to resize before window readiness. Its
+  focused rerun after moving the resize after the first window passed.
+- **AC-03 pending at PR review.** The authorized GitHub Actions release will
+  attach the two verified platform assets and matching SHA-256 checksums.
+
+`npm run check` passed including 101 tests and 0.25% duplication. React Doctor
+and standalone offline Sonar reported zero findings on the final app source.
+Sonar detected eight positive-control findings. The source review's trigger-focus
+and bilingual documentation findings were fixed. The Pages SEO deployment went
+through [PR #9](https://github.com/FantaStudio/AgentToolRoom/pull/9).

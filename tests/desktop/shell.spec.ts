@@ -2479,17 +2479,19 @@ test('copies local MCP setup and context from settings', async ({
   desktop,
 }, testInfo) => {
   const journal = testInfo.outputPath('clipboard.txt');
-  await desktop.evaluate(({ clipboard, BrowserWindow }, file) => {
+  await desktop.evaluate(({ clipboard }, file) => {
     clipboard.writeText = (value) => {
       return process
         .getBuiltinModule('node:fs/promises')
         .writeFile(file, value);
     };
-    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 640);
   }, journal);
 
   const page = await desktop.firstWindow();
   await skipGuide(page);
+  await desktop.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().at(0)?.setContentSize(400, 640);
+  });
   await expect.poll(() => page.evaluate(() => innerWidth)).toBe(400);
   const settings = page.getByRole('button', { name: 'Настройки', exact: true });
   await settings.press('Enter');
