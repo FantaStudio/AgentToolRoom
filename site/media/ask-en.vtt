@@ -1,0 +1,11 @@
+WEBVTT
+
+00:00.000 --> 00:03.200
+The user asks which three skills had the most installs in the latest published week.
+
+00:03.200 --> 00:05.800
+The assistant requests the weekly ranking through Toolroom's MCP server.
+
+00:05.800 --> 00:13.040
+The example ranks ai-video-generation, design-mobile-apps, and agent-browser.
+The response states the sample coverage and date.

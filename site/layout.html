@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="{{ language }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f5ee" />
+    <meta name="description" content="{{ description }}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Agent Toolroom" />
+    <meta property="og:description" content="{{ socialDescription }}" />
+    <meta
+      property="og:image"
+      content="https://fantastudio.github.io/AgentToolRoom/media/library.png"
+    />
+    <link rel="alternate" hreflang="ru" href="{{ russianUrl }}" />
+    <link rel="alternate" hreflang="en" href="{{ englishUrl }}" />
+    <link
+      rel="icon"
+      href="{{ russianUrl }}media/mark.svg"
+      type="image/svg+xml"
+    />
+    <link rel="stylesheet" href="{{ russianUrl }}styles.css" />
+    <title>{{ title }}</title>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main">{{ skipToContent }}</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top">
+          <img
+            src="{{ russianUrl }}media/mark.svg"
+            alt=""
+            width="34"
+            height="34"
+          />
+          Agent Toolroom
+        </a>
+        <nav class="site-nav" aria-label="{{ siteNavigation }}">
+          <a href="#features">{{ features }}</a>
+          <a href="#demos">{{ demos }}</a>
+          <a href="#docs">{{ documentation }}</a>
+        </nav>
+        <nav class="language-switch" aria-label="{{ siteLanguage }}">
+          <a
+            href="{{ russianUrl }}"
+            lang="ru"
+            hreflang="ru"
+            aria-label="RU — Русский"
+            aria-current="{{ russianCurrent }}"
+            >RU</a
+          >
+          <a
+            href="{{ englishUrl }}"
+            lang="en"
+            hreflang="en"
+            aria-label="EN — English"
+            aria-current="{{ englishCurrent }}"
+            >EN</a
+          >
+        </nav>
+        <a
+          class="button button-outline header-github"
+          href="https://github.com/FantaStudio/AgentToolRoom"
+        >
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">{{ content }}</main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="brand" href="#top">
+          <img
+            src="{{ russianUrl }}media/mark.svg"
+            alt=""
+            width="30"
+            height="30"
+          />
+          Agent Toolroom
+        </a>
+        <nav aria-label="{{ projectLinks }}">
+          <a
+            href="https://github.com/FantaStudio/AgentToolRoom/blob/main/LICENSE"
+            >{{ license }}</a
+          >
+          <a href="https://github.com/FantaStudio/AgentToolRoom/releases"
+            >{{ releases }}</a
+          >
+          <a
+            href="https://github.com/FantaStudio/AgentToolRoom/graphs/contributors"
+            >{{ contributors }}</a
+          >
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
