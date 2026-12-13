@@ -675,6 +675,16 @@ img {
   font-size: 0.9rem;
 }
 
+.faq h4 {
+  margin-bottom: 0.4rem;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.faq p + h4 {
+  margin-top: 1.25rem;
+}
+
 .install-grid {
   margin-block: 1rem;
 }

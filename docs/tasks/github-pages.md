@@ -192,3 +192,43 @@ pages. The offline run detected all eight expected HTML, CSS and TypeScript
 canary findings. GitHub Actions YAML was checked with actionlint. WebVTT was
 verified through decoded browser tracks. The acceptance scope is the static
 site and release documentation.
+
+## Search and AI discovery
+
+The owner authorized publishing the public search changes. The public homepage
+continues to explain the desktop catalogue in Russian at `/AgentToolRoom/` and
+in English at `/AgentToolRoom/en/`. Give both languages separate titles and
+summaries, self-canonicals, reciprocal absolute `hreflang` links and matching
+social previews. Use the existing Russian project root as the fallback URL.
+Generate `sitemap.xml` from the same two public URLs in the Pages build.
+
+Add localized answers about tool scope, skill copy, and where to check an MCP
+connection. The Q&A should match the application's documented workflows. Keep
+release metadata, badges, downloads, release history and changelog in the same
+build. The public artifact contains rendered site files and approved assets.
+
+- **AC-09** Open both pages after generation. Confirm their canonical URLs,
+  locale links, social descriptors, localized answers, keyboard navigation and
+  release links. Parse the sitemap and match it to the canonical URLs.
+- **AC-10** Verify the committed production deployment and the three public
+  routes. Record discovery and webmaster ownership separately from the Pages
+  deployment. A working sitemap and accessible page make it eligible for
+  crawling. Search engines and AI search choose when to index or cite it.
+
+### Search verification
+
+- **AC-09 passed locally against `4d06ba5`.** The build on Node 24.22.3 used
+  published v0.1.0 metadata through the release documentation generator.
+  Isolated Chrome verified both locales with scripting disabled at 320, 390
+  and 1440 px, keyboard language switching, SEO metadata, all three answers,
+  release links, generated badges and changelog. The sitemap parsed and agreed
+  with both canonical URLs. Workspace and source paths returned 404.
+- **AC-10 pending deployment.** The previous public version served both locale
+  pages and returned HTTP 404 for the sitemap.
+
+Prettier, React Doctor and actionlint passed. The scoped site and builder
+scan reported 2.09% duplicated lines. Standalone SonarQube for IDE 6.3.0
+reported zero issues across the changed builder, template, CSS, two HTML
+fragments and both rendered pages. All eight HTML, CSS and TypeScript
+positive-control findings were detected. Desktop implementation is outside
+this Pages change.
