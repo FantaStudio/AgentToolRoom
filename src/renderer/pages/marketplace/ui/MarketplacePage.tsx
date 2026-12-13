@@ -4,6 +4,7 @@ import type {
   MarketBrowse,
   MarketItem,
 } from '../../../../contracts/marketplace';
+import { useText } from '../../../shared/i18n';
 import {
   CatalogueFilterBar,
   CatalogueFilterMenu,
@@ -24,26 +25,27 @@ import { MarketInspector } from './MarketInspector';
 import { MarketResults } from './MarketResults';
 import styles from './MarketplacePage.module.css';
 
-const typeOptions = marketFilters.map(({ id, label }) => ({
-  id,
-  label,
-  icon:
-    id === 'all' ? (
-      <LayoutGrid aria-hidden="true" />
-    ) : (
-      <CatalogueKindIcon kind={id} />
-    ),
-}));
-const categoryOptions = marketCategories.map(({ id, label }) => ({
-  id,
-  label,
-  icon: <MarketCategoryIcon category={id} />,
-}));
-
 export function MarketplacePage({
   active,
   onLibrary,
 }: Readonly<{ active: boolean; onLibrary: () => void }>) {
+  const t = useText();
+  const filters = marketFilters(t);
+  const typeOptions = filters.map(({ id, label }) => ({
+    id,
+    label,
+    icon:
+      id === 'all' ? (
+        <LayoutGrid aria-hidden="true" />
+      ) : (
+        <CatalogueKindIcon kind={id} />
+      ),
+  }));
+  const categoryOptions = marketCategories(t).map(({ id, label }) => ({
+    id,
+    label,
+    icon: <MarketCategoryIcon category={id} />,
+  }));
   const [draft, setDraft] = useState('');
   const [order, setOrder] = useState<MarketOrder>('source');
   const [request, setRequest] = useState<MarketBrowse>({
@@ -83,9 +85,9 @@ export function MarketplacePage({
   }
 
   function selectKind(value: string) {
-    const filter = marketFilters.find(({ id }) => id === value);
+    const filter = filters.find(({ id }) => id === value);
     if (!filter) return;
-    const options = sourceOptions(filter.id);
+    const options = sourceOptions(filter.id, t);
     setRequest((current) => ({
       ...current,
       kind: filter.id,
@@ -117,8 +119,8 @@ export function MarketplacePage({
         active={active}
         value={draft}
         search={search}
-        label="Поиск в маркетплейсе"
-        placeholder="Название пакета"
+        label={t('Поиск в маркетплейсе', 'Search marketplace')}
+        placeholder={t('Название пакета', 'Package name')}
         onChange={setDraft}
         onSubmit={searchCatalogue}
         maxLength={128}
@@ -128,12 +130,15 @@ export function MarketplacePage({
       />
       <main className={styles.body} aria-labelledby="marketplace-title">
         <h1 id="marketplace-title" className="sr-only">
-          Маркетплейс
+          {t('Маркетплейс', 'Marketplace')}
         </h1>
         <Tabs value={kind} onValueChange={selectKind}>
-          <CatalogueFilterBar label="Тип пакета" options={typeOptions}>
+          <CatalogueFilterBar
+            label={t('Тип пакета', 'Package type')}
+            options={typeOptions}
+          >
             <CatalogueFilterMenu
-              name="Категория"
+              name={t('Категория', 'Category')}
               selected={category}
               options={categoryOptions}
               icon={<MarketCategoryIcon category={category} />}
@@ -146,9 +151,9 @@ export function MarketplacePage({
               }}
             />
             <CatalogueFilterMenu
-              name="Источник"
+              name={t('Источник', 'Source')}
               selected={source}
-              options={sourceOptions(kind)}
+              options={sourceOptions(kind, t)}
               icon={<Database aria-hidden="true" />}
               onSelect={(next) => {
                 setRequest((current) => ({

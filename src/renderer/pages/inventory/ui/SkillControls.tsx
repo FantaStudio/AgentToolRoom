@@ -1,4 +1,5 @@
 import { RefreshCw } from 'lucide-react';
+import { useLocale, useText } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui/shadcn';
 import { skillFilters } from '../model/skillUpdates';
 import type { SkillFilter } from '../model/skillUpdates';
@@ -26,12 +27,13 @@ export function CheckUpdatesButton({
   checking,
   onCheck,
 }: CheckProps) {
+  const text = useText();
   return (
     <Button
       type="button"
       variant="outline"
       size="sm"
-      aria-label="Проверить обновления"
+      aria-label={text('Проверить обновления', 'Check for updates')}
       aria-disabled={!canCheck || checking}
       aria-busy={checking}
       onClick={() => {
@@ -42,7 +44,7 @@ export function CheckUpdatesButton({
         aria-hidden="true"
         className={checking ? styles.spinning : undefined}
       />
-      Проверить
+      {text('Проверить', 'Check')}
     </Button>
   );
 }
@@ -58,12 +60,15 @@ export function SkillControls({
   onSelect,
   onCheck,
 }: Props) {
+  const text = useText();
   const quiet = checking && !showOrigins && !checkedAt;
   return (
     <div className={styles.skillControls}>
       {showOrigins && (
         <fieldset className={styles.skillOrigins}>
-          <legend className="sr-only">Происхождение скиллов</legend>
+          <legend className="sr-only">
+            {text('Происхождение скиллов', 'Skill provenance')}
+          </legend>
           {skillFilters.map(({ id, label }) => (
             <Button
               key={id}
@@ -75,7 +80,7 @@ export function SkillControls({
                 onSelect(id);
               }}
             >
-              {label}
+              {text(label[0], label[1])}
             </Button>
           ))}
         </fieldset>
@@ -87,28 +92,37 @@ export function SkillControls({
           onCheck={onCheck}
         />
         <output>
-          {!quiet && scanFeedback({ checking, failed, incomplete, checkedAt })}
+          {!quiet && (
+            <ScanFeedback
+              checking={checking}
+              failed={failed}
+              incomplete={incomplete}
+              checkedAt={checkedAt}
+            />
+          )}
         </output>
       </div>
     </div>
   );
 }
 
-function scanFeedback({
+function ScanFeedback({
   checking,
   failed,
   incomplete,
   checkedAt,
 }: Pick<Props, 'checking' | 'failed' | 'incomplete' | 'checkedAt'>) {
-  if (checking) return 'Сверка идёт…';
-  if (failed) return 'Сверка не завершилась';
-  if (incomplete) return 'Сверка неполная';
+  const text = useText();
+  const locale = useLocale();
+  if (checking) return text('Сверка идёт…', 'Checking…');
+  if (failed) return text('Сверка не завершилась', 'Check did not complete');
+  if (incomplete) return text('Сверка неполная', 'Check incomplete');
   if (!checkedAt) return null;
   return (
     <>
-      Сверка в{' '}
-      <time dateTime={checkedAt} aria-label={formattedDate(checkedAt)}>
-        {scanTime(checkedAt)}
+      {text('Сверка в', 'Checked at')}{' '}
+      <time dateTime={checkedAt} aria-label={formattedDate(checkedAt, locale)}>
+        {scanTime(checkedAt, locale)}
       </time>
     </>
   );

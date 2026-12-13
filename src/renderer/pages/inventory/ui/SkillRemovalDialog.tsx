@@ -5,16 +5,20 @@ import type {
   TrashFileState,
   TrashSkillsResult,
 } from '../../../../contracts/catalogue';
+import { useText } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui/shadcn';
 import type { SkillRemoval } from '../model/skillRemoval';
 import styles from './InventoryPage.module.css';
 import { originLabel } from './labels';
 
-const statusLabels: Record<TrashFileState, string> = {
-  trashed: 'В корзине',
-  unavailable: 'Файл изменился или недоступен',
-  failed: 'Не удалось переместить файл',
-};
+const statusLabels = {
+  trashed: ['В корзине', 'Moved to Trash'],
+  unavailable: [
+    'Файл изменился или недоступен',
+    'File changed or is unavailable',
+  ],
+  failed: ['Не удалось переместить файл', 'Could not move the file'],
+} as const satisfies Record<TrashFileState, readonly [string, string]>;
 
 type Props = Readonly<{
   plan: SkillRemoval;
@@ -29,6 +33,7 @@ export function SkillRemovalDialog({
   restoreFocus,
   onTrash,
 }: Props) {
+  const text = useText();
   const [selection, setSelection] = useState(() => new Set<string>());
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<TrashSkillsResult | null>(null);
@@ -80,13 +85,20 @@ export function SkillRemovalDialog({
           }}
         >
           <div className={styles.removalHeading}>
-            <AlertDialog.Title>Удалить {plan.name}</AlertDialog.Title>
+            <AlertDialog.Title>
+              {text(`Удалить ${plan.name}`, `Remove ${plan.name}`)}
+            </AlertDialog.Title>
             <AlertDialog.Description>
-              Выберите файлы SKILL.md. Если файл общий, выбор затронет все
-              указанные для него редакторы.
+              {text(
+                'Выберите файлы SKILL.md. Если файл общий, выбор затронет все указанные для него редакторы.',
+                'Choose the SKILL.md files. Removing a shared file affects every editor listed for it.',
+              )}
             </AlertDialog.Description>
           </div>
-          <ul className={styles.removalFiles} aria-label="Файлы скилла">
+          <ul
+            className={styles.removalFiles}
+            aria-label={text('Файлы скилла', 'Skill files')}
+          >
             {plan.files.map(({ path, reference: { id }, origins }) => {
               const state = states.get(id);
               return (
@@ -109,7 +121,8 @@ export function SkillRemovalDialog({
                     className={styles.removalFileStatus}
                     data-state={state}
                   >
-                    {state && statusLabels[state]}
+                    {state &&
+                      text(statusLabels[state][0], statusLabels[state][1])}
                   </small>
                 </li>
               );
@@ -117,9 +130,22 @@ export function SkillRemovalDialog({
           </ul>
           <div className={styles.removalFooter}>
             <div className={styles.removalStatus} aria-live="polite">
-              {busy && 'Перемещаем выбранные файлы…'}
-              {error && 'Не удалось получить результат. Обновите каталог.'}
-              {report && !report.snapshot && 'Нажмите «Обновить» в каталоге.'}
+              {busy &&
+                text(
+                  'Перемещаем выбранные файлы…',
+                  'Moving the selected files…',
+                )}
+              {error &&
+                text(
+                  'Не удалось получить результат. Обновите каталог.',
+                  'Could not get the result. Refresh the catalogue.',
+                )}
+              {report &&
+                !report.snapshot &&
+                text(
+                  'Нажмите «Обновить» в каталоге.',
+                  'Select Refresh in the catalogue.',
+                )}
             </div>
             <AlertDialog.Cancel asChild>
               <Button
@@ -130,7 +156,7 @@ export function SkillRemovalDialog({
                   if (report) button?.focus({ preventScroll: true });
                 }}
               >
-                {report ? 'Готово' : 'Отмена'}
+                {report ? text('Готово', 'Done') : text('Отмена', 'Cancel')}
               </Button>
             </AlertDialog.Cancel>
             {!report && (
@@ -142,7 +168,7 @@ export function SkillRemovalDialog({
                   if (!error) void confirm();
                 }}
               >
-                В корзину
+                {text('В корзину', 'Move to Trash')}
               </Button>
             )}
           </div>

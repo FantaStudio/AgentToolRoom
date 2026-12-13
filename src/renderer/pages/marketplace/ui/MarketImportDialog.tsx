@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import type { MarketReference } from '../../../../contracts/marketplace';
 import { skillWebSourceSchema } from '../../../../contracts/skill-management';
+import { useText } from '../../../shared/i18n';
 import { Button, Input } from '../../../shared/ui/shadcn';
 import { resolutionMessages } from '../model/marketplaceView';
 import { MarketPackageSelection } from './MarketPackageSelection';
@@ -13,6 +14,8 @@ export function MarketImportDialog({
   disabled,
   onLibrary,
 }: Readonly<{ disabled: boolean; onLibrary: () => void }>) {
+  const t = useText();
+  const importLabel = t('Добавить по ссылке', 'Add by URL');
   const [open, setOpen] = useState(false);
   const [address, setAddress] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -52,7 +55,7 @@ export function MarketImportDialog({
       <Dialog.Trigger asChild>
         <Button type="button" size="lg" disabled={disabled}>
           <Link2 aria-hidden="true" />
-          Добавить по ссылке
+          {importLabel}
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -78,7 +81,7 @@ export function MarketImportDialog({
           }}
         >
           <header className={styles.importHeader}>
-            <Dialog.Title>Добавить по ссылке</Dialog.Title>
+            <Dialog.Title>{importLabel}</Dialog.Title>
             <Dialog.Close asChild>
               <Button
                 type="button"
@@ -86,19 +89,24 @@ export function MarketImportDialog({
                 size="sm"
                 disabled={working}
               >
-                Закрыть
+                {t('Закрыть', 'Close')}
               </Button>
             </Dialog.Close>
           </header>
           <Dialog.Description className={styles.importHelp}>
-            Вставьте ссылку на репозиторий, папку скилла или файл агента.
+            {t(
+              'Вставьте ссылку на репозиторий, папку скилла или файл агента.',
+              'Paste a link to a repository, skill folder, or agent file.',
+            )}
           </Dialog.Description>
           <form
             className={[styles.fields, styles.importFields].join(' ')}
             noValidate
             onSubmit={submit}
           >
-            <label htmlFor="market-import-url">Публичная ссылка GitHub</label>
+            <label htmlFor="market-import-url">
+              {t('Публичная ссылка GitHub', 'Public GitHub URL')}
+            </label>
             <Input
               ref={input}
               id="market-import-url"
@@ -117,11 +125,11 @@ export function MarketImportDialog({
               }}
             />
             <Button type="submit" disabled={working || !address.trim()}>
-              Найти пакет
+              {t('Найти пакет', 'Find package')}
             </Button>
             {invalid && (
               <p id="market-import-error" role="alert">
-                {resolutionMessages.invalid}
+                {t(...resolutionMessages.invalid)}
               </p>
             )}
           </form>

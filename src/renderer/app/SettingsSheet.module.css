@@ -48,6 +48,10 @@
   font-weight: 670;
 }
 
+.languageOption {
+  min-block-size: auto;
+}
+
 .option output,
 .option p {
   color: var(--muted-foreground);

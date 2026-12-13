@@ -4,6 +4,18 @@ Agent Toolroom is a local desktop catalogue for skills, MCP configurations and
 custom agents. It helps you find what is configured across your editors and
 manage skills from their cards.
 
+## Interface language and project support
+
+- Use **Settings → Interface language** or **Настройки → Язык интерфейса** to
+  switch between English and Russian. Toolroom keeps the choice on this device.
+  The language of package and source descriptions follows their publisher.
+- **Support the project** in Settings opens the GitHub repository or the
+  maintainer profile in your browser. The library may show the same invitation
+  after three application sessions over at least one day. **Dismiss invitation**
+  hides it on this device.
+
+[Bilingual desktop preview and project support](tasks/bilingual-preview-and-support.md)
+
 ## Sources and discovery
 
 - Discover tools from known user locations on startup. The catalogue refreshes

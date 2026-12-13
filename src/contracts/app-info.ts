@@ -28,6 +28,11 @@ import type {
 import type { LaunchAtLogin } from './launch-at-login';
 import type { AgentIntegrationCopy } from './agent-integration';
 import type { AppUpdateSnapshot } from './app-update';
+import type {
+  DesktopLocale,
+  DesktopPreferences,
+  ProjectSupportTarget,
+} from './desktop-preferences';
 
 export const appInfoChannel = 'toolroom:get-app-info';
 export const appInfoArguments = z.tuple([]);
@@ -45,6 +50,10 @@ export type AppInfo = z.infer<typeof appInfoSchema>;
 
 export interface ToolroomApi {
   getAppInfo(): Promise<AppInfo>;
+  getDesktopPreferences(): Promise<DesktopPreferences>;
+  setDesktopLocale(locale: DesktopLocale): Promise<DesktopPreferences>;
+  dismissProjectSupport(): Promise<DesktopPreferences>;
+  openProjectSupport(target: ProjectSupportTarget): Promise<boolean>;
   getAppUpdate(): Promise<AppUpdateSnapshot>;
   setAppUpdateAutomatic(automatic: boolean): Promise<AppUpdateSnapshot>;
   checkForAppUpdate(): Promise<AppUpdateSnapshot>;

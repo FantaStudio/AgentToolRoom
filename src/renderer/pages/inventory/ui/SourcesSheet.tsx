@@ -6,6 +6,7 @@ import type {
   ProviderId,
   SourceSelection,
 } from '../../../../contracts/catalogue';
+import { useText } from '../../../shared/i18n';
 import {
   Button,
   SelectField,
@@ -40,6 +41,7 @@ export function SourcesSheet({
   onChoose,
   onRemove,
 }: Props) {
+  const text = useText();
   const [provider, setProvider] = useState<ProviderId>('codex');
   const providerControl = useRef<HTMLButtonElement>(null);
 
@@ -68,20 +70,23 @@ export function SourcesSheet({
       >
         <SheetHeader className={styles.sourceHeading}>
           <div className={styles.sourceTitle}>
-            <SheetTitle>Источники</SheetTitle>
+            <SheetTitle>{text('Источники', 'Sources')}</SheetTitle>
             <SheetClose asChild>
               <Button type="button" variant="outline">
-                Закрыть
+                {text('Закрыть', 'Close')}
               </Button>
             </SheetClose>
           </div>
           <SheetDescription>
-            Подключите папку или файл настроек в формате выбранного провайдера.
+            {text(
+              'Подключите папку или файл настроек в формате выбранного провайдера.',
+              "Attach a folder or a settings file in the selected provider's format.",
+            )}
           </SheetDescription>
         </SheetHeader>
         <div className={styles.sourceForm}>
           <SelectField
-            label="Провайдер"
+            label={text('Провайдер', 'Provider')}
             triggerRef={providerControl}
             value={provider}
             options={providerOptions}
@@ -97,7 +102,8 @@ export function SourcesSheet({
                 choose('directory');
               }}
             >
-              <FolderPlus aria-hidden="true" /> Добавить папку
+              <FolderPlus aria-hidden="true" />
+              {text(' Добавить папку', ' Add folder')}
             </Button>
             <Button
               type="button"
@@ -107,7 +113,8 @@ export function SourcesSheet({
                 choose('file');
               }}
             >
-              <FilePlus2 aria-hidden="true" /> Добавить файл
+              <FilePlus2 aria-hidden="true" />
+              {text(' Добавить файл', ' Add file')}
             </Button>
           </div>
           {error && (
@@ -121,9 +128,16 @@ export function SourcesSheet({
           aria-labelledby="manual-sources-title"
           aria-busy={busy}
         >
-          <h3 id="manual-sources-title">Подключены вручную</h3>
+          <h3 id="manual-sources-title">
+            {text('Подключены вручную', 'Manually attached')}
+          </h3>
           {sources.length === 0 ? (
-            <p>Дополнительных источников пока нет.</p>
+            <p>
+              {text(
+                'Дополнительных источников пока нет.',
+                'No additional sources yet.',
+              )}
+            </p>
           ) : (
             <ul>
               {sources.map(({ id, provider: sourceProvider, path }) => (
@@ -137,7 +151,7 @@ export function SourcesSheet({
                     size="sm"
                     variant="ghost"
                     aria-disabled={busy}
-                    aria-label={`Отключить ${path}`}
+                    aria-label={text(`Отключить ${path}`, `Disconnect ${path}`)}
                     onClick={(event) => {
                       if (busy) return;
                       const trigger = event.currentTarget;
@@ -152,7 +166,7 @@ export function SourcesSheet({
                       });
                     }}
                   >
-                    Отключить
+                    {text('Отключить', 'Disconnect')}
                   </Button>
                 </li>
               ))}

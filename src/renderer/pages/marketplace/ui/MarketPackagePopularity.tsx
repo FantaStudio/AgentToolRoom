@@ -4,33 +4,42 @@ import type {
   MarketPopularity,
 } from '../../../../contracts/marketplace';
 import { readMarketplacePopularity } from '../../../shared/api';
-import { marketMeasureText } from '../model/marketplacePopularity';
+import { useLocale, useText } from '../../../shared/i18n';
+import {
+  formatMarketCount,
+  marketMeasureText,
+} from '../model/marketplacePopularity';
 import { MarketMeasures } from './MarketMeasures';
 import styles from './MarketplacePage.module.css';
 
-const countFormat = new Intl.NumberFormat('ru-RU');
-
 function WeeklyInstalls({ values }: Readonly<{ values: readonly number[] }>) {
+  const locale = useLocale();
+  const t = useText();
   const latest = values.at(-1) ?? 0;
   const scale = Math.max(1, ...values);
   const samples = values.map((count, position) => ({
     count,
     weeksAgo: values.length - position - 1,
   }));
-  const sequence = values.map((count) => countFormat.format(count)).join(', ');
+  const sequence = values
+    .map((count) => formatMarketCount(count, locale))
+    .join(', ');
 
   return (
     <figure className={styles.weeklyInstalls}>
       <figcaption>
-        За последнюю неделю{' '}
+        {t('За последнюю неделю', 'In the last week')}{' '}
         <strong>
-          {marketMeasureText({ kind: 'installs', value: latest }, true)}
+          {marketMeasureText({ kind: 'installs', value: latest }, true, locale)}
         </strong>
       </figcaption>
       <div
         className={styles.weeklyChart}
         role="img"
-        aria-label={`Установки по неделям от ранней к последней. ${sequence}.`}
+        aria-label={t(
+          `Установки по неделям от ранней к последней. ${sequence}.`,
+          `Weekly installs, earliest to latest. ${sequence}.`,
+        )}
       >
         {samples.map(({ count, weeksAgo }) => (
           <span
@@ -50,6 +59,7 @@ export function MarketPackagePopularity({
   item: MarketItem;
   active: boolean;
 }>) {
+  const t = useText();
   const [extra, setExtra] = useState<MarketPopularity | null>(null);
   const { id, source } = item;
 
@@ -82,7 +92,7 @@ export function MarketPackagePopularity({
   return (
     <section
       className={styles.packagePopularity}
-      aria-label="Популярность в каталоге"
+      aria-label={t('Популярность в каталоге', 'Catalogue popularity')}
     >
       {measures.length > 0 && <MarketMeasures measures={measures} exact />}
       {extra?.weeklyInstalls && (

@@ -18,6 +18,7 @@ import {
   installMarketplacePackage,
   planMarketplaceInstall,
 } from '../../../shared/api';
+import { useLocale, useText } from '../../../shared/i18n';
 import { Button, SelectField } from '../../../shared/ui/shadcn';
 import { installMessages } from '../model/marketplaceView';
 import styles from './MarketplacePage.module.css';
@@ -59,10 +60,13 @@ function InstallationPreview({
   reset: () => void;
   install: () => void;
 }>) {
+  const t = useText();
+  const locale = useLocale();
+  const title = t('Предпросмотр установки', 'Installation preview');
   return (
-    <section className={styles.preview} aria-label="Предпросмотр установки">
+    <section className={styles.preview} aria-label={title}>
       <h3 ref={heading} tabIndex={-1}>
-        Предпросмотр установки
+        {title}
       </h3>
       {plan.state === 'ready' ? (
         <>
@@ -75,37 +79,55 @@ function InstallationPreview({
             >
               <summary>
                 <ChevronDown aria-hidden="true" />
-                Ресурсы каждой папки ({plan.resources.length})
+                {t('Ресурсы каждой папки', 'Resources in each folder')} (
+                {plan.resources.length.toLocaleString(locale)})
               </summary>
               <ChangedPaths paths={plan.resources} />
             </details>
           )}
           {plan.shared && (
-            <p>Эти файлы доступны и другим совместимым провайдерам.</p>
+            <p>
+              {t(
+                'Эти файлы доступны и другим совместимым провайдерам.',
+                'Other compatible providers can also access these files.',
+              )}
+            </p>
           )}
           {plan.keepsBackup && (
             <p>
-              Сохраним предыдущую версию файла. Путь появится после установки.
+              {t(
+                'Сохраним предыдущую версию файла. Путь появится после установки.',
+                'A backup copy will be saved. Its path will be shown after installation.',
+              )}
             </p>
           )}
           {kind === 'mcp' && (
-            <p>Подключение проверяется в редакторе после установки.</p>
+            <p>
+              {t(
+                'Подключение проверяется в редакторе после установки.',
+                'Check the connection in the editor after installing.',
+              )}
+            </p>
           )}
           <div className={styles.panelActions}>
             <Button variant="outline" disabled={busy} onClick={reset}>
-              Отмена
+              {t('Отмена', 'Cancel')}
             </Button>
             <Button disabled={busy} onClick={install}>
               <Download aria-hidden="true" />
-              {busy ? 'Устанавливаем…' : 'Подтвердить установку'}
+              {busy
+                ? t('Устанавливаем…', 'Installing…')
+                : t('Подтвердить установку', 'Confirm installation')}
             </Button>
           </div>
         </>
       ) : (
         <>
-          <p role="alert">{installMessages[plan.state]}</p>
+          <p role="alert">
+            {t(installMessages[plan.state][0], installMessages[plan.state][1])}
+          </p>
           <Button variant="outline" onClick={reset}>
-            Изменить место
+            {t('Изменить место', 'Change destination')}
           </Button>
         </>
       )}
@@ -124,32 +146,40 @@ function InstallationOutcome({
   reset: () => void;
   onLibrary: () => void;
 }>) {
+  const t = useText();
+  const title = t('Результат установки', 'Installation result');
   return (
-    <section className={styles.preview} aria-label="Результат установки">
+    <section className={styles.preview} aria-label={title}>
       <h3 ref={heading} tabIndex={-1}>
-        Результат установки
+        {title}
       </h3>
       {result.state === 'installed' ? (
         <output className={styles.success}>
-          <Check aria-hidden="true" /> Установлено
+          <Check aria-hidden="true" /> {t('Установлено', 'Installed')}
         </output>
       ) : (
-        <p role="alert">{installMessages[result.state]}</p>
+        <p role="alert">
+          {t(
+            installMessages[result.state][0],
+            installMessages[result.state][1],
+          )}
+        </p>
       )}
       <ChangedPaths paths={result.paths} />
       {result.backupPath && (
         <div className={styles.paths}>
-          <span>Сохранённая версия</span>
+          <span>{t('Сохранённая версия', 'Backup copy')}</span>
           <code>{result.backupPath}</code>
         </div>
       )}
       <div className={styles.panelActions}>
         <Button variant="outline" onClick={reset}>
-          Другое место
+          {t('Другое место', 'Another destination')}
         </Button>
         {result.paths.length > 0 && (
           <Button onClick={onLibrary}>
-            В библиотеку <ArrowRight aria-hidden="true" />
+            {t('В библиотеку', 'Open library')}{' '}
+            <ArrowRight aria-hidden="true" />
           </Button>
         )}
       </div>
@@ -175,6 +205,7 @@ function ProjectPicker({
   onAttach: () => Promise<void>;
   onWorking: (working: boolean) => void;
 }>) {
+  const t = useText();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
 
@@ -206,9 +237,18 @@ function ProjectPicker({
         }}
       >
         <FolderPlus aria-hidden="true" />
-        {pending ? 'Подключаем…' : 'Подключить папку проекта'}
+        {pending
+          ? t('Подключаем…', 'Attaching…')
+          : t('Подключить папку проекта', 'Attach project folder')}
       </Button>
-      {error && <p role="alert">Не удалось подключить папку проекта.</p>}
+      {error && (
+        <p role="alert">
+          {t(
+            'Не удалось подключить папку проекта.',
+            'Could not attach the project folder.',
+          )}
+        </p>
+      )}
     </>
   );
 }
@@ -220,13 +260,14 @@ function DestinationSummary({
   provider: ProviderId | '';
   project: string;
 }>) {
+  const t = useText();
   return (
     <div className={styles.destinationSummary}>
       <span>{provider && providers[provider]}</span>
       <span>
         {project === personalLocation
-          ? 'Личные настройки'
-          : 'Подключённый проект'}
+          ? t('Личные настройки', 'Personal settings')
+          : t('Подключённый проект', 'Attached project')}
       </span>
     </div>
   );
@@ -252,12 +293,13 @@ function DestinationFields({
   onProject: (value: string) => void;
 }> &
   Pick<Props, 'onAttachProject' | 'onWorking'>) {
+  const t = useText();
   return (
     <div className={styles.fields}>
       <SelectField
-        label="Провайдер"
+        label={t('Провайдер', 'Provider')}
         value={provider}
-        placeholder="Выберите провайдера"
+        placeholder={t('Выберите провайдера', 'Choose a provider')}
         disabled={disabled}
         options={providerOptions.map((id) => ({ id, label: providers[id] }))}
         onValueChange={(value) => {
@@ -265,11 +307,14 @@ function DestinationFields({
         }}
       />
       <SelectField
-        label="Куда установить"
+        label={t('Куда установить', 'Installation destination')}
         value={project}
         disabled={disabled}
         options={[
-          { id: personalLocation, label: 'Личные настройки' },
+          {
+            id: personalLocation,
+            label: t('Личные настройки', 'Personal settings'),
+          },
           ...projects.map((directory) => ({ id: directory, label: directory })),
         ]}
         onValueChange={onProject}
@@ -282,7 +327,12 @@ function DestinationFields({
         />
       ) : (
         projects.length === 0 && (
-          <p>Чтобы выбрать проект, подключите его папку в библиотеке.</p>
+          <p>
+            {t(
+              'Чтобы выбрать проект, подключите его папку в библиотеке.',
+              'Attach a project folder in the library to choose it here.',
+            )}
+          </p>
         )
       )}
     </div>
@@ -297,6 +347,7 @@ export function MarketInstallForm({
   onLibrary,
   onAttachProject,
 }: Props) {
+  const t = useText();
   const [provider, setProvider] = useState<ProviderId | ''>(
     view.providers.length === 1 ? (view.providers[0] ?? '') : '',
   );
@@ -399,7 +450,9 @@ export function MarketInstallForm({
             void preview();
           }}
         >
-          {busy ? 'Проверяем место…' : 'Предпросмотр установки'}
+          {busy
+            ? t('Проверяем место…', 'Checking destination…')
+            : t('Предпросмотр установки', 'Installation preview')}
         </Button>
       )}
       {shownPlan && (

@@ -1,9 +1,13 @@
 import { CircleArrowDown, Settings2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { desktopLocaleSchema } from '../../contracts/desktop-preferences';
+import type { DesktopLocale } from '../../contracts/desktop-preferences';
 import type { LaunchAtLogin } from '../../contracts/launch-at-login';
 import { getLaunchAtLogin, setLaunchAtLogin } from '../shared/api';
+import { useLocale, useText } from '../shared/i18n';
 import {
   Button,
+  SelectField,
   Sheet,
   SheetClose,
   SheetContent,
@@ -18,19 +22,84 @@ import {
   canDownloadUpdate,
   useAppUpdate,
 } from './AppUpdateOption';
+import { ProjectSupport } from './ProjectSupport';
 import styles from './SettingsSheet.module.css';
 
-const stateMessage: Record<LaunchAtLogin, string> = {
-  enabled: 'Автозапуск включён.',
-  disabled: 'Автозапуск выключен.',
-  'requires-approval':
+const stateMessage: Record<LaunchAtLogin, readonly [string, string]> = {
+  enabled: ['Автозапуск включён.', 'Launch at login is on.'],
+  disabled: ['Автозапуск выключен.', 'Launch at login is off.'],
+  'requires-approval': [
     'Разрешите автозапуск в Системных настройках macOS → Основные → Объекты входа и расширения.',
-  unavailable: 'Система не сообщила состояние автозапуска.',
-  unsupported: 'Автозапуск недоступен в этой операционной системе.',
-  development: 'Автозапуск доступен в собранном приложении.',
+    'Allow launch at login in macOS System Settings → General → Login Items & Extensions.',
+  ],
+  unavailable: [
+    'Система не сообщила состояние автозапуска.',
+    'The system did not report the launch at login setting.',
+  ],
+  unsupported: [
+    'Автозапуск недоступен в этой операционной системе.',
+    'Launch at login is unavailable on this operating system.',
+  ],
+  development: [
+    'Автозапуск доступен в собранном приложении.',
+    'Launch at login is available in the packaged app.',
+  ],
 };
 
+const locales = [
+  { id: 'ru', label: 'Русский' },
+  { id: 'en', label: 'English' },
+] as const;
+
+function LanguageOption({
+  changeLocale,
+}: Readonly<{ changeLocale: (locale: DesktopLocale) => Promise<void> }>) {
+  const locale = useLocale();
+  const text = useText();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function change(value: string) {
+    const result = desktopLocaleSchema.safeParse(value);
+    if (!result.success || saving || result.data === locale) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await changeLocale(result.data);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section
+      className={[styles.option, styles.languageOption].join(' ')}
+      aria-busy={saving}
+    >
+      <SelectField
+        label={text('Язык интерфейса', 'Interface language')}
+        value={locale}
+        options={locales}
+        onValueChange={(value) => {
+          void change(value);
+        }}
+      />
+      {failed && (
+        <p className={styles.error} role="alert">
+          {text(
+            'Не удалось изменить язык.',
+            'Could not change the app language.',
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function LaunchAtLoginOption() {
+  const text = useText();
   const [state, setState] = useState<LaunchAtLogin | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -85,12 +154,14 @@ function LaunchAtLoginOption() {
   }
 
   const systemMessage = state
-    ? stateMessage[state]
-    : 'Читаем настройку системы…';
+    ? text(...stateMessage[state])
+    : text('Читаем настройку системы…', 'Reading the system setting…');
   return (
     <section className={styles.option}>
       <label>
-        <strong>Запускать при входе в систему</strong>
+        <strong>
+          {text('Запускать при входе в систему', 'Launch at login')}
+        </strong>
         <Switch
           checked={state === 'enabled' || state === 'requires-approval'}
           aria-describedby={messageId}
@@ -102,17 +173,25 @@ function LaunchAtLoginOption() {
           }}
         />
       </label>
-      <output id={messageId}>{saving ? 'Сохраняем…' : systemMessage}</output>
+      <output id={messageId}>
+        {saving ? text('Сохраняем…', 'Saving…') : systemMessage}
+      </output>
       {failed && (
         <p className={styles.error} role="alert">
-          Не удалось изменить автозапуск.
+          {text(
+            'Не удалось изменить автозапуск.',
+            'Could not change launch at login.',
+          )}
         </p>
       )}
     </section>
   );
 }
 
-export function SettingsSheet() {
+export function SettingsSheet({
+  changeLocale,
+}: Readonly<{ changeLocale: (locale: DesktopLocale) => Promise<void> }>) {
+  const text = useText();
   const [open, setOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const updateHeading = useRef<HTMLHeadingElement>(null);
@@ -133,14 +212,21 @@ export function SettingsSheet() {
         variant={hasUpdate ? 'secondary' : 'outline'}
         aria-haspopup="dialog"
         aria-label={
-          hasUpdate ? 'Обновление приложения — открыть настройки' : undefined
+          hasUpdate
+            ? text(
+                'Обновление приложения — открыть настройки',
+                'App update — open settings',
+              )
+            : undefined
         }
         onClick={() => {
           setOpen(true);
         }}
       >
         <TriggerIcon aria-hidden="true" />{' '}
-        {hasUpdate ? 'Обновление' : 'Настройки'}
+        {hasUpdate
+          ? text('Обновление', 'Update')
+          : text('Настройки', 'Settings')}
       </Button>
       <SheetContent
         className={styles.sheet}
@@ -157,21 +243,26 @@ export function SettingsSheet() {
         <SheetHeader className={styles.heading}>
           <div>
             <SheetTitle ref={heading} tabIndex={-1}>
-              Настройки
+              {text('Настройки', 'Settings')}
             </SheetTitle>
             <SheetClose asChild>
               <Button variant="outline" type="button">
-                Закрыть
+                {text('Закрыть', 'Close')}
               </Button>
             </SheetClose>
           </div>
           <SheetDescription>
-            Запуск Toolroom, обновления приложения и подключение ИИ-агентов.
+            {text(
+              'Язык, запуск Toolroom, обновления приложения и подключение ИИ-агентов.',
+              'Language, startup, app updates, and AI agent connections.',
+            )}
           </SheetDescription>
         </SheetHeader>
+        <LanguageOption changeLocale={changeLocale} />
         <LaunchAtLoginOption />
         <AppUpdateOption model={updates} headingRef={updateHeading} />
         <AgentIntegrationOption />
+        <ProjectSupport />
       </SheetContent>
     </Sheet>
   );

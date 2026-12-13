@@ -30,7 +30,7 @@ Agent Toolroom brings information from supported local configurations into a sea
 
 ![Agent Toolroom library showing example skills, MCP configurations, and agents, with filters for editors and providers](./docs/media/library.png)
 
-_The Toolroom library with sample data. The app interface is in Russian._
+_The Toolroom library with sample data, shown in Russian. Use **Settings → Interface language** to switch languages._
 
 ## What you can do
 

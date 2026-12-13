@@ -13,9 +13,11 @@ import {
   openMarketplaceSource,
   resolveMarketplacePackage,
 } from '../../../shared/api';
+import { useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import { Button, SelectField } from '../../../shared/ui/shadcn';
 import {
-  marketSourceLabels,
+  marketSourceLabel,
   resolutionMessages,
 } from '../model/marketplaceView';
 import { MarketCatalogueName } from './MarketCatalogueName';
@@ -26,14 +28,16 @@ import { MarketPackagePopularity } from './MarketPackagePopularity';
 import { CatalogueKindBadge } from '../../../shared/ui/catalogue';
 import styles from './MarketplacePage.module.css';
 
-const nativeActions: Partial<Record<MarketPackage['source'], string>> = {
-  codex: 'Инструкция Codex',
-  copilot: 'Установить в VS Code',
-  'claude-official': 'Инструкция Claude Code',
-  'claude-community': 'Инструкция Claude Code',
-  'claude-work': 'Инструкция Knowledge Work',
-  cursor: 'Инструкция Cursor',
-  gemini: 'Инструкция Gemini CLI',
+const nativeActions: Partial<
+  Record<MarketPackage['source'], Parameters<Text>>
+> = {
+  codex: ['Инструкция Codex', 'Codex instructions'],
+  copilot: ['Установить в VS Code', 'Install in VS Code'],
+  'claude-official': ['Инструкция Claude Code', 'Claude Code instructions'],
+  'claude-community': ['Инструкция Claude Code', 'Claude Code instructions'],
+  'claude-work': ['Инструкция Knowledge Work', 'Knowledge Work instructions'],
+  cursor: ['Инструкция Cursor', 'Cursor instructions'],
+  gemini: ['Инструкция Gemini CLI', 'Gemini CLI instructions'],
 };
 
 const agentFormats = {
@@ -49,24 +53,25 @@ const agentTargets = {
 function AgentInfo({
   agent,
 }: Readonly<{ agent: NonNullable<MarketPackage['agent']> }>) {
+  const t = useText();
   return (
     <>
       <div>
-        <dt>Формат</dt>
+        <dt>{t('Формат', 'Format')}</dt>
         <dd>{agentFormats[agent.format]}</dd>
       </div>
       {agent.target && (
         <div>
-          <dt>Среда запуска</dt>
+          <dt>{t('Среда запуска', 'Runtime environment')}</dt>
           <dd>{agentTargets[agent.target]}</dd>
         </div>
       )}
       <div>
-        <dt>Объявленные инструменты</dt>
+        <dt>{t('Объявленные инструменты', 'Declared tools')}</dt>
         <dd>
           {agent.tools === null
-            ? 'Не указаны'
-            : agent.tools.join(', ') || 'Нет'}
+            ? t('Не указаны', 'Unspecified')
+            : agent.tools.join(', ') || t('Нет', 'None')}
         </dd>
       </div>
     </>
@@ -87,12 +92,13 @@ function PackageFacts({
   Readonly<{
     onOpen: (target: PackageLink) => void;
   }>) {
+  const t = useText();
   const resolved = 'endpoint' in view ? view : null;
 
   return (
     <dl className={styles.facts}>
       <div>
-        <dt>Источник</dt>
+        <dt>{t('Источник', 'Source')}</dt>
         <dd>
           <Button
             role="link"
@@ -103,7 +109,7 @@ function PackageFacts({
             }}
           >
             {view.source === 'clawhub'
-              ? `${view.origin} в ClawHub`
+              ? `${view.origin} ${t('в ClawHub', 'on ClawHub')}`
               : view.origin}
             <SquareArrowOutUpRight aria-hidden="true" />
           </Button>
@@ -111,7 +117,7 @@ function PackageFacts({
       </div>
       {listing && (
         <div>
-          <dt>Каталог</dt>
+          <dt>{t('Каталог', 'Catalogue')}</dt>
           <dd>
             <MarketCatalogueName
               source={listing.source}
@@ -124,7 +130,7 @@ function PackageFacts({
       )}
       {view.version && (
         <div>
-          <dt>Версия</dt>
+          <dt>{t('Версия', 'Version')}</dt>
           <dd>
             <code>{view.version}</code>
           </dd>
@@ -132,7 +138,7 @@ function PackageFacts({
       )}
       {resolved?.endpoint && (
         <div>
-          <dt>Адрес MCP</dt>
+          <dt>{t('Адрес MCP', 'MCP endpoint')}</dt>
           <dd>
             <code>{resolved.endpoint}</code>
           </dd>
@@ -148,6 +154,7 @@ function PackageInfo({
   listing,
   active,
 }: PackageDetails & Readonly<{ active: boolean }>) {
+  const t = useText();
   const [failedLink, setFailedLink] = useState<string | null>(null);
   const linkAttempt = useRef(0);
   const resolved = 'endpoint' in view ? view : null;
@@ -173,7 +180,7 @@ function PackageInfo({
         {listing ? (
           <MarketCategoryLabel category={listing.category} />
         ) : (
-          <span>{marketSourceLabels[view.source]}</span>
+          <span>{marketSourceLabel(view.source, t)}</span>
         )}
       </div>
       <h3 className={styles.packageName}>{listing?.name ?? view.name}</h3>
@@ -196,14 +203,18 @@ function PackageInfo({
       />
       {resolved?.setup === 'configuration' && (
         <p className={styles.notice}>
-          Для этого MCP-сервера нужна ручная настройка. Параметры, авторизация и
-          запуск описаны у источника.
+          {t(
+            'Для этого MCP-сервера нужна ручная настройка. Параметры, авторизация и запуск описаны у источника.',
+            'This MCP server requires manual setup. See the source for configuration, authentication and launch instructions.',
+          )}
         </p>
       )}
       {resolved?.setup === 'editor' && view.source === 'clawhub' && (
         <p className={styles.notice}>
-          У ClawHub нет доступной версии для установки. Откройте страницу
-          скилла.
+          {t(
+            'У ClawHub нет доступной версии для установки. Откройте страницу скилла.',
+            'ClawHub has no version available to install. Open the skill page.',
+          )}
         </p>
       )}
       {installAction && (
@@ -215,12 +226,14 @@ function PackageInfo({
             }}
           >
             <SquareArrowOutUpRight aria-hidden="true" />
-            {installAction}
+            {t(...installAction)}
           </Button>
         </div>
       )}
       {(failedLink === view.id || failedLink === listing?.id) && (
-        <p role="alert">Не удалось открыть ссылку.</p>
+        <p role="alert">
+          {t('Не удалось открыть ссылку.', 'Could not open the link.')}
+        </p>
       )}
     </>
   );
@@ -233,14 +246,17 @@ function ResolutionNotice({
   state: MarketResolveResult['state'] | undefined;
   onRetry: () => void;
 }>) {
-  if (!state) return <output>Загружаем пакет…</output>;
+  const t = useText();
+  if (!state)
+    return <output>{t('Загружаем пакет…', 'Loading package…')}</output>;
   if (state === 'ready') return null;
+  const [russian, english] = resolutionMessages[state];
   return (
     <div className={styles.nativeInstall}>
-      <p role="alert">{resolutionMessages[state]}</p>
+      <p role="alert">{t(russian, english)}</p>
       {state === 'unavailable' && (
         <Button variant="outline" onClick={onRetry}>
-          Повторить
+          {t('Повторить', 'Retry')}
         </Button>
       )}
     </div>
@@ -264,6 +280,7 @@ export function MarketPackageSelection({
   onWorking: (working: boolean) => void;
   onLibrary: () => void;
 }>) {
+  const t = useText();
   const [attempt, setAttempt] = useState(0);
   const [resolution, setResolution] = useState<{
     attempt: number;
@@ -331,8 +348,8 @@ export function MarketPackageSelection({
       />
       {multiple && (
         <SelectField
-          label="Пакет в репозитории"
-          placeholder="Выберите пакет"
+          label={t('Пакет в репозитории', 'Package in the repository')}
+          placeholder={t('Выберите пакет', 'Choose a package')}
           disabled={working}
           value={packageId}
           options={packages.map(({ id, name, definitionPath }) => ({

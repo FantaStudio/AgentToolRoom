@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { readMarketplaceDescription } from '../../../shared/api';
+import { useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 
-export const unavailableDescription = 'Описание недоступно';
+export function unavailableDescription(t: Text) {
+  return t('Описание недоступно', 'Description unavailable');
+}
+
+export function loadingDescription(t: Text) {
+  return t('Подгружаем описание…', 'Loading description…');
+}
 
 export function MarketDescription({ id }: Readonly<{ id: string }>) {
+  const t = useText();
   const [description, setDescription] = useState<string | null>();
   const target = useRef<HTMLSpanElement>(null);
 
@@ -33,8 +42,8 @@ export function MarketDescription({ id }: Readonly<{ id: string }>) {
   return (
     <span ref={target}>
       {description === undefined
-        ? 'Подгружаем описание…'
-        : (description ?? unavailableDescription)}
+        ? loadingDescription(t)
+        : (description ?? unavailableDescription(t))}
     </span>
   );
 }

@@ -5,36 +5,57 @@ import type {
   SkillAutoStatus,
 } from '../../../../contracts/skill-auto';
 import {
+  skillAutoOutcomeLabel,
   SkillAutoProgress,
-  skillAutoOutcomeLabels,
   useSkillAutoOverview,
 } from '../../../features/skill-auto-updates';
+import { useLocale, useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import { getSkillAutoUpdate, setSkillAutoUpdate } from '../../../shared/api';
 import { Switch } from '../../../shared/ui/shadcn';
 import styles from './InventoryPage.module.css';
 import { formattedDate } from './labels';
 
-const loadError = 'Не удалось загрузить настройку автообновления.';
-export const autoUpdateScope =
-  'Для установок, связанных копий и одноимённых скиллов с теми же файлами.';
+const errors = {
+  load: [
+    'Не удалось загрузить настройку автообновления.',
+    'Could not load the automatic update setting.',
+  ],
+  save: [
+    'Не удалось сохранить настройку автообновления.',
+    'Could not save the automatic update setting.',
+  ],
+} as const;
+
+export function autoUpdateScope(text: Text) {
+  return text(
+    'Для установок, связанных копий и одноимённых скиллов с теми же файлами.',
+    'Applies to installations, linked copies, and skills with the same name and files.',
+  );
+}
 
 export function SkillAutoOutcome({
   lastRun,
   nextCheckAt,
 }: Readonly<{ lastRun: SkillAutoRun | null; nextCheckAt: string | null }>) {
-  if (!lastRun) return <span>Ожидает проверки</span>;
+  const text = useText();
+  const locale = useLocale();
+  if (!lastRun)
+    return <span>{text('Ожидает проверки', 'Waiting for a check')}</span>;
   return (
     <>
-      <span>{skillAutoOutcomeLabels[lastRun.state]}</span>
-      <time dateTime={lastRun.at}>{formattedDate(lastRun.at)}</time>
+      <span>{skillAutoOutcomeLabel(lastRun.state, text)}</span>
+      <time dateTime={lastRun.at}>{formattedDate(lastRun.at, locale)}</time>
       <span>
         {nextCheckAt ? (
           <>
-            Следующая проверка{' '}
-            <time dateTime={nextCheckAt}>{formattedDate(nextCheckAt)}</time>
+            {text('Следующая проверка', 'Next check')}{' '}
+            <time dateTime={nextCheckAt}>
+              {formattedDate(nextCheckAt, locale)}
+            </time>
           </>
         ) : (
-          'Следующая проверка в очереди'
+          text('Следующая проверка в очереди', 'The next check is queued')
         )}
       </span>
     </>
@@ -45,13 +66,14 @@ export function SkillAutoUpdate({
   reference,
   eligible,
 }: Readonly<{ reference: CatalogueFileRef; eligible: boolean }>) {
+  const text = useText();
   const activity = useSkillAutoOverview()?.activity;
   const finished =
     activity?.stage.phase === 'finished' ? activity.source : null;
   const descriptionId = useId();
   const [status, setStatus] = useState<SkillAutoStatus>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<keyof typeof errors | null>(null);
   const writing = useRef(false);
   const generation = useRef(0);
 
@@ -65,11 +87,10 @@ export function SkillAutoUpdate({
         const result = await getSkillAutoUpdate(id);
         if (active && turn === generation.current) {
           setStatus(result);
-          setError((previous) => (previous === loadError ? '' : previous));
+          setError((previous) => (previous === 'load' ? null : previous));
         }
       } catch {
-        if (active && eligible && turn === generation.current)
-          setError(loadError);
+        if (active && eligible && turn === generation.current) setError('load');
       }
     }
     void poll();
@@ -86,7 +107,7 @@ export function SkillAutoUpdate({
     if (!status || writing.current) return;
     writing.current = true;
     generation.current++;
-    setError('');
+    setError(null);
     setSaving(true);
     try {
       setStatus(
@@ -97,7 +118,7 @@ export function SkillAutoUpdate({
         ),
       );
     } catch {
-      setError('Не удалось сохранить настройку автообновления.');
+      setError('save');
     } finally {
       writing.current = false;
       setSaving(false);
@@ -107,7 +128,7 @@ export function SkillAutoUpdate({
   if (!status)
     return error ? (
       <p className={styles.sourceError} role="alert">
-        {error}
+        {text(errors[error][0], errors[error][1])}
       </p>
     ) : null;
   const { enabled, locations, lastRun } = status;
@@ -124,14 +145,23 @@ export function SkillAutoUpdate({
             void toggle(next);
           }}
         />
-        <span>Автообновление</span>
+        <span>{text('Автообновление', 'Automatic updates')}</span>
       </label>
       <p id={descriptionId}>
-        {autoUpdateScope} Проверка раз в сутки, пока работает Toolroom.
+        {autoUpdateScope(text)}{' '}
+        {text(
+          'Проверка раз в сутки, пока работает Toolroom.',
+          'Toolroom checks once a day while it is running.',
+        )}
       </p>
       {enabled && (
         <div className={styles.skillAutoResult} aria-live="polite">
-          <span>Связанные папки ({locations})</span>
+          <span>
+            {text(
+              `Связанные папки (${String(locations)})`,
+              `Linked folders (${String(locations)})`,
+            )}
+          </span>
           <SkillAutoOutcome
             lastRun={lastRun}
             nextCheckAt={status.nextCheckAt}
@@ -148,7 +178,7 @@ export function SkillAutoUpdate({
       />
       {error && (
         <p className={styles.sourceError} role="alert">
-          {error}
+          {text(errors[error][0], errors[error][1])}
         </p>
       )}
     </section>

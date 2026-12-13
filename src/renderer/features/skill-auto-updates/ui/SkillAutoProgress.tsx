@@ -11,40 +11,80 @@ import type {
   SkillAutoActivity,
   SkillAutoRun,
 } from '../../../../contracts/skill-auto';
+import { useText } from '../../../shared/i18n';
+import type { Text } from '../../../shared/i18n';
 import { useSkillAutoOverview } from '../model/overview';
 import styles from './SkillAutoProgress.module.css';
 
-export const skillAutoOutcomeLabels: Record<SkillAutoRun['state'], string> = {
-  current: 'Новых версий нет',
-  updated: 'Автообновление выполнено',
-  skipped: 'Папки пропущены. Проверьте локальные файлы',
-  partial: 'Обновлены доступные папки. Некоторые пропущены',
-  unavailable: 'Не удалось получить обновление. Попробуем позже',
-  'runtime-unavailable':
+const skillAutoOutcomeLabels: Record<
+  SkillAutoRun['state'],
+  readonly [string, string]
+> = {
+  current: ['Новых версий нет', 'No new versions'],
+  updated: ['Автообновление выполнено', 'Automatic update complete'],
+  skipped: [
+    'Папки пропущены. Проверьте локальные файлы',
+    'Folders skipped. Check your local files',
+  ],
+  partial: [
+    'Обновлены доступные папки. Некоторые пропущены',
+    'Available folders updated. Some were skipped',
+  ],
+  unavailable: [
+    'Не удалось получить обновление. Попробуем позже',
+    'Could not get the update. Will retry later',
+  ],
+  'runtime-unavailable': [
     'Не удалось подготовить движок Impeccable. Попробуем позже',
+    'Could not prepare the Impeccable engine. Will retry later',
+  ],
 };
+
+export function skillAutoOutcomeLabel(
+  outcome: SkillAutoRun['state'],
+  text: Text,
+) {
+  return text(...skillAutoOutcomeLabels[outcome]);
+}
 
 const phases = {
-  checking: { label: 'Проверяем версию', Icon: Search },
-  downloading: { label: 'Загружаем файлы', Icon: CloudDownload },
-  'preparing-engine': { label: 'Готовим движок', Icon: Wrench },
-  applying: { label: 'Обновляем папки', Icon: HardDriveDownload },
-};
+  checking: {
+    label: ['Проверяем версию', 'Checking the version'],
+    Icon: Search,
+  },
+  downloading: {
+    label: ['Загружаем файлы', 'Downloading files'],
+    Icon: CloudDownload,
+  },
+  'preparing-engine': {
+    label: ['Готовим движок', 'Preparing the engine'],
+    Icon: Wrench,
+  },
+  applying: {
+    label: ['Обновляем папки', 'Updating folders'],
+    Icon: HardDriveDownload,
+  },
+} as const;
 
-function presentation(stage: SkillAutoActivity['stage']) {
-  if (stage.phase !== 'finished')
-    return { ...phases[stage.phase], tone: 'active' };
+function presentation(stage: SkillAutoActivity['stage'], text: Text) {
+  if (stage.phase !== 'finished') {
+    const {
+      label: [russian, english],
+      Icon,
+    } = phases[stage.phase];
+    return { label: text(russian, english), Icon, tone: 'active' };
+  }
   const { outcome } = stage;
   if (outcome === 'cancelled') {
     return {
-      label: 'Автообновление отменено',
+      label: text('Автообновление отменено', 'Automatic update cancelled'),
       Icon: CirclePause,
       tone: 'neutral',
     };
   }
   const success = outcome === 'updated' || outcome === 'current';
   return {
-    label: skillAutoOutcomeLabels[outcome],
+    label: skillAutoOutcomeLabel(outcome, text),
     Icon: success ? CircleCheck : CircleAlert,
     tone: success ? 'success' : 'warning',
   };
@@ -53,10 +93,14 @@ function presentation(stage: SkillAutoActivity['stage']) {
 export function SkillAutoProgress({
   activity,
 }: Readonly<{ activity: SkillAutoActivity | null }>) {
+  const text = useText();
   const stage = activity?.stage;
-  const view = stage ? presentation(stage) : null;
+  const view = stage ? presentation(stage, text) : null;
   const measured = stage && 'total' in stage ? stage : null;
-  const measurement = stage?.phase === 'downloading' ? 'Файлы' : 'Папки';
+  const measurement =
+    stage?.phase === 'downloading'
+      ? text('Файлы', 'Files')
+      : text('Папки', 'Folders');
 
   return (
     <div className={styles.progress} data-visible={!!view}>
@@ -84,7 +128,10 @@ export function SkillAutoProgress({
             aria-label={view?.label}
             aria-valuetext={
               measured
-                ? `${measurement}, ${String(measured.completed)} из ${String(measured.total)}`
+                ? text(
+                    `${measurement}, ${String(measured.completed)} из ${String(measured.total)}`,
+                    `${measurement}, ${String(measured.completed)} of ${String(measured.total)}`,
+                  )
                 : undefined
             }
             value={measured?.completed}

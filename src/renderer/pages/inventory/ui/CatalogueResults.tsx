@@ -1,4 +1,5 @@
 import type { CatalogueEntry } from '../../../../contracts/catalogue';
+import { useLocale, useText } from '../../../shared/i18n';
 import {
   CatalogueCount,
   CatalogueEmpty,
@@ -33,18 +34,25 @@ function EmptyCatalogue({
   message: string | undefined;
   onReset: () => void;
 }>) {
+  const text = useText();
   return (
     <CatalogueEmpty
       message={
         message ??
         (filtered
-          ? 'По этим условиям ничего не найдено.'
-          : 'В известных источниках ничего не найдено.')
+          ? text(
+              'По этим условиям ничего не найдено.',
+              'No tools match these filters.',
+            )
+          : text(
+              'В известных источниках ничего не найдено.',
+              'No tools were found in the known sources.',
+            ))
       }
     >
       {filtered && (
         <Button type="button" variant="outline" onClick={onReset}>
-          Сбросить фильтры
+          {text('Сбросить фильтры', 'Reset filters')}
         </Button>
       )}
     </CatalogueEmpty>
@@ -63,17 +71,19 @@ export function CatalogueResults({
   onInspect,
   onReset,
 }: Props) {
+  const text = useText();
+  const locale = useLocale();
   const pending = loading || checkingUpdates;
   const initialPlaceholders = loading ? 6 : 0;
   const pendingMessage = checkingUpdates
-    ? 'Проверяем обновления…'
-    : 'Ищем инструменты…';
+    ? text('Проверяем обновления…', 'Checking for updates…')
+    : text('Ищем инструменты…', 'Looking for tools…');
   return (
     <>
       <CatalogueCount>
         {pending
           ? pendingMessage
-          : hasSnapshot && catalogueCount(entries.length)}
+          : hasSnapshot && catalogueCount(entries.length, locale)}
       </CatalogueCount>
       <CatalogueGallery
         busy={pending || refreshing}

@@ -15,6 +15,7 @@ import type {
   MarketBrowse,
   MarketCategory,
 } from '../../../../contracts/marketplace';
+import { useText } from '../../../shared/i18n';
 import { marketCategoryLabel } from '../model/marketplaceView';
 import styles from './MarketplacePage.module.css';
 
@@ -47,13 +48,14 @@ export function MarketCategoryIcon({
 export function MarketCategoryLabel({
   category,
 }: Readonly<{ category: MarketCategory }>) {
+  const t = useText();
   return (
     <span
       className={[styles.category, styles.categoryTone].join(' ')}
       data-category={category}
     >
       <MarketCategoryIcon category={category} />
-      {marketCategoryLabel(category)}
+      {marketCategoryLabel(category, t)}
     </span>
   );
 }

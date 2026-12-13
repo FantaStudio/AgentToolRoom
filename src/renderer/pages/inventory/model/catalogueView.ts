@@ -3,6 +3,7 @@ import {
   providerIds,
   providers,
 } from '../../../../contracts/catalogue';
+import type { Locale } from '../../../shared/i18n';
 import type {
   CatalogueEntry,
   EditorId,
@@ -24,21 +25,21 @@ export const providerOptions = providerIds.map((id) => ({
 }));
 
 export const kindFilters = [
-  { id: 'all', label: 'Все' },
-  { id: 'skill', label: 'Скиллы' },
-  { id: 'mcp', label: 'MCP' },
-  { id: 'agent', label: 'Агенты' },
-  { id: 'updates', label: 'Обновления' },
+  { id: 'all', label: ['Все', 'All'] },
+  { id: 'skill', label: ['Скиллы', 'Skills'] },
+  { id: 'mcp', label: ['MCP', 'MCP'] },
+  { id: 'agent', label: ['Агенты', 'Agents'] },
+  { id: 'updates', label: ['Обновления', 'Updates'] },
 ] as const satisfies ReadonlyArray<{
   id: 'all' | EntryKind | 'updates';
-  label: string;
+  label: readonly [string, string];
 }>;
 export type KindFilter = (typeof kindFilters)[number]['id'];
 
 export const sortOptions = [
-  { id: 'name', label: 'По имени' },
-  { id: 'newest', label: 'Сначала новые' },
-  { id: 'oldest', label: 'Сначала старые' },
+  { id: 'name', label: ['По имени', 'By name'] },
+  { id: 'newest', label: ['Сначала новые', 'Newest first'] },
+  { id: 'oldest', label: ['Сначала старые', 'Oldest first'] },
 ] as const;
 export type CatalogueSort = (typeof sortOptions)[number]['id'];
 
@@ -76,7 +77,11 @@ export function hasCatalogueFilters({
   );
 }
 
-const names = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
+const collation = { numeric: true, sensitivity: 'base' } as const;
+const names = {
+  ru: new Intl.Collator('ru', collation),
+  en: new Intl.Collator('en', collation),
+};
 
 export function skillOrigin(entry: CatalogueEntry) {
   return entry.kind === 'skill' && entry.installation
@@ -101,6 +106,7 @@ function matchesView(
 export function visibleEntries(
   entries: readonly CatalogueEntry[],
   { scope, provider, kind, query, sort, skills, updates }: CatalogueView,
+  locale: Locale = 'ru',
 ) {
   const normalized = query.trim().toLocaleLowerCase('ru');
   return entries
@@ -123,6 +129,6 @@ export function visibleEntries(
           Date.parse(left.modifiedAt) - Date.parse(right.modifiedAt);
         if (order !== 0) return sort === 'newest' ? -order : order;
       }
-      return names.compare(left.name, right.name);
+      return names[locale].compare(left.name, right.name);
     });
 }

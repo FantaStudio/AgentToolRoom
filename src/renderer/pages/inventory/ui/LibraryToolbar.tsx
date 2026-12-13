@@ -1,5 +1,6 @@
 import { FolderPlus, RefreshCw } from 'lucide-react';
 import type { RefObject } from 'react';
+import { useText } from '../../../shared/i18n';
 import { CatalogueToolbar } from '../../../shared/ui/catalogue';
 import {
   Button,
@@ -29,17 +30,23 @@ export function LibraryToolbar({
   onRefresh,
   onAttach,
 }: Props) {
+  const text = useText();
   const refreshing = action === 'refresh';
   const attaching = action === 'attach';
-  const refreshLabel = refreshing ? 'Обновляется' : 'Обновить';
+  const refreshLabel = refreshing
+    ? text('Обновляется', 'Refreshing')
+    : text('Обновить', 'Refresh');
 
   return (
     <CatalogueToolbar
       active={active}
       value={query}
       search={search}
-      label="Поиск по имени, описанию или пути"
-      placeholder="Имя, назначение или путь"
+      label={text(
+        'Поиск по имени, описанию или пути',
+        'Search by name, description, or path',
+      )}
+      placeholder={text('Имя, назначение или путь', 'Name, purpose, or path')}
       onChange={onQueryChange}
       actions={
         <>
@@ -77,7 +84,7 @@ export function LibraryToolbar({
             ) : (
               <FolderPlus aria-hidden="true" />
             )}
-            Подключить папку
+            {text('Подключить папку', 'Attach folder')}
           </Button>
         </>
       }

@@ -1,5 +1,6 @@
 import { ArrowDownUp, CircleArrowUp, LayoutGrid, Puzzle } from 'lucide-react';
 import type { RefObject } from 'react';
+import { useText } from '../../../shared/i18n';
 import {
   CatalogueFilterBar,
   CatalogueFilterMenu,
@@ -18,29 +19,13 @@ import type {
   ProviderScope,
 } from '../model/catalogueView';
 import { EditorIcon } from './EditorIcon';
-import { scopeLabels } from './labels';
-
-const editorOptions = editorScopes.map((id) => ({
-  id,
-  label: scopeLabels[id],
-}));
-
-const providers = [
-  { id: 'all', label: 'Все провайдеры' },
-  ...providerOptions,
-] as const;
+import { scopeLabel } from './labels';
 
 function CatalogueTabIcon({ id }: Readonly<{ id: KindFilter }>) {
   if (id === 'all') return <LayoutGrid aria-hidden="true" />;
   if (id === 'updates') return <CircleArrowUp aria-hidden="true" />;
   return <CatalogueKindIcon kind={id} />;
 }
-
-const typeOptions = kindFilters.map(({ id, label }) => ({
-  id,
-  label,
-  icon: <CatalogueTabIcon id={id} />,
-}));
 
 type Props = Readonly<{
   scope: EditorScope;
@@ -65,10 +50,27 @@ export function CatalogueFilters({
   onProviderChange,
   onSortChange,
 }: Props) {
+  const text = useText();
+  const editorOptions = editorScopes.map((id) => ({
+    id,
+    label: scopeLabel(id, text),
+  }));
+  const providers = [
+    { id: 'all', label: text('Все провайдеры', 'All providers') },
+    ...providerOptions,
+  ] as const;
+  const typeOptions = kindFilters.map(({ id, label }) => ({
+    id,
+    label: text(label[0], label[1]),
+    icon: <CatalogueTabIcon id={id} />,
+  }));
   return (
-    <CatalogueFilterBar label="Раздел каталога" options={typeOptions}>
+    <CatalogueFilterBar
+      label={text('Раздел каталога', 'Catalogue section')}
+      options={typeOptions}
+    >
       <CatalogueFilterMenu
-        name="Редактор"
+        name={text('Редактор', 'Editor')}
         selected={scope}
         options={editorOptions}
         icon={<EditorIcon scope={scope} />}
@@ -78,16 +80,19 @@ export function CatalogueFilters({
         onOpenChange={onEditorOpenChange}
       />
       <CatalogueFilterMenu
-        name="Провайдер"
+        name={text('Провайдер', 'Provider')}
         selected={provider}
         options={providers}
         icon={<Puzzle aria-hidden="true" />}
         onSelect={onProviderChange}
       />
       <CatalogueFilterMenu
-        name="Сортировка"
+        name={text('Сортировка', 'Sort')}
         selected={sort}
-        options={sortOptions}
+        options={sortOptions.map(({ id, label }) => ({
+          id,
+          label: text(label[0], label[1]),
+        }))}
         icon={<ArrowDownUp aria-hidden="true" />}
         onSelect={onSortChange}
       />
